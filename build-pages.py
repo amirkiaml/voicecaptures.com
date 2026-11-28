@@ -142,8 +142,6 @@ CAL30 = CAL + "/30min"
 # /demo/ is the only page that links to it directly, and switches to
 # https://demo.voicecaptures.com when that DNS record goes live.
 DEMO = "https://demo.voicecaptures.com"
-# The booking link. attr.js already allows campaign parameters through to it.
-CALENDLY = "https://calendly.com/hello-voicecaptures/30min"
 # Every other link on the site goes through our own page, which forwards the
 # query string on to DEMO. Keeps ?src= tags working and the host swappable.
 DEMO_PAGE = "/demo/"
@@ -2704,19 +2702,6 @@ DEMO_BODY = f"""
   </div>
 </section>
 
-<div class="vc-meet" id="vc-meet" role="dialog" aria-labelledby="vc-meet-h"
-     aria-describedby="vc-meet-p" hidden>
-  <button class="vc-meet-x" id="vc-meet-x" type="button"
-          aria-label="Close">&times;</button>
-  <h2 id="vc-meet-h">Two ways to start</h2>
-  <p id="vc-meet-p">Most lines you can build yourself, here, in about ten
-  minutes. More than one location or team, or software that has to be
-  connected? That is worth half an hour with us.</p>
-  <span class="vc-meet-acts">
-    <a class="vc-meet-build" id="vc-meet-build" href="{DEMO}">Build your assistant</a>
-    <a class="vc-meet-book" href="{CALENDLY}" target="_blank" rel="noopener">Meet with us &mdash; 30 minutes</a>
-  </span>
-</div>
 """
 
 DEMO_SCRIPT = f"""
@@ -2735,40 +2720,6 @@ DEMO_SCRIPT = f"""
   a.setAttribute("href", DEMO_URL + window.location.search);
 }})();
 
-// The first-visit card. Shown once per browser, a couple of seconds in, so a
-// visitor who is already building is not interrupted mid-thought. Its job is
-// the "meet with us" branch: a business too big or too tangled to self-serve
-// should not have to work that out from a pricing page. Dismissal is
-// remembered on show, not on close, so leaving the page counts as having seen
-// it. Where localStorage is unavailable (a private window) it never shows,
-// rather than showing on every visit.
-(function(){{
-  "use strict";
-  var KEY = "vc-met";
-  // Its own copy: the IIFE above keeps DEMO_URL to itself, as it should.
-  var DEMO_URL = "{DEMO}";
-  var box = document.getElementById("vc-meet");
-  if (!box) return;
-  var seen;
-  try {{ seen = localStorage.getItem(KEY) === "1"; }} catch (e) {{ return; }}
-  if (seen) return;
-  // The builder link carries the campaign through the same way #demo-go does.
-  var b = document.getElementById("vc-meet-build");
-  if (b) b.setAttribute("href", DEMO_URL + window.location.search);
-  function drop(){{
-    box.hidden = true;
-    document.removeEventListener("keydown", onKey);
-  }}
-  function onKey(e){{ if (e.key === "Escape" || e.key === "Esc") drop(); }}
-  var x = document.getElementById("vc-meet-x");
-  if (x) x.addEventListener("click", drop);
-  document.addEventListener("keydown", onKey);
-  window.setTimeout(function(){{
-    if (document.hidden) return;
-    box.hidden = false;
-    try {{ localStorage.setItem(KEY, "1"); }} catch (e) {{}}
-  }}, 2500);
-}})();
 </script>
 """
 

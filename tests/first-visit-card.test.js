@@ -1,8 +1,9 @@
-/* The demo page's first-visit card, offline.
- *   node tests/demo-first-visit.test.js
- * Covers: the card offers both ways in, appears once per browser on the demo
- * page and nowhere else, carries the campaign through to the builder, books
- * against the real Calendly link, and both of its labels are legible.
+/* The home page's first-visit card, offline.
+ *   node tests/first-visit-card.test.js
+ * Covers: the card offers both ways in, appears on the home page and
+ * nowhere else, stops asking once answered, stops asking after three goes
+ * whatever happens, waits for a background tab to be read, carries the
+ * campaign through to the builder, and keeps both labels legible.
  * Serves the repo over http on 127.0.0.1 -- localStorage needs a real origin
  * -- and talks to nothing else. */
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
@@ -42,13 +43,13 @@ const shown = (p, ms = 6000) =>
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
 
-  console.log("\nthe markup is on the demo page and nowhere else");
+  console.log("\nthe markup is on the home page and nowhere else");
   {
-    const demo = fs.readFileSync(path.join(root, "demo/index.html"), "utf8");
-    ok(/id="vc-meet"/.test(demo), "the demo page carries the card");
-    ok(/hidden>/.test(demo.slice(demo.indexOf('id="vc-meet"'), demo.indexOf('id="vc-meet"') + 220)),
+    const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    ok(/id="vc-meet"/.test(home), "the home page carries the card");
+    ok(/hidden>/.test(home.slice(home.indexOf('id="vc-meet"'), home.indexOf('id="vc-meet"') + 260)),
        "it ships hidden, so no-JS and repeat visitors never see it");
-    for (const other of ["index.html", "pricing/index.html", "faq/index.html", "privacy/index.html"]) {
+    for (const other of ["demo/index.html", "pricing/index.html", "faq/index.html", "privacy/index.html"]) {
       ok(!/id="vc-meet"/.test(fs.readFileSync(path.join(root, other), "utf8")),
          `${other} has no card`);
     }
@@ -59,7 +60,7 @@ const shown = (p, ms = 6000) =>
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     const errs = []; page.on("pageerror", e => errs.push(e.message));
-    await page.goto(base + "/demo/?src=tradeshow");
+    await page.goto(base + "/?src=tradeshow");
     ok(await shown(page), "it appears on a first visit");
 
     const build = await page.getAttribute("#vc-meet-build", "href");
@@ -90,15 +91,73 @@ const shown = (p, ms = 6000) =>
     await ctx.close();
   }
 
-  console.log("\nit asks once");
+  console.log("\nignored, it comes back -- but not forever");
   {
     const ctx = await browser.newContext();
-    const first = await ctx.newPage();
-    await first.goto(base + "/demo/");
-    ok(await shown(first), "first visit: shown");
-    const second = await ctx.newPage();
-    await second.goto(base + "/demo/");
-    ok(!(await shown(second, 4500)), "second visit in the same browser: not shown");
+    for (const n of [1, 2, 3]) {
+      const p = await ctx.newPage();
+      await p.goto(base + "/");
+      ok(await shown(p), `visit ${n}: shown, since it was never answered`);
+      await p.close();
+    }
+    const fourth = await ctx.newPage();
+    await fourth.goto(base + "/");
+    ok(!(await shown(fourth, 4500)), "visit 4: it stops asking");
+    await ctx.close();
+  }
+
+  console.log("\nanswered, it stops at once");
+  {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(base + "/");
+    await shown(page);
+    await page.click("#vc-meet-x");
+    const again = await ctx.newPage();
+    await again.goto(base + "/");
+    ok(!(await shown(again, 4500)), "dismissed on the first visit: never again");
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(base + "/");
+    await shown(page);
+    /* Following a link answers the question too. The builder is another
+       origin, so the click is held on this page -- navigating away would take
+       the storage we want to read with it. */
+    eq(await page.evaluate(() => {
+      const a = document.getElementById("vc-meet-build");
+      a.addEventListener("click", e => e.preventDefault());
+      a.click();
+      return localStorage.getItem("vc-met");
+    }), "1", "following the builder link settles it");
+    await ctx.close();
+  }
+
+  console.log("\na tab opened in the background");
+  {
+    /* A real backgrounded tab is not reported as hidden under headless
+       Chromium, so the visibility state is driven directly: it is the input
+       the card actually reads. */
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      window.__hidden = true;
+      Object.defineProperty(document, "hidden", { get: () => window.__hidden });
+      Object.defineProperty(document, "visibilityState",
+        { get: () => (window.__hidden ? "hidden" : "visible") });
+    });
+    await page.goto(base + "/");
+    await page.waitForTimeout(3500);
+    ok(await page.isHidden("#vc-meet"), "it waits rather than showing to nobody");
+    eq(await page.evaluate(() => localStorage.getItem("vc-met-n")), null,
+       "and the unread impression is not counted against the visitor");
+    await page.evaluate(() => {
+      window.__hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    ok(await shown(page, 3000), "and appears when the tab is read");
     await ctx.close();
   }
 
@@ -106,7 +165,7 @@ const shown = (p, ms = 6000) =>
   {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(base + "/demo/");
+    await page.goto(base + "/");
     await shown(page);
     await page.click("#vc-meet-x");
     ok(await page.isHidden("#vc-meet"), "the close button dismisses it");
@@ -115,7 +174,7 @@ const shown = (p, ms = 6000) =>
   {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(base + "/demo/");
+    await page.goto(base + "/");
     await shown(page);
     await page.keyboard.press("Escape");
     ok(await page.isHidden("#vc-meet"), "Escape dismisses it");
@@ -132,8 +191,8 @@ const shown = (p, ms = 6000) =>
         get() { throw new Error("denied"); }
       });
     });
-    await page.goto(base + "/demo/");
-    ok(!(await shown(page, 4500)), "it stays away rather than asking every visit");
+    await page.goto(base + "/");
+    ok(await shown(page), "it still shows, once, for this session");
     eq(errs, [], "and raises nothing");
     await ctx.close();
   }
