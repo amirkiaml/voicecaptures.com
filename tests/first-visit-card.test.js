@@ -199,25 +199,30 @@ const shown = (p, ms = 6000) =>
 
   console.log("\nwhere it sits");
   {
-    /* Bottom-left on a laptop, clear of the "Hear it" button in the bottom-right
-       corner; full width on a phone, as before. */
-    for (const [w, h] of [[1280, 800], [1440, 900]]) {
+    /* Bottom-right, as it always was, but lifted clear of the "Hear it" button
+       (#vc-bubble) in the same corner instead of overlapping its top edge. */
+    const place = async (w, h) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h } });
       const page = await ctx.newPage();
       await page.goto(base + "/");
-      ok(await shown(page), `${w}: shown`);
-      const box = await page.evaluate(() => document.getElementById("vc-meet").getBoundingClientRect().toJSON());
-      eq(Math.round(box.left), 18, `${w}: it sits 18px from the left edge`);
-      ok(box.right < w / 2, `${w}: and stays in the left half, away from the bottom-right corner`);
+      ok(await shown(page), `${w}x${h}: shown`);
+      const r = await page.evaluate(() => ({
+        card: document.getElementById("vc-meet").getBoundingClientRect().toJSON(),
+        hear: document.getElementById("vc-bubble").getBoundingClientRect().toJSON(),
+        header: (document.querySelector("header") || document.body).getBoundingClientRect().toJSON(),
+      }));
       await ctx.close();
+      return r;
+    };
+    for (const [w, h] of [[1280, 800], [1440, 900], [1280, 720]]) {
+      const { card, hear } = await place(w, h);
+      eq(Math.round(w - card.right), 18, `${w}x${h}: it stays in the bottom-right, 18px from the edge`);
+      ok(card.bottom <= hear.top - 12, `${w}x${h}: and clears the "Hear it" button by at least 12px`);
+      ok(card.top > 80, `${w}x${h}: without reaching up into the header`);
     }
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const page = await ctx.newPage();
-    await page.goto(base + "/");
-    ok(await shown(page), "390: shown");
-    const box = await page.evaluate(() => document.getElementById("vc-meet").getBoundingClientRect().toJSON());
-    eq([Math.round(box.left), Math.round(390 - box.right)], [12, 12], "390: a phone keeps the full-width card");
-    await ctx.close();
+    const { card, hear } = await place(390, 844);
+    eq([Math.round(card.left), Math.round(390 - card.right)], [12, 12], "390: a phone keeps the full-width card");
+    ok(card.bottom <= hear.top - 12, "390: and it clears the \"Hear it\" button too");
   }
 
   await browser.close();
