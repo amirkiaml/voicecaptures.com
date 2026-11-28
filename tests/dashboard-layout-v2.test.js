@@ -122,6 +122,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     const BIZ = ["The Bbq", "Ameer Kiani", "Amir Personal", "Create Ivf", "Del Grande Homes", "Home Services", "Mimi Mumu", "Over The Vines", "Yonge Bloor Dental"].map((name, i) => ({ id: i ? `b-${i}` : real.businessId, name }));
     const FSH = SETTINGS(F("live", { connected: true })); FSH.features.caller_sms = F("live", { enabled: true }); FSH.features.transfer = F("live", { ownerOnly: true, enabled: false, destination: "+14168226186" });
     shots.push(["features", "/dashboard/#settings", 1366, 1700, FSH]);
+    shots.push(["cal-dark", "/dashboard/#settings", 1366, 700, undefined, "dark"], ["cal-light", "/dashboard/#settings", 1366, 700]);
     shots.push(["customize", "/dashboard/#settings", 1366, 1000, undefined, undefined, false, "gear"], ["billing-manage", "/dashboard/#billing", 1366, 900, undefined, undefined, false, "trial"], ["billing-phone", "/dashboard/#billing", 390, 1400, undefined, undefined, false, "trial"]);
     shots.push(["switcher", "/dashboard/#overview", 1366, 760, undefined, undefined, true], ["switcher-dark", "/dashboard/#overview", 1366, 760, undefined, "dark", true], ["switcher-phone", "/dashboard/#overview", 390, 700, undefined, undefined, true]);
     for (const [n, u, w, h, s, t, sw, extra] of shots) {

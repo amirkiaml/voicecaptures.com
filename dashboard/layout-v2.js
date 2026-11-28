@@ -118,7 +118,7 @@
     move(panels.calls, byId(["retentionNote", "logRow"]));
     // Settings: Calendar first, then the plan's controls, the number, Customize, requests, password.
     var cal = el("div", { class: "card dv2-cal", id: "dv2Cal", hidden: "" },
-      '<div class="dv2-cal-head"><span class="dv2-cal-ico"><img src="/dashboard/img/google-calendar.png" alt="" width="26" height="27"></span>' +
+      '<div class="dv2-cal-head"><span class="dv2-cal-ico"><img src="/dashboard/img/google-calendar.png" alt="" width="44" height="44"></span>' +
       '<p class="panel-title">Google Calendar</p><span class="dv2-soon" id="dv2CalSoon" hidden>Coming soon</span></div>' +
       '<div id="dv2CalBody"></div>');
     panels.settings.appendChild(cal);
@@ -767,7 +767,10 @@
     "html.dv2 .dv2-addon-p{font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;background:var(--card);white-space:nowrap}",
     "html.dv2 .dv2-email-btn.sm{display:inline-block;width:auto;margin:0;padding:9px 16px;border-radius:999px;font-size:14px}",
     /* Google Calendar icon */
-    "html.dv2 .dv2-cal-ico img{width:34px;height:auto;display:block}",
+    /* The Google Calendar icon keeps its own white background, on a white tile in every theme
+     * (no cut-out edges against dark colours). */
+    "html.dv2 .dv2-cal-ico img{width:100%;height:100%;display:block;object-fit:contain}",
+    "html.dv2 #dv2Main .dv2-cal-ico,html.dv2[data-theme=dark] #dv2Main .dv2-cal-ico{background:#fff;overflow:hidden;padding:4px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 12px -6px rgba(0,0,0,.35)}",
     "html.dv2 #dv2Main .dv2-cal-ico{width:52px;height:52px;border-radius:14px}",
     "html.dv2 .dv2-cal-head .panel-title{font-size:20px}",
     /* ---- Business switcher ---- */
