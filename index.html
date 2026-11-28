@@ -704,8 +704,42 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .vc-meet a.vc-meet-build, .vc-meet a.vc-meet-book{display:block;
   text-align:center; text-decoration:none; padding:11px var(--s4);
   border-radius:var(--r-pill); font-size:14px; font-weight:800; line-height:1.2}
-.vc-meet a.vc-meet-build{background:var(--blue); color:#fff;
-  border:1px solid var(--blue)}
+/* The one button that starts the self-serve path, on the card and on /demo/.
+   A slow blue-to-violet sweep rather than a flash: it should read as the live
+   thing on the page, not as an advert. Same gradient as the "Most popular"
+   badge, so the two shiny things on the site are the same shiny. */
+.btn.btn-shine, .vc-meet a.vc-meet-build{
+  background:linear-gradient(100deg,
+    var(--blue) 0%, #7C3AED 48%, var(--blue) 100%);
+  background-size:220% 100%; background-position:0% 50%;
+  border:1px solid transparent; color:#fff;
+  animation:vc-shine 6s ease-in-out infinite}
+@keyframes vc-shine{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+/* and a glare passing over it, which is the part that reads as "shiny" at a
+   glance. Its own element so the label is never washed out: the sweep sits
+   above the gradient and below the text. */
+.btn.btn-shine, .vc-meet a.vc-meet-build{position:relative; overflow:hidden}
+/* The glare passes over the label rather than behind it: behind the button's
+   own background is where a negative z-index would put it, which is to say
+   nowhere. Kept light enough that the label stays readable through it. */
+.btn.btn-shine::after, .vc-meet a.vc-meet-build::after{
+  content:""; position:absolute; top:0; bottom:0; left:-60%; width:45%;
+  pointer-events:none; transform:skewX(-18deg);
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%, rgba(255,255,255,.3) 50%, rgba(255,255,255,0) 100%);
+  animation:vc-glare 4.6s ease-in-out infinite}
+@keyframes vc-glare{
+  0%{left:-60%}
+  55%,100%{left:115%}
+}
+@media (prefers-reduced-motion: reduce){
+  .btn.btn-shine, .vc-meet a.vc-meet-build{animation:none;
+    background-position:18% 50%}
+  .btn.btn-shine::after, .vc-meet a.vc-meet-build::after{display:none}
+}
 .vc-meet a.vc-meet-book{background:#fff; color:var(--ink);
   border:1px solid var(--line)}
 .vc-meet a:hover{filter:brightness(.96)}
@@ -1713,7 +1747,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   is worth half an hour with us.</p>
   <span class="vc-meet-acts">
     <a class="vc-meet-build" id="vc-meet-build"
-       href="https://demo.voicecaptures.com">Build your assistant</a>
+       href="/demo/">Build your assistant</a>
     <a class="vc-meet-book" href="https://calendly.com/hello-voicecaptures/30min"
        target="_blank" rel="noopener">Meet with us &mdash; 30 minutes</a>
   </span>
@@ -1745,8 +1779,10 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   if (get(DONE) === "1") return;
   if (parseInt(get(SEEN) || "0", 10) >= CAP) return;
 
-  // The builder link carries whatever campaign brought the visitor here, the
-  // same way the demo page's own button does.
+  // attr.js carries utm_* and ref to /demo/ on its own. It does not carry
+  // ?src=, which is what the printed codes use and what the demo page's own
+  // button forwards by hand, so the same is done here. attr.js runs after
+  // this (it is deferred) and sets its own fields on top.
   var b = document.getElementById("vc-meet-build");
   if (b && window.location.search) {
     b.setAttribute("href", b.getAttribute("href") + window.location.search);

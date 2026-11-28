@@ -2636,8 +2636,7 @@ DEMO_BODY = f"""
     assistant it builds &mdash; in your browser, on this page, about thirty
     seconds from now. No call, no signup, no card.</p>
     <p class="demo-cta-row">
-      <a class="btn btn-primary demo-go" id="demo-go" href="{DEMO}">Build your assistant</a>
-      <a class="btn btn-ghost" href="tel:+16476921081">Call the live line instead</a>
+      <a class="btn btn-primary btn-shine demo-go" id="demo-go" href="{DEMO}">Build your assistant</a>
     </p>
     <p class="fine demo-call">The line on <a href="tel:+16476921081">(647)&nbsp;692-1081</a>
     is a real plumbing assistant, answering right now.</p>

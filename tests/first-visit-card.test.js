@@ -64,8 +64,10 @@ const shown = (p, ms = 6000) =>
     ok(await shown(page), "it appears on a first visit");
 
     const build = await page.getAttribute("#vc-meet-build", "href");
-    ok(build.indexOf("https://demo.voicecaptures.com") === 0, "one way in is the builder");
-    ok(/src=tradeshow/.test(build), "and the campaign survives the hop");
+    ok(build.indexOf("/demo/") === 0, "one way in is our own demo page");
+    /* attr.js carries utm_* and ref by itself; ?src= is forwarded by hand,
+       the same way the demo page's own button does it. */
+    ok(/src=tradeshow/.test(build), "and the printed-code source survives");
 
     const book = await page.getAttribute(".vc-meet-book", "href");
     eq(book, "https://calendly.com/hello-voicecaptures/30min",
@@ -87,7 +89,28 @@ const shown = (p, ms = 6000) =>
       }, sel);
       ok(c.fg !== c.bg, `${sel} label is not the colour of its own background`);
     }
+    eq(await page.evaluate(() =>
+         getComputedStyle(document.getElementById("vc-meet-build")).animationName),
+       "vc-shine", "the build button is the shiny one");
     eq(errs, [], "no page errors");
+    await ctx.close();
+  }
+
+  console.log("\nthe demo page it leads to");
+  {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(base + "/demo/");
+    eq(await page.$$eval(".demo-hero .demo-cta-row .btn", n => n.length), 1,
+       "one button in the hero, not two");
+    ok(!/Call the live line instead/.test(await page.content()),
+       "the second button is gone");
+    eq(await page.evaluate(() =>
+         getComputedStyle(document.getElementById("demo-go")).animationName),
+       "vc-shine", "and the one that is left shines");
+    /* The number itself stays: it is the fine print under the button, which
+       is where a live line belongs rather than competing with the CTA. */
+    ok(/692-1081/.test(await page.content()), "the live line is still offered");
     await ctx.close();
   }
 

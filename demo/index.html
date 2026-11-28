@@ -706,8 +706,42 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .vc-meet a.vc-meet-build, .vc-meet a.vc-meet-book{display:block;
   text-align:center; text-decoration:none; padding:11px var(--s4);
   border-radius:var(--r-pill); font-size:14px; font-weight:800; line-height:1.2}
-.vc-meet a.vc-meet-build{background:var(--blue); color:#fff;
-  border:1px solid var(--blue)}
+/* The one button that starts the self-serve path, on the card and on /demo/.
+   A slow blue-to-violet sweep rather than a flash: it should read as the live
+   thing on the page, not as an advert. Same gradient as the "Most popular"
+   badge, so the two shiny things on the site are the same shiny. */
+.btn.btn-shine, .vc-meet a.vc-meet-build{
+  background:linear-gradient(100deg,
+    var(--blue) 0%, #7C3AED 48%, var(--blue) 100%);
+  background-size:220% 100%; background-position:0% 50%;
+  border:1px solid transparent; color:#fff;
+  animation:vc-shine 6s ease-in-out infinite}
+@keyframes vc-shine{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+/* and a glare passing over it, which is the part that reads as "shiny" at a
+   glance. Its own element so the label is never washed out: the sweep sits
+   above the gradient and below the text. */
+.btn.btn-shine, .vc-meet a.vc-meet-build{position:relative; overflow:hidden}
+/* The glare passes over the label rather than behind it: behind the button's
+   own background is where a negative z-index would put it, which is to say
+   nowhere. Kept light enough that the label stays readable through it. */
+.btn.btn-shine::after, .vc-meet a.vc-meet-build::after{
+  content:""; position:absolute; top:0; bottom:0; left:-60%; width:45%;
+  pointer-events:none; transform:skewX(-18deg);
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%, rgba(255,255,255,.3) 50%, rgba(255,255,255,0) 100%);
+  animation:vc-glare 4.6s ease-in-out infinite}
+@keyframes vc-glare{
+  0%{left:-60%}
+  55%,100%{left:115%}
+}
+@media (prefers-reduced-motion: reduce){
+  .btn.btn-shine, .vc-meet a.vc-meet-build{animation:none;
+    background-position:18% 50%}
+  .btn.btn-shine::after, .vc-meet a.vc-meet-build::after{display:none}
+}
 .vc-meet a.vc-meet-book{background:#fff; color:var(--ink);
   border:1px solid var(--line)}
 .vc-meet a:hover{filter:brightness(.96)}
@@ -1895,8 +1929,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     assistant it builds &mdash; in your browser, on this page, about thirty
     seconds from now. No call, no signup, no card.</p>
     <p class="demo-cta-row">
-      <a class="btn btn-primary demo-go" id="demo-go" href="https://demo.voicecaptures.com">Build your assistant</a>
-      <a class="btn btn-ghost" href="tel:+16476921081">Call the live line instead</a>
+      <a class="btn btn-primary btn-shine demo-go" id="demo-go" href="https://demo.voicecaptures.com">Build your assistant</a>
     </p>
     <p class="fine demo-call">The line on <a href="tel:+16476921081">(647)&nbsp;692-1081</a>
     is a real plumbing assistant, answering right now.</p>
