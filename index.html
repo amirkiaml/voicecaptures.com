@@ -719,6 +719,12 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 @media (prefers-reduced-motion: reduce){
   .vc-meet{animation:none}
 }
+/* Wider than a phone, the card sits bottom-LEFT: the hero is a centred
+   column, so that corner is empty, and bottom-right is where the "Hear it"
+   voice button lives -- side by side the two crowded each other. */
+@media (min-width:461px){
+  .vc-meet{left:18px; right:auto}
+}
 /* On a phone the orb and this card cannot share the corner, so the card
    spans the width above it. */
 @media (max-width:460px){
