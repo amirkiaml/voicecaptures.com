@@ -197,6 +197,29 @@ const shown = (p, ms = 6000) =>
     await ctx.close();
   }
 
+  console.log("\nwhere it sits");
+  {
+    /* Bottom-left on a laptop, clear of the "Hear it" button in the bottom-right
+       corner; full width on a phone, as before. */
+    for (const [w, h] of [[1280, 800], [1440, 900]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+      const page = await ctx.newPage();
+      await page.goto(base + "/");
+      ok(await shown(page), `${w}: shown`);
+      const box = await page.evaluate(() => document.getElementById("vc-meet").getBoundingClientRect().toJSON());
+      eq(Math.round(box.left), 18, `${w}: it sits 18px from the left edge`);
+      ok(box.right < w / 2, `${w}: and stays in the left half, away from the bottom-right corner`);
+      await ctx.close();
+    }
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(base + "/");
+    ok(await shown(page), "390: shown");
+    const box = await page.evaluate(() => document.getElementById("vc-meet").getBoundingClientRect().toJSON());
+    eq([Math.round(box.left), Math.round(390 - box.right)], [12, 12], "390: a phone keeps the full-width card");
+    await ctx.close();
+  }
+
   await browser.close();
   server.close();
   console.log(`\n${pass} checks passed`);
