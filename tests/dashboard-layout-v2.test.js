@@ -276,6 +276,13 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   ok(await s.isVisible("#dv2CalSoon") && await s.isDisabled("#dv2Cal button"), "rolling_out: Coming soon, button disabled");
   ok(!(await s.$("#v2CalOn")), "no working Connect button anywhere");
   await s.context().close();
+  // CALENDAR_LOST_DISCONNECT: Google dropped the grant -> Reconnect, with why.
+  const lostP = await open("/dashboard/#settings", { dash: DASH({ layout: "v2" }), settings: SETTINGS(F("live", { connected: false, lost: true, lostAccount: "owner@gmail.test" })) });
+  ok((await lostP.textContent("#v2CalOn")) === "Reconnect Google Calendar" && /Google stopped accepting the connection to owner@gmail\.test/.test(await lostP.textContent("#v2CalLost")), "a lost connection: Reconnect Google Calendar, and why");
+  await lostP.context().close();
+  const plainP = await open("/dashboard/#settings", { dash: DASH({ layout: "v2" }) });
+  ok((await plainP.textContent("#v2CalOn")) === "Connect Google Calendar" && !(await plainP.$("#v2CalLost")), "never connected (or disconnected by the owner): plain Connect, no note");
+  await plainP.context().close();
   const n = await open("/dashboard/#settings", { dash: DASH({ layout: "v2" }), settings: SETTINGS(F("none")) });
   ok(await n.isHidden("#dv2Cal"), "not on the plan: no Calendar card"); await n.context().close();
 
