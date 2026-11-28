@@ -145,11 +145,36 @@ const CSS = `/* ---- talk-to-it widget ----
   .vc-hero-line{transition:none}
 }
 @media(prefers-reduced-motion:reduce){ .vc-hero-lbl::before{animation:none} }
+
+/* ---- the first-visit nudge ----
+   The orb is the strongest thing on this site and the quietest: a stranger on
+   /pricing sees a small sphere and no reason to press it. One line, once, then
+   never again. Not on the home page, where the hero already says "Tap to talk
+   to it now" and offers both buttons -- a third invitation there would be
+   noise, not help. */
+.vc-nudge{position:fixed; right:100px; bottom:34px; z-index:62;
+  display:flex; align-items:center; gap:10px; max-width:calc(100vw - 130px);
+  background:#fff; color:var(--ink); font-size:14.5px; font-weight:600;
+  line-height:1.3; padding:11px 13px 11px 15px; border-radius:12px;
+  border:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow:0 8px 30px rgba(16,34,74,.18);
+  animation:vcnudge .34s cubic-bezier(.2,.9,.3,1.2) both}
+.vc-nudge::after{content:""; position:absolute; right:-6px; bottom:20px;
+  width:12px; height:12px; background:#fff;
+  border-right:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-top:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  transform:rotate(45deg)}
+.vc-nudge button{border:0; background:none; cursor:pointer; padding:0 2px;
+  font:inherit; font-size:18px; line-height:1; color:#8295B8}
+@keyframes vcnudge{from{opacity:0; transform:translateX(10px)} to{opacity:1; transform:none}}
+@media(prefers-reduced-motion:reduce){ .vc-nudge{animation:none} }
+@media(max-width:420px){ .vc-nudge{right:18px; bottom:104px; max-width:calc(100vw - 36px)}
+  .vc-nudge::after{right:26px; bottom:-6px; transform:rotate(135deg)} }
 `;
 
 const MARKUP = `<button type="button" class="vc-bubble" id="vc-bubble" aria-expanded="false" aria-label="Speak to the assistant" aria-controls="vc-panel">
   <span class="ball"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 15zm6-3.5a6 6 0 01-5 5.92V21h-2v-3.58a6 6 0 01-5-5.92h2a4 4 0 008 0z"/></svg></span>
-  <span class="lbl">Speak</span>
+  <span class="lbl">Hear it</span>
 </button>
 
 <div class="vc-panel" id="vc-panel" role="dialog" aria-label="Talk to VoiceCaptures" hidden>
@@ -521,4 +546,59 @@ const WINDOW_MINUTES = 15;
 
   go.addEventListener("click", () => (live ? stop() : start()));
   window.addEventListener("pagehide", () => { if (live) stop(); });
+
+  /* ---------------------------------------------------------------------
+   * THE FIRST-VISIT NUDGE
+   *
+   * One line beside the orb, once in a visitor's life, and only where it adds
+   * something: not on the home page, whose hero already says "Tap to talk to
+   * it now" and puts both buttons under it, and not inside the builder, where
+   * they are already doing the thing. Everywhere else the orb is unexplained.
+   *
+   * It waits for a second of intent -- eight seconds, or two fifths of the way
+   * down -- because a bubble that arrives before the headline has been read is
+   * the one everybody closes. It leaves on its own after ten seconds so it
+   * never becomes furniture, and opening the panel kills it outright: somebody
+   * who has already pressed the orb does not need to be told about it.
+   * ------------------------------------------------------------------- */
+  const NUDGE_KEY = "vc-nudged";
+  const nudgeSuppressed = () => {
+    const p = location.pathname;
+    if (p === "/" || p === "/index.html") return true;        // the hero does this better
+    if (p.startsWith("/demo")) return true;                   // already building one
+    /* Same reasoning as the call counter above: localStorage, not session, so
+       a new tab is not a way to see it again. A blocked store means we simply
+       do not nudge, which is the quiet failure, not the loud one. */
+    try { return localStorage.getItem(NUDGE_KEY) === "1"; } catch (e) { return true; }
+  };
+
+  if (!nudgeSuppressed()) {
+    let shown = false, fired = false;
+    const remember = () => { try { localStorage.setItem(NUDGE_KEY, "1"); } catch (e) {} };
+    const drop = () => {
+      const el = document.querySelector(".vc-nudge");
+      if (el) el.remove();
+      shown = false;
+    };
+    const show = () => {
+      if (fired || panel.hidden === false) return;
+      fired = shown = true;
+      remember();
+      const el = document.createElement("div");
+      el.className = "vc-nudge";
+      el.innerHTML = '<span>Hear it answer your phone</span>'
+        + '<button type="button" aria-label="Dismiss">&times;</button>';
+      el.querySelector("button").addEventListener("click", drop);
+      document.body.appendChild(el);
+      setTimeout(() => { if (shown) drop(); }, 10000);
+    };
+    const onScroll = () => {
+      const h = document.documentElement;
+      if ((h.scrollTop + window.innerHeight) / h.scrollHeight > 0.4) show();
+    };
+    setTimeout(show, 8000);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    /* Pressing the orb answers the question the nudge was asking. */
+    bubble.addEventListener("click", () => { fired = true; remember(); drop(); });
+  }
 })();
