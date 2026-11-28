@@ -688,6 +688,56 @@ PRICING_CSS = """
 .ported .pr-end{text-align:center}
 .ported .pr-cta{display:flex; flex-wrap:wrap; justify-content:center;
   gap:var(--s3); margin-top:var(--s6)}
+
+/* First-visit card on the demo page. Two ways in: book a call for a business
+   too big or too tangled to self-serve, or build the assistant now. It sits
+   above the Speak orb rather than over the page, so it never covers the thing
+   the page is for, and the markup is in the page (not injected) so attr.js
+   decorates both links with whatever campaign brought the visitor here.
+   Hidden by default: the script shows it, so a visitor without JS, or a
+   returning one, sees nothing. */
+.ported .vc-meet[hidden]{display:none}
+.ported .vc-meet{position:fixed; right:18px; bottom:96px; z-index:61;
+  width:min(330px, calc(100vw - 36px)); box-sizing:border-box;
+  padding:var(--s6) var(--s6) var(--s4);
+  background:#fff; color:var(--ink);
+  border:1px solid var(--line2); border-radius:14px;
+  box-shadow:0 18px 44px rgba(13,23,41,.17), 0 2px 6px rgba(13,23,41,.07);
+  font-family:'Manrope',sans-serif;
+  animation:vc-meet-in .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes vc-meet-in{
+  from{opacity:0; transform:translateY(10px) scale(.98)}
+  to{opacity:1; transform:none}
+}
+.ported .vc-meet h2{margin:0 0 6px; font-size:17px; line-height:24px; font-weight:800;
+  letter-spacing:-.01em; padding-right:22px}
+.ported .vc-meet p{margin:0 0 var(--s4); font-size:14px; line-height:21px;
+  color:var(--ink-2)}
+.ported .vc-meet-acts{display:grid; gap:8px}
+.ported .vc-meet-acts a{display:block; text-align:center; text-decoration:none;
+  padding:11px var(--s4); border-radius:var(--r-pill);
+  font-size:14px; font-weight:800; line-height:1.2}
+.ported .vc-meet-build{background:var(--blue); color:#fff;
+  border:1px solid var(--blue)}
+.ported .vc-meet-book{background:#fff; color:var(--ink);
+  border:1px solid var(--line2)}
+.ported .vc-meet-acts a:hover{filter:brightness(.96)}
+.ported .vc-meet-acts a:focus-visible{outline:3px solid var(--blue);
+  outline-offset:2px}
+.ported .vc-meet-x{position:absolute; top:8px; right:8px; width:30px; height:30px;
+  display:grid; place-items:center; padding:0; cursor:pointer;
+  background:none; border:0; border-radius:50%;
+  color:var(--muted); font-size:19px; line-height:1}
+.ported .vc-meet-x:hover{background:var(--bg-soft); color:var(--ink)}
+.ported .vc-meet-x:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  .ported .vc-meet{animation:none}
+}
+/* On a phone the orb and this card cannot share the corner, so the card
+   spans the width above it. */
+@media (max-width:460px){
+  .ported .vc-meet{right:12px; left:12px; width:auto; bottom:88px}
+}
 """
 
 HEAD = """<!DOCTYPE html>
