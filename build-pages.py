@@ -2809,8 +2809,12 @@ def _plan_cta(p):
                 if soon else "")
         return (note + f'<a class="btn {primary} pr-cta-btn" href="{CAL30}" '
                 f'target="_blank" rel="noopener">{CTA_CALL}</a>')
+    # The one card we are steering people to gets the same shine as the
+    # builder's own button. One shiny button per page: the badge marks which
+    # plan, this marks the thing to press.
+    shine = " btn-shine" if p.get("badge") else ""
     # data-plan lets the billing switch rewrite ?billing= without a reload.
-    return (f'<a class="btn {primary} pr-cta-btn" data-plan="{key}" '
+    return (f'<a class="btn {primary}{shine} pr-cta-btn" data-plan="{key}" '
             f'href="{DEMO}/?plan={key}&amp;billing=month">{CTA_SELF_SERVE}</a>')
 
 

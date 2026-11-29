@@ -686,7 +686,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
    outrank a single class — which is how the build label once shipped blue on
    blue. */
 .vc-meet[hidden]{display:none}
-.vc-meet{position:fixed; right:18px; bottom:96px; z-index:61;
+.vc-meet{position:fixed; right:18px; bottom:120px; z-index:61;
   width:min(330px, calc(100vw - 36px)); box-sizing:border-box;
   padding:var(--s6) var(--s6) var(--s4);
   background:#fff; color:var(--ink);
@@ -710,7 +710,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
    A slow blue-to-violet sweep rather than a flash: it should read as the live
    thing on the page, not as an advert. Same gradient as the "Most popular"
    badge, so the two shiny things on the site are the same shiny. */
-.btn.btn-shine, .vc-meet a.vc-meet-build{
+.btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
   background:linear-gradient(100deg,
     var(--blue) 0%, #7C3AED 48%, var(--blue) 100%);
   background-size:220% 100%; background-position:0% 50%;
@@ -738,8 +738,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   55%,100%{left:115%}
 }
 @media (prefers-reduced-motion: reduce){
-  .btn.btn-shine, .vc-meet a.vc-meet-build{animation:none;
-    background-position:18% 50%}
+  .btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
+    animation:none; background-position:18% 50%}
   .btn.btn-shine::after, .vc-meet a.vc-meet-build::after{display:none}
 }
 .vc-meet a.vc-meet-book{background:#fff; color:var(--ink);
@@ -755,10 +755,12 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 @media (prefers-reduced-motion: reduce){
   .vc-meet{animation:none}
 }
-/* On a phone the orb and this card cannot share the corner, so the card
-   spans the width above it. */
+/* The "Hear it" button (#vc-bubble) takes the bottom 104px of the right-hand
+   corner, so the card sits above it with a gap of 16px (bottom:120px)
+   instead of overlapping its top edge. On a phone the orb and this card cannot
+   share the corner, so the card spans the width above it. */
 @media (max-width:460px){
-  .vc-meet{right:12px; left:12px; width:auto; bottom:88px}
+  .vc-meet{right:12px; left:12px; width:auto; bottom:120px}
 }
 
 

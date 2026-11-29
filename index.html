@@ -708,7 +708,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
    A slow blue-to-violet sweep rather than a flash: it should read as the live
    thing on the page, not as an advert. Same gradient as the "Most popular"
    badge, so the two shiny things on the site are the same shiny. */
-.btn.btn-shine, .vc-meet a.vc-meet-build{
+.btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
   background:linear-gradient(100deg,
     var(--blue) 0%, #7C3AED 48%, var(--blue) 100%);
   background-size:220% 100%; background-position:0% 50%;
@@ -736,8 +736,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   55%,100%{left:115%}
 }
 @media (prefers-reduced-motion: reduce){
-  .btn.btn-shine, .vc-meet a.vc-meet-build{animation:none;
-    background-position:18% 50%}
+  .btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
+    animation:none; background-position:18% 50%}
   .btn.btn-shine::after, .vc-meet a.vc-meet-build::after{display:none}
 }
 .vc-meet a.vc-meet-book{background:#fff; color:var(--ink);
