@@ -250,6 +250,29 @@ const SPARKLES = {
   ok(overflow <= 1, "the page does not scroll sideways");
   await mob.close();
 
+  /* One shiny button per page. The badge says which plan we are steering
+     people to; the shine says which thing to press on it. If a second plan
+     ever gets a badge this fails, which is the point. */
+  console.log("\nthe shine");
+  {
+    const p = await browser.newPage();
+    await p.goto("file://" + path.join(root, "pricing/index.html"));
+    const shiny = await p.$$eval(".pr-cta-btn.btn-shine",
+      n => n.map(a => a.getAttribute("data-plan")));
+    eq(shiny, ["business_lite"], "only the most popular plan's button shines");
+    eq(await p.evaluate(() =>
+         getComputedStyle(document.querySelector(".pr-cta-btn.btn-shine"))
+           .animationName),
+       "vc-shine", "and it is really animating, not just classed");
+    /* `.ported .btn-primary` is declared after the shine at the same weight,
+       so without the extra class the gradient silently loses to flat blue. */
+    ok(/gradient/.test(await p.evaluate(() =>
+         getComputedStyle(document.querySelector(".pr-cta-btn.btn-shine"))
+           .backgroundImage)),
+       "the gradient survives .ported .btn-primary");
+    await p.close();
+  }
+
   await browser.close();
   console.log(`\n${pass} checks passed.`);
 })().catch(e => { console.error("\nFAILED:", e.message); process.exit(1); });
