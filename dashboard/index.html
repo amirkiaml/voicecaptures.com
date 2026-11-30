@@ -2507,6 +2507,7 @@ function renderV2() {
       ${g.connected ? `<button type="button" class="btn-ghost" id="v2CalOff">Disconnect</button>` : g.canConnect === false ? "" : `<button type="button" class="btn" id="v2CalOn">${g.blocked ? "Try again" : "Connect Google Calendar"}</button>`}</div>
     ${!g.connected && g.blocked ? `<div class="v2-row muted" id="v2CalBlocked">${esc(g.blocked)}</div>` : ""}
     ${g.hoursSet === false && g.hoursNote ? `<div class="v2-row muted" id="v2CalHours">${esc(g.hoursNote)}</div>` : ""}
+    ${g.connected ? `<div id="v2Bookings"></div>` : ""}
     <div class="v2-msg" id="v2CalMsg"></div></div>`);
   // Caller texts
   const cs = f.caller_sms;
@@ -2570,9 +2571,27 @@ function renderV2() {
     <div class="v2-row muted" style="font-size:13px">See "Your plan" above to move up.</div></div>`);
   $("v2Body").innerHTML = sec.join("");
   wireV2();
+  if ($("v2Bookings")) loadV2Bookings();
   /* Nothing to show is not the same as something to show badly: the plan, its minutes and
      its price are all on the Billing card, so an empty settings card is just a title. */
   return sec.length > 0;
+}
+/* What the receptionist booked (GET /api/dashboard/v2/bookings, TorontoLeads DASHBOARD_BOOKINGS_VIEW). Read only.
+   Shown under a connected Google Calendar; nothing at all when the API doesn't offer it (404, legacy, Enterprise). */
+async function loadV2Bookings() {
+  const box = $("v2Bookings");
+  if (!box) return;
+  let d;
+  try { const r = await api("/api/dashboard/v2/bookings"); if (!r.ok) return; d = await r.json(); } catch { return; }
+  if (!d || !d.shown) return;
+  const when = st => { const [date, time] = String(st).split("T"); const dt = new Date(`${date}T12:00:00Z`);
+    const day = dt.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+    const [h, m] = (time || "00:00").split(":").map(Number); return `${day}, ${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "PM" : "AM"}`; };
+  const row = b => `<div class="v2-row bk-row"><span><b>${esc(when(b.start))}</b> · ${esc(b.name || "No name")}${b.what ? ` · <span class="muted">${esc(b.what)}</span>` : ""}</span></div>`;
+  box.innerHTML = `<p class="v2-h" style="margin-top:12px">Booked by your receptionist</p>
+    ${d.upcoming.length ? d.upcoming.map(row).join("") : `<div class="v2-row muted">Nothing coming up.</div>`}
+    ${d.past.length ? `<details><summary class="muted" style="cursor:pointer">Last 30 days (${d.past.length})</summary>${d.past.map(row).join("")}</details>` : ""}
+    <div class="v2-row muted" style="font-size:13px">Only what your receptionist booked. Your Google Calendar has everything.</div>`;
 }
 function wireV2() {
   const msg = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
