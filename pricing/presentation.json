@@ -50,7 +50,8 @@
         { "label": "Sentiment analysis on every call", "key": "sentiment" },
         { "label": "90-day call history", "key": "history_90" },
         { "label": "Monthly report", "key": "monthly_report" },
-        { "label": "Priority same-day support", "key": "priority_support" }
+        { "label": "Priority same-day support", "key": "priority_support" },
+        { "label": "Automatic backup assistant and speech providers, so calls keep being answered during an outage" }
       ]
     },
     "enterprise": {

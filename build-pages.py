@@ -2746,6 +2746,7 @@ SPARKLE = {
         "Up to 3 calendars",
         "Appointment reminders (text + email)",
         "Review-request texts after a job or visit",
+        "Automatic backup assistant and speech providers, so calls keep being answered during an outage",
     ],
     "enterprise": [
         "Multi-location and multi-team setup",
