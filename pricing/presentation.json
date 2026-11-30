@@ -45,13 +45,12 @@
       "features": [
         { "label": "Up to 3 calendars", "key": "calendar_google" },
         { "label": "Appointment reminders (text + email)", "key": "reminders" },
-        { "label": "Review-request texts after a job or visit", "key": "review_requests" },
+        { "label": "Automatic backup assistant and speech providers, so calls survive an outage" },
         { "label": "Custom call handling and routing", "key": "custom_routing" },
         { "label": "Sentiment analysis on every call", "key": "sentiment" },
         { "label": "90-day call history", "key": "history_90" },
         { "label": "Monthly report", "key": "monthly_report" },
-        { "label": "Priority same-day support", "key": "priority_support" },
-        { "label": "Automatic backup assistant and speech providers, so calls keep being answered during an outage" }
+        { "label": "Priority same-day support", "key": "priority_support" }
       ]
     },
     "enterprise": {
