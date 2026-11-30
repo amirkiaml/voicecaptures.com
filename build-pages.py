@@ -2640,7 +2640,7 @@ DEMO_BODY = f"""
     </p>
     <!-- Canada-only notice, same wording as the self-serve start screen. Static copy:
          remove or change this line when self-serve opens in a new country. -->
-    <p class="fine ca-note"><svg class="ca-flag" viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" focusable="false"><path fill="#FFFFFF" d="M0 0h20v10H0z"/><path fill="#D52B1E" d="M0 0h5v10H0zM15 0h5v10h-5zM10 1.2L10.9 2.9 11.8 2.5 11.4 4.6 12.9 3.4 13.3 4.1 14.5 3.9 14 5.4 14.6 5.8 12.4 7.4 12.7 8.2 10.3 7.9 10.35 9.4 9.65 9.4 9.7 7.9 7.3 8.2 7.6 7.4 5.4 5.8 6 5.4 5.5 3.9 6.7 4.1 7.1 3.4 8.6 4.6 8.2 2.5 9.1 2.9z"/></svg><span>Available to Canadian businesses for now. More countries are coming.</span></p>
+    <p class="fine ca-note"><svg class="ca-flag" viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" focusable="false"><path fill="#FFFFFF" d="M0 0h20v10H0z"/><path fill="#D52B1E" d="M0 0h5v10H0zM15 0h5v10h-5zM10 1.2L10.9 2.9 11.8 2.5 11.4 4.6 12.9 3.4 13.3 4.1 14.5 3.9 14 5.4 14.6 5.8 12.4 7.4 12.7 8.2 10.3 7.9 10.35 9.4 9.65 9.4 9.7 7.9 7.3 8.2 7.6 7.4 5.4 5.8 6 5.4 5.5 3.9 6.7 4.1 7.1 3.4 8.6 4.6 8.2 2.5 9.1 2.9z"/></svg><span>Available to Canadian businesses for now. More countries are coming. Outside Canada? Email us at <a href="mailto:sales@voicecaptures.com">sales@voicecaptures.com</a>.</span></p>
     <p class="fine demo-call">The line on <a href="tel:+16476921081">(647)&nbsp;692-1081</a>
     is a real plumbing assistant, answering right now.</p>
   </div>
