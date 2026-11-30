@@ -50,7 +50,8 @@ const SETTINGS = cal => ({ v2: true, plan: { key: "business_lite", label: "Busin
     answers_existing_number: F("live"), spam_screening: F("live"), messages_summary: F("live"), dashboard: F("live"), tailored_to_business: F("live") },
   consent: { version: "2026-11-17.1" } });
 
-const plan = (key, label, month, year, minutes, cur, co = true) => ({ key, label, month, year, minutes, package: null, checkoutEnabled: co, current: cur });
+const PKG = { personal: { minutes: 20, price_cad: 20 }, business_lite: { minutes: 50, price_cad: 75 }, business_pro: { minutes: 100, price_cad: 110 } };
+const plan = (key, label, month, year, minutes, cur, co = true) => ({ key, label, month, year, minutes, package: PKG[key] || null, checkoutEnabled: co, current: cur });
 const BILL = { plan: { key: "business_lite", label: "Business Lite", billing: "month", minutes: 100, package: { minutes: 50, price_cad: 75, lookup_key: "x" }, checkoutEnabled: true },
   period: { kind: "billing", start: "2026-11-01", end: "2026-12-01", used: 40, allowance: 100, packages: [], shortCalls: 0 }, outOfMinutes: false,
   autoPackage: { available: false, running: false, enabled: false, max: 2 }, consent: { version: "2026-11-17.1" }, credit: 0, pendingPlan: null, trial: null };
@@ -123,7 +124,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     const FSH = SETTINGS(F("live", { connected: true })); FSH.features.caller_sms = F("live", { enabled: true }); FSH.features.transfer = F("live", { ownerOnly: true, enabled: false, destination: "+14168226186" });
     shots.push(["features", "/dashboard/#settings", 1366, 1700, FSH]);
     shots.push(["cal-dark", "/dashboard/#settings", 1366, 700, undefined, "dark"], ["cal-light", "/dashboard/#settings", 1366, 700]);
-    shots.push(["customize", "/dashboard/#settings", 1366, 1000, undefined, undefined, false, "gear"], ["billing-manage", "/dashboard/#billing", 1366, 900, undefined, undefined, false, "trial"], ["billing-phone", "/dashboard/#billing", 390, 1400, undefined, undefined, false, "trial"]);
+    shots.push(["customize", "/dashboard/#settings", 1366, 1000, undefined, undefined, false, "gear"], ["billing-manage", "/dashboard/#billing", 1366, 900, undefined, undefined, false, "trial"], ["billing-phone", "/dashboard/#billing", 390, 1400, undefined, undefined, false, "trial"], ["plans-dark", "/dashboard/#billing", 1366, 1300, undefined, "dark", false, "trial"]);
     shots.push(["switcher", "/dashboard/#overview", 1366, 760, undefined, undefined, true], ["switcher-dark", "/dashboard/#overview", 1366, 760, undefined, "dark", true], ["switcher-phone", "/dashboard/#overview", 390, 700, undefined, undefined, true]);
     for (const [n, u, w, h, s, t, sw, extra] of shots) {
       const p = await open(u, { tell: true, portal: extra === "trial", bill: extra === "trial" ? { ...BILL, trial: { end: "2026-12-08T23:36:48Z", cap: 60, left: 23 } } : null, dash: sw ? { ...real, businesses: BIZ, isAdmin: true } : real, width: w, height: h, settings: s === "ENT" ? ENTS : s || SETTINGS(F("live", { connected: false })), theme: t || "light" });
@@ -271,6 +272,20 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   await tr.click('#v2Plans .dv2-seg label:nth-child(2)');
   eq(await tr.$eval('#v2Plans input[name="v2Iv"]:checked', i => i.value), "year", "…clicking Annual picks annual");
   await tr.context().close();
+
+  console.log("Plan boxes like the website");
+  const pb = await open("/dashboard/#billing", { dash: DASH({ layout: "v2" }) });
+  await pb.waitForSelector("#v2Plans .dv2-site");
+  const look = await pb.$$eval("#v2Plans .v2-plan", b => b.map(x => ({ n: x.querySelector("b").textContent, tag: (x.querySelector(".dv2-tagline") || {}).textContent || null, amt: (x.querySelector(".dv2-amt") || {}).textContent || null,
+    per: (x.querySelector(".dv2-per") || {}).textContent || null, yr: (x.querySelector(".dv2-yr") || {}).textContent || null, pkg: (x.querySelector(".dv2-pkg") || {}).textContent || null, pop: !!x.querySelector(".dv2-pop") })));
+  eq(look[0], { n: "Personal Line", tag: "An AI call assistant for you.", amt: "$19", per: "/mo", yr: "or $190/yr — 2 months free", pkg: "Extra minutes: 20-min package, $20 ($1.00/min)", pop: false }, "Personal: the site's card (one-liner, $19/mo, annual line, package)");
+  eq([look[1].pop, look[1].pkg], [false, "Extra minutes: 50-min package, $75 ($1.50/min)"], "Business Lite (current): no Most popular badge on your own plan; its package");
+  eq([look[2].amt, look[2].pkg], ["$199", "Extra minutes: 100-min package, $110 ($1.10/min)"], "Business Pro: the server's price and package");
+  eq([look[3].n, look[3].yr], ["Enterprise", "Quoted on a call"], "Enterprise: quoted on a call");
+  ok(await pb.$eval("#v2Plans .v2-plan.cur", b => !!b.querySelector(".dv2-curbtn") && b.querySelector(".dv2-curbtn").textContent === "Current plan"), "your plan: a Current plan pill where the button goes");
+  await pb.click('#v2Plans .dv2-seg label:nth-child(2)'); await pb.waitForTimeout(200);
+  eq(await pb.$eval("#v2Plans .v2-plan .dv2-per", e => e.textContent), "/yr", "Annual: prices per year, still in the card style");
+  await pb.context().close();
 
   console.log("Calendar: Coming soon");
   const s = await open("/dashboard/#settings", { dash: DASH({ layout: "v2" }), settings: SETTINGS(F("rolling_out")) });
