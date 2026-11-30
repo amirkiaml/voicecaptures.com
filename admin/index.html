@@ -1965,13 +1965,18 @@ async function wireService(r) {
     : `Keeps answering past the allowance; overage ${money(rt.overage_rate_cad)}/min goes on the next invoice.`;
   box.innerHTML = `<h3>Receptionist <span class="pill ${d.active ? "good" : "bad"}" style="vertical-align:middle">${d.active ? "answering" : "paused"}</span>
       <span class="muted small" style="font-weight:400">${esc(modeLabel)}${!d.active && d.reason ? ` · ${esc(PAUSE_REASON[d.reason] || d.reason)}${d.since ? ` · since ${esc(fmtWhen(d.since))}` : ""}` : ""}</span></h3>
-    <div class="small muted" style="margin-bottom:10px">${d.active ? (isTrial ? `Trial: pauses at ${d.gracePct}% over the trial cap or when the trial ends.` : minutesRule) : `Calls are ringing <b>${esc(d.ownerPhone || "the owner")}</b> directly. The client and you were texted and the client emailed.`}
+    <div class="small muted" style="margin-bottom:10px">${d.active ? (isTrial ? `Trial: pauses at ${d.gracePct}% over the trial cap or when the trial ends.` : minutesRule) : (d.pausedCallerOption && d.pausedCaller !== "forward" ? `Callers hear "Sorry, we can't take your call right now. Please try again a little later." and the call ends.` : `Calls are ringing <b>${esc(d.ownerPhone || "the owner")}</b> directly.`) + ` The client and you were texted and the client emailed.`}
       ${!d.savedVoiceUrl && !d.active ? `<span class="bad-t">No saved Vapi URL — reconnect the number in Vapi if it doesn't come back.</span>` : ""}</div>
     <div class="filters" style="margin-bottom:6px">
       ${d.mode !== "off" ? `<button class="btn" data-svc="pause">Pause now</button>` : ""}
       ${d.mode !== "auto" ? `<button class="btn" data-svc="auto">Automatic</button>` : ""}
       ${d.mode !== "on" ? `<button class="btn" data-svc="always_on" title="Never pauses on minutes or trial (pilots, VIPs)">Always on</button>` : ""}
     </div>
+    ${d.pausedCallerOption ? `<div class="k2">While paused, callers</div>
+    <div class="filters" style="margin-bottom:6px;flex-direction:column;align-items:flex-start;gap:4px">
+      <label class="chk"><input type="radio" name="pcOpt" value="message" ${d.pausedCaller !== "forward" ? "checked" : ""}> hear "Sorry, we can't take your call right now. Please try again a little later." and the call ends</label>
+      <label class="chk"><input type="radio" name="pcOpt" value="forward" ${d.pausedCaller === "forward" ? "checked" : ""} ${d.ownerPhoneForward ? "" : "disabled"}> are forwarded to the owner's phone${d.ownerPhoneForward ? ` (${esc(d.ownerPhoneForward)})` : " (no owner phone on file)"} for 25 seconds</label>
+    </div>` : ""}
     <div class="k2">Add minutes ${isTrial ? "(adds to the trial cap)" : "(this billing period)"}</div>
     <div class="filters" style="margin-bottom:6px">
       <button class="btn" data-add="50" data-price="${rt.topup_50_cad}">+50 min · ${money(rt.topup_50_cad)}</button>
@@ -2006,7 +2011,7 @@ async function wireService(r) {
     </details>
     ${topLinks.length ? `<div class="small muted">Client's own buy links: ${topLinks.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(" · ")}</div>` : ""}
     <div id="svcMsg" class="small" style="margin-top:6px"></div>
-    <div class="list" style="margin-top:8px">${d.events.slice(0, 6).map(e => `<div class="it"><span>${esc({ paused: "Paused", resumed: "Back on", mode: "Mode →", pause_failed: "Pause FAILED", resume_failed: "Turn-on FAILED" }[e.action] || e.action)} ${esc(e.action === "mode" ? ({ auto: "Automatic", on: "Always on", off: "Paused" }[e.reason] || e.reason) : PAUSE_REASON[e.reason] || e.reason || "")}
+    <div class="list" style="margin-top:8px">${d.events.slice(0, 6).map(e => `<div class="it"><span>${esc({ paused: "Paused", resumed: "Back on", mode: "Mode →", pause_failed: "Pause FAILED", resume_failed: "Turn-on FAILED", paused_caller: "While paused, callers →" }[e.action] || e.action)} ${esc(e.action === "mode" ? ({ auto: "Automatic", on: "Always on", off: "Paused" }[e.reason] || e.reason) : e.action === "paused_caller" ? ({ message: "hear a message", forward: "go to the owner's phone" }[e.reason] || e.reason) : PAUSE_REASON[e.reason] || e.reason || "")}
       <span class="muted small">by ${esc(e.by_who)}</span></span><span class="small muted">${e.detail && e.detail.error ? `<span class="bad-t">${esc(e.detail.error)}</span> · ` : ""}${esc(fmtWhen(e.created_at))}</span></div>`).join("")}
       ${d.topups.slice(0, 5).map(t => `<div class="it"><span>+${t.minutes} min <span class="muted small">${esc(t.source)}${t.note ? " · " + esc(t.note) : ""}</span></span><span class="small muted">${t.price_cad ? `$${Number(t.price_cad).toFixed(2)} · ` : ""}${esc(fmtWhen(t.created_at))}</span></div>`).join("")}</div>`;
   const done = async msg => { $("svcMsg").innerHTML = `<span class="good-t">${esc(msg)}</span>`; loaded.overview = false; setTimeout(loadClient, 900); };
@@ -2014,6 +2019,9 @@ async function wireService(r) {
   box.querySelectorAll("[data-svc]").forEach(b => b.onclick = async () => {
     if (b.dataset.svc === "pause" && !confirmInline(b)) return;
     try { const x = await post("/service", { action: b.dataset.svc }); done(x.active ? "Answering." : `Paused — ${PAUSE_REASON[x.reason] || x.reason}.`); } catch (e) { failMsg(e); }
+  });
+  box.querySelectorAll('input[name="pcOpt"]').forEach(el => el.onchange = async () => {
+    try { const x = await post("/service/paused-caller", { behaviour: el.value }); done(x.pausedCaller === "forward" ? "While paused, callers go to the owner's phone." : "While paused, callers hear the message."); } catch (e) { failMsg(e); }
   });
   const addMinutes = async (minutes, price, note) => {
     try { const x = await post("/topup", { minutes, price_cad: price, note }); done(`Added ${x.minutes} minutes${x.active ? " — answering." : " — still paused (other rule)."}`); } catch (e) { failMsg(e); }
