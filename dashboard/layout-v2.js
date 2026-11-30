@@ -483,6 +483,52 @@
    * except a plan the page can switch to by itself (its own Switch button stays: e.g. a
    * Personal line moving up to Business Lite). An Enterprise box in black is added when the
    * customer isn't already on it. Add-ons that need an upgrade say Email us too. */
+  /* A plan box in the website's pricing-card style (voicecaptures.com/pricing): the
+   * one-line description, the price large with a small /mo, the annual price as
+   * "or $X/yr — 2 months free", a divider, the extra-minutes package in a grey box, and the
+   * action as a full-width pill at the bottom. Prices, minutes and the package are the
+   * server's (/api/dashboard/v2/plans); the one-liners and "Most popular" are the site's. */
+  var SITE = {
+    personal: "An AI call assistant for you.",
+    business_lite: "A real AI receptionist for your business.",
+    business_pro: "More capacity and automation as you grow.",
+    enterprise: "Multiple locations, high volume or custom systems."
+  };
+  function siteLook(box, name) {
+    if (box.dataset.dv2Site) return;
+    box.dataset.dv2Site = "1";
+    box.classList.add("dv2-site");
+    var pl = null; try { pl = (v2p && v2p.plans || []).filter(function (x) { return x.label === name; })[0] || null; } catch (e) {}
+    var key = pl ? pl.key : name === "Enterprise" ? "enterprise" : "";
+    var money = function (v) { var n = Number(v); return isFinite(n) ? "$" + n.toLocaleString("en-CA", { maximumFractionDigits: 2 }) : ""; };
+    var title = box.querySelector("b"), price = box.children[1], mins = box.children[2];
+    if (key === "business_lite" && !box.classList.contains("cur")) box.insertBefore(el("span", { class: "dv2-pop" }, "Most popular"), box.firstChild);
+    if (SITE[key] && title) { var tl = el("div", { class: "dv2-tagline" }); tl.textContent = SITE[key]; title.after(tl); }
+    if (price) {
+      var m = /^(\$[\d,.]+)\/(month|year)$/.exec(price.textContent.trim());
+      if (m) { price.className = "dv2-price"; price.innerHTML = ""; var am = el("span", { class: "dv2-amt" }); am.textContent = money(m[1].replace(/[$,]/g, "")); price.appendChild(am); price.appendChild(el("span", { class: "dv2-per" }, m[2] === "year" ? "/yr" : "/mo")); }
+      else if (key === "enterprise") price.className = "dv2-price dv2-custom";
+    }
+    if (mins) {
+      mins.classList.add("dv2-mins");
+      if (pl && pl.month != null && pl.year != null && /\/mo$/.test(price.textContent)) {
+        var yr = el("div", { class: "dv2-yr" }); yr.textContent = "or " + money(pl.year) + "/yr — 2 months free"; mins.after(yr);
+      }
+      if (key === "enterprise") { var q = el("div", { class: "dv2-yr" }); q.textContent = "Quoted on a call"; mins.after(q); }
+    }
+    var act = box.querySelector(".dv2-email-btn, [data-plan], .v2-badge");
+    var actRow = act ? (act.closest(".v2-row") || act) : null;
+    if (pl && pl.package && pl.package.minutes && pl.package.price_cad != null) {
+      var per = Number(pl.package.price_cad) / Number(pl.package.minutes);
+      var pk = el("div", { class: "dv2-pkg" }, "<b>Extra minutes:</b> ");
+      pk.appendChild(document.createTextNode(pl.package.minutes + "-min package, " + money(pl.package.price_cad) + " ($" + per.toFixed(2) + "/min)"));
+      if (actRow) box.insertBefore(pk, actRow); else box.appendChild(pk);
+    }
+    if (actRow) box.insertBefore(el("hr", { class: "dv2-div" }), box.querySelector(".dv2-pkg") || actRow);
+    var badge = box.querySelector(".v2-badge");
+    if (badge && box.classList.contains("cur") && badge.textContent.trim() === "Current") { badge.textContent = "Current plan"; badge.classList.add("dv2-curbtn"); }
+  }
+
   function billing() {
     addons();
     var body = $("v2BillBody"); if (!body) return;
@@ -495,16 +541,19 @@
         var mins = box.children[2];
         if (mins && NO_MIN.test(mins.textContent.trim())) mins.textContent = "";
         if (name === "Enterprise") { hasEnt = true; box.classList.add("dv2-ent-plan"); }
-        if (box.classList.contains("cur") || box.querySelector("[data-plan]")) continue;
-        var kids = Array.prototype.slice.call(box.children);
-        for (var j = 3; j < kids.length; j++) kids[j].remove();   // keep name, price, minutes
-        var a = el("a", { class: "btn dv2-email-btn", href: mailto("Move to " + name) }); a.textContent = "Email us";
-        box.appendChild(a);
+        if (!(box.classList.contains("cur") || box.querySelector("[data-plan]"))) {
+          var kids = Array.prototype.slice.call(box.children);
+          for (var j = 3; j < kids.length; j++) kids[j].remove();   // keep name, price, minutes
+          var a = el("a", { class: "btn dv2-email-btn", href: mailto("Move to " + name) }); a.textContent = "Email us";
+          box.appendChild(a);
+        }
+        siteLook(box, name);
       }
       if (!hasEnt) {
         var ent = el("div", { class: "v2-plan dv2-ent-plan" }, "<b>Enterprise</b><div>Custom pricing</div><div class=\"muted\">Minutes sized to your call volume</div>");
         var ea = el("a", { class: "btn dv2-email-btn", href: mailto("Enterprise") }); ea.textContent = "Email us";
         ent.appendChild(ea); grid.appendChild(ent);
+        siteLook(ent, "Enterprise");
       }
     }
     /* "Start my plan now" sits beside the Free trial line it ends (same button, same note,
@@ -877,6 +926,34 @@
     /* ---- Phones: the assistant's number in one piece; KPI cards two across ---- */
     "html.dv2 .dv2-assist-v{white-space:nowrap}",
     "@media (max-width:759px){html.dv2 .dv2-assist{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;padding:16px} html.dv2 .dv2-assist-ico{width:40px;height:40px;border-radius:12px;grid-row:1/span 2} html.dv2 .dv2-assist-ico svg{width:20px;height:20px} html.dv2 .dv2-assist-k{font-size:11px;white-space:nowrap} html.dv2 .dv2-assist-v{font-size:clamp(20px,6.4vw,26px)} html.dv2 #dv2AssistCopy{grid-column:2;justify-self:start;padding:6px 14px;font-size:14px} html.dv2 #kpis,html.dv2 #kpis:has(>:nth-child(4):last-child),html.dv2 #kpis:has(>:nth-child(8):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    /* ---- Plan boxes in the website's pricing-card style ---- */
+    "html.dv2 #v2Bill .v2-plans:has(.dv2-site){grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;align-items:stretch}",
+    "html.dv2 #v2Bill .v2-plan.dv2-site{position:relative;display:flex;flex-direction:column;gap:0;padding:28px 26px 24px;border-radius:24px;border:1px solid var(--line);background:var(--card);box-shadow:none}",
+    "html.dv2 #v2Bill .v2-plan.dv2-site.cur{border:1.5px solid var(--accent);background:linear-gradient(180deg,var(--dv2-sky),var(--card) 60%)}",
+    "html.dv2 #v2Bill .dv2-site>b{font-family:Manrope,sans-serif;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2}",
+    "html.dv2 #v2Bill .v2-plan.dv2-site>.dv2-tagline{font-size:15px;font-weight:500;letter-spacing:0;color:var(--ink2);margin:4px 0 18px}",
+    "html.dv2 #v2Bill .dv2-price{display:flex;align-items:baseline;gap:2px;margin:0 0 10px;font-size:inherit!important}",
+    "html.dv2 #v2Bill .dv2-amt{font-family:Manrope,sans-serif;font-size:48px;font-weight:800;letter-spacing:-.04em;line-height:1}",
+    "html.dv2 #v2Bill .dv2-per{font-size:20px;font-weight:700;letter-spacing:-.01em}",
+    "html.dv2 #v2Bill .dv2-custom{font-family:Manrope,sans-serif;font-size:38px!important;font-weight:800;letter-spacing:-.03em;line-height:1.1}",
+    "html.dv2 #v2Bill .dv2-mins{font-size:16px!important;color:var(--ink2)!important}",
+    "html.dv2 #v2Bill .dv2-yr{margin-top:12px;font-size:16px;font-weight:700;color:var(--accent)}",
+    "html.dv2 #v2Bill .dv2-div{border:0;border-top:1px solid var(--line);margin:22px 0 18px;width:100%}",
+    "html.dv2 #v2Bill .dv2-pkg{padding:12px 16px;border-radius:12px;background:var(--raise);font-size:14px;margin-bottom:16px}",
+    "html.dv2 #v2Bill .dv2-pkg b{font-weight:700}",
+    "html.dv2 #v2Bill .dv2-site>.v2-row{margin-top:auto;padding-top:0}",
+    "html.dv2 #v2Bill .dv2-site .dv2-email-btn,html.dv2 #v2Bill .dv2-site [data-plan],html.dv2 #v2Bill .dv2-site .dv2-curbtn{display:block;width:100%;margin-top:auto;padding:14px 18px;border-radius:999px;text-align:center;font-size:17px;font-weight:700;text-decoration:none}",
+    "html.dv2 #v2Bill .dv2-site .dv2-email-btn{background:transparent;color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line))}",
+    "html.dv2 #v2Bill .dv2-site .dv2-email-btn:hover{background:var(--accent-soft)}",
+    "html.dv2 #v2Bill .dv2-site [data-plan]{background:var(--accent);color:#fff;border:0}",
+    "html.dv2 #v2Bill .dv2-site .dv2-curbtn{background:transparent;color:var(--muted);border:1.5px dashed var(--line);letter-spacing:0;text-transform:none}",
+    "html.dv2 #v2Bill .dv2-pop{position:absolute;top:-15px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#6d4fd8,#7c3aed);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;box-shadow:0 6px 16px -6px rgba(109,79,216,.6)}",
+    "html.dv2 #v2Bill .v2-plans:has(.dv2-pop){padding-top:14px}",
+    "html.dv2 #v2Bill .dv2-site.dv2-ent-plan{background:#0b1022;border-color:#0b1022;color:#fff}",
+    "html.dv2 #v2Bill .dv2-ent-plan .dv2-tagline,html.dv2 #v2Bill .dv2-ent-plan .dv2-mins{color:#c9d3ea!important}",
+    "html.dv2 #v2Bill .dv2-ent-plan .dv2-yr{color:#8fb0ff}",
+    "html.dv2 #v2Bill .dv2-ent-plan .dv2-div{border-color:rgba(255,255,255,.14)}",
+    "html.dv2 #v2Bill .dv2-site.dv2-ent-plan .dv2-email-btn{background:#fff;color:#0b1022;border:0}",
     /* Collapsed rail, and tablets: icons only */
     "html.dv2.dv2-collapsed .dv2-nav span,html.dv2.dv2-collapsed .dv2-biz,html.dv2.dv2-collapsed .dv2-usage,html.dv2.dv2-collapsed .brandbar span{display:none}",
     "html.dv2.dv2-collapsed .dv2-side-top{flex-direction:column}",
