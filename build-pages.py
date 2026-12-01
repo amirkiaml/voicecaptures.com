@@ -797,50 +797,6 @@ html[data-theme="light"] .pay{box-shadow:0 6px 20px rgba(13,23,41,.06)}
 /* ---- Campaign cost calculator -------------------------------------------
    Two columns on desktop: the inputs stay put while the numbers to their
    right change, so the cause and the effect are visible at once. ---- */
-.calc2{display:grid;gap:20px;grid-template-columns:1fr 1fr;margin-top:30px;align-items:start}
-@media (max-width:860px){ .calc2{grid-template-columns:1fr} }
-.calc2-in,.calc2-out{background:var(--bg2);border:1px solid var(--line);
-  border-radius:16px;padding:24px}
-html[data-theme="light"] .calc2-in,html[data-theme="light"] .calc2-out{
-  box-shadow:0 6px 20px rgba(13,23,41,.06)}
-.cf{margin-bottom:22px}
-.cf:last-child{margin-bottom:0}
-.cf label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
-.cf-row{display:flex;align-items:center;gap:12px}
-.cf-row input[type=range]{flex:1 1 auto;min-width:0;accent-color:var(--blue);height:26px}
-.cf-row input[type=number]{flex:0 0 92px;width:92px;font-family:var(--body);font-size:15px;
-  color:var(--text);background:var(--bg3);border:1px solid var(--line2);border-radius:9px;
-  padding:9px 10px;text-align:right}
-html[data-theme="light"] .cf-row input[type=number]{background:#fbfcfe}
-.cf-row input[type=number]:focus{border-color:var(--blue);outline:none}
-.cf-help{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.chip{font-family:var(--body);font-size:12px;font-weight:600;color:var(--muted);
-  background:none;border:1px solid var(--line2);border-radius:999px;padding:5px 11px;
-  cursor:pointer;transition:color .15s,border-color .15s}
-.chip:hover{color:var(--text);border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
-
-.co-big{font-family:var(--display);font-size:clamp(26px,4vw,34px);font-weight:700;
-  letter-spacing:-.02em;line-height:1.1;margin-bottom:4px}
-.co-sub{font-size:13.5px;color:var(--muted);margin-bottom:16px}
-.co-rev{font-size:15px;margin-bottom:20px}
-.co-rev b{font-family:var(--display);font-size:19px}
-.co-note{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.co-cards{display:grid;gap:12px;grid-template-columns:1fr}
-.co-cards[hidden]{display:none}
-.co-card{position:relative;background:var(--bg3);border:1px solid var(--line);
-  border-radius:12px;padding:16px}
-.co-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin-bottom:4px}
-.co-v{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}
-.co-x{font-size:13px;color:var(--muted);margin-top:2px}
-.co-free{background:var(--bg3);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);
-  border-radius:12px;padding:16px;font-size:15px;font-weight:600}
-.co-free[hidden]{display:none}
-.co-more{font-size:13px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.55}
-.co-more-s{font-size:12px;color:var(--faint);margin-top:6px}
-.calc2-out .fine{margin:16px 0 18px}
-.calc2-out .btn{width:100%}
 
 /* ---- Add-ons: a price list, not a card grid ---- */
 .addons{margin:28px 0 0;max-width:860px}
@@ -966,6 +922,9 @@ def role_block(rid, title, summary, location, commitment, comp,
                responsibilities, looking, why):
     def li(items):
         return "\n".join(f"      <li>{x}</li>" for x in items)
+    # Pay is discussed with the candidate, not posted. Passing a falsy comp
+    # drops the badge rather than leaving an empty one in the row.
+    comp_badge = f'\n      <span class="badge">{comp}</span>' if comp else ""
     return f"""
 <details class="role" id="role-{rid}">
   <summary>
@@ -983,8 +942,7 @@ def role_block(rid, title, summary, location, commitment, comp,
     </div>
     <div class="role-meta">
       <span class="badge">{location}</span>
-      <span class="badge">{commitment}</span>
-      <span class="badge">{comp}</span>
+      <span class="badge">{commitment}</span>{comp_badge}
       <span class="badge badge-live">Rolling applications</span>
     </div>
   </summary>
@@ -1015,7 +973,7 @@ SDR = role_block(
     "Help us reach local business owners, introduce VoiceCaptures, qualify interest, and book product demos.",
     "GTA preferred &middot; primarily remote",
     "~6&ndash;10 hrs/week",
-    "CA$20&ndash;$25/hr + bonuses",
+    "",
     [
         "Call local businesses from lead lists we provide",
         "Speak with owners and decision-makers",
@@ -1052,7 +1010,7 @@ MKT = role_block(
     "Help test and improve our digital customer-acquisition channels, especially Meta advertising and landing-page conversion.",
     "Toronto / GTA preferred &middot; remote-friendly",
     "~5&ndash;10 hrs/week",
-    "CA$20&ndash;$25/hr + possible bonuses",
+    "",
     [
         "Help create and launch small-budget Meta/Facebook/Instagram ad campaigns",
         "Create or adapt simple ad creatives and copy",
@@ -1490,195 +1448,27 @@ WINBACK_BODY = f"""
 
 <section class="alt" id="pay">
   <div class="wrap">
-    <h2>Choose how you pay</h2>
-    <p class="lede">Two ways to run it. Which one fits depends on how much you
-    want to own, and how much you want handled.</p>
+    <h2>What it costs</h2>
+    <p class="lede">Quoted on the call. A campaign is priced to your list, your
+    industry and how much you want handled &mdash; the script, the software it
+    connects to, extra languages, live transfer, whether it runs once or keeps
+    running &mdash; so we quote it on a 30-minute call and put it in writing
+    before any work starts.</p>
 
-    <div class="pays">
-      <div class="pay">
-        <span class="pay-badge">Simplest</span>
-        <h3>Per campaign</h3>
-        <p class="pay-p">$2.50<em> per customer on your list</em></p>
-        <p class="pay-d">$500 minimum (covers 200 customers). One flat price,
-        start to finish.</p>
-        <p class="pay-h">What&rsquo;s included</p>
-        <ul class="pay-l">
-          <li>A call script tailored to your business</li>
-          <li>All calling and AI usage</li>
-          <li>Bookings on your calendar</li>
-          <li>Dashboard with recordings</li>
-          <li>Results report</li>
-          <li>Support during the campaign</li>
-        </ul>
-        <p class="pay-b"><span>Best for</span>A one-time push, like seasonal
-        maintenance or annual recalls.</p>
-        <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute chat</a>
-      </div>
-
-      <div class="pay">
-        <span class="pay-badge">Own it</span>
-        <h3>Custom</h3>
-        <p class="pay-p pay-p-q">Priced on a call</p>
-        <p class="pay-d">We build the system and hand it over, running on phone
-        and AI accounts you own.</p>
-        <p class="pay-h">What&rsquo;s included</p>
-        <ul class="pay-l">
-          <li>One-time build fee</li>
-          <li>You pay the providers directly, at cost &mdash; no markup</li>
-          <li>Support is optional: a monthly maintenance plan, or hourly</li>
-        </ul>
-        <p class="pay-b"><span>Best for</span>Businesses that want full ownership
-        of the system and their data.</p>
-        <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute chat</a>
-      </div>
-    </div>
-
-    <p class="fine" style="margin-top:16px">All prices in CAD, plus HST. Most
-    reactivation services won&rsquo;t quote without a sales call. Ours is above.</p>
+    <p class="fine" style="margin-top:16px">Every campaign includes a CSV
+    upload, basic list cleanup, one call script, booking into Google Calendar,
+    a dashboard with recordings and a results report. Software connections are
+    a fixed price agreed in writing before work starts. Some software only
+    opens its connections to approved partners; if yours doesn&rsquo;t, we use
+    a CSV export and Google Calendar instead, and we&rsquo;ll tell you before
+    you pay. All amounts in CAD, plus HST.</p>
 
     <p class="fine" style="margin-top:10px">The free pilot is the first 20% of
-    your list, up to 100 names and never fewer than 25. Custom is a build, so it
-    starts with a scoping call instead.</p>
+    your list, up to 100 names and never fewer than 25.</p>
 
-    <details class="role" style="margin-top:22px">
-      <summary><div class="role-top"><div><h3>Is Custom right for you?</h3>
-        <p class="role-sum">The honest trade-offs, both directions.</p></div>
-        <span class="role-toggle"><span class="lbl-more">Read</span><span class="lbl-less">Close</span>
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none"
-          stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span></div></summary>
-      <div class="role-body">
-        <div class="procon">
-          <div>
-            <h4>Worth it</h4>
-            <ul>
-              <li>You own the system, data and accounts end to end</li>
-              <li>Your customer list never sits on our systems</li>
-              <li>No markup on usage &mdash; you pay providers at cost</li>
-              <li>Fully customizable call flows and integrations</li>
-              <li>No ongoing dependency on us</li>
-            </ul>
-          </div>
-          <div>
-            <h4>Costs you</h4>
-            <ul>
-              <li>Higher upfront cost</li>
-              <li>Several bills &mdash; phone provider, AI provider &mdash; instead of one</li>
-              <li>You manage your accounts and usage</li>
-              <li>Upkeep when providers change their platforms, covered by the
-                  maintenance plan or billed hourly</li>
-              <li>You&rsquo;re responsible for calling compliance</li>
-              <li>Longer setup than a managed campaign</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </details>
-  </div>
-</section>
-
-<section id="calculator">
-  <div class="wrap">
-    <h2>What would a campaign cost you?</h2>
-    <p class="lede">Enter your list size and what a visit is worth, and
-    we&rsquo;ll price the campaign.</p>
-
-    <div class="calc2">
-      <div class="calc2-in">
-        <div class="cf">
-          <label for="c-list">Customers on your list</label>
-          <div class="cf-row">
-            <input id="c-list" type="range" min="50" max="5000" step="50" value="500"
-                   aria-describedby="c-list-n">
-            <input id="c-list-n" type="number" min="50" max="5000" step="50" value="500"
-                   aria-label="Customers on your list">
-          </div>
-        </div>
-
-        <div class="cf">
-          <label for="c-val">Average value of one booked visit ($)</label>
-          <div class="cf-row">
-            <input id="c-val" type="range" min="50" max="2000" step="10" value="150"
-                   aria-describedby="c-val-n">
-            <input id="c-val-n" type="number" min="50" max="2000" step="10" value="150"
-                   aria-label="Average value of one booked visit in dollars">
-          </div>
-          <div class="chips">
-            <button type="button" class="chip" data-val="150">HVAC tune-up $150</button>
-            <button type="button" class="chip" data-val="200">Dental cleaning $200</button>
-            <button type="button" class="chip" data-val="100">Physio visit $100</button>
-            <button type="button" class="chip" data-val="150">Vet exam $150</button>
-          </div>
-          <p class="cf-help">Examples only. Change to your own.</p>
-        </div>
-
-        <div class="cf">
-          <label for="c-rate">Expected booking rate (%)</label>
-          <div class="cf-row">
-            <input id="c-rate" type="range" min="1" max="15" step="0.5" value="4"
-                   aria-describedby="c-rate-n">
-            <input id="c-rate-n" type="number" min="1" max="15" step="0.5" value="4"
-                   aria-label="Expected booking rate, percent">
-          </div>
-          <p class="cf-help">Results vary with how recent your list is and what
-          you&rsquo;re offering. The free pilot shows your real rate.</p>
-        </div>
-      </div>
-
-      <div class="calc2-out" aria-live="polite">
-        <p class="co-big" id="co-bookings">About 20 bookings</p>
-        <p class="co-sub" id="co-pilot">including about 4 from the free first 100 names</p>
-        <p class="co-rev">Estimated revenue to you: <b id="co-rev">$3,000</b>
-          <span class="co-note">before no-shows</span></p>
-
-        <div class="co-cards" id="co-cards">
-          <div class="co-card" id="co-c-campaign">
-            <p class="co-k">Per campaign</p>
-            <p class="co-v" id="co-v-campaign">$1,000</p>
-            <p class="co-x" id="co-x-campaign">3.0&times; return</p>
-          </div>
-        </div>
-        <p class="co-free" id="co-free" hidden>Your whole list fits in the free
-        pilot. No charge.</p>
-
-        <p class="fine" id="co-disc">Estimates only, not a quote or a guarantee.
-        All prices in CAD, plus HST. Add-ons not included.</p>
-
-        <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Start with a free pilot</a>
-
-        <p class="co-more">Lists over 2,000, multiple locations, or ongoing
-        campaigns? <a href="{CAL}" target="_blank" rel="noopener">Let&rsquo;s talk &rarr;</a></p>
-        <p class="co-more co-more-s">Prefer to pay per booking? Ask us after your pilot.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="alt" id="add-ons">
-  <div class="wrap">
-    <h2>Add-ons</h2>
-    <p class="lede">Every campaign includes a CSV upload, basic list cleanup, one
-    call script, booking into Google Calendar, and a results report. Anything
-    beyond that is listed here, priced upfront.</p>
-
-    <dl class="addons">
-      <div><dt>Pull your list straight from your software (Jobber, Housecall Pro, Jane, your CRM)</dt><dd>from $500</dd></div>
-      <div><dt>Record each call&rsquo;s outcome back in your software</dt><dd>from $500, or $750 with the list pull</dd></div>
-      <div><dt>Book into your scheduling software instead of Google Calendar</dt><dd>from $1,000</dd></div>
-      <div><dt>Integration upkeep</dt><dd>$39/mo per integration</dd></div>
-      <div><dt>Extra script for a different customer group</dt><dd>$99 each</dd></div>
-      <div><dt>Calls in another language</dt><dd>$99 per language, per campaign</dd></div>
-      <div><dt>Live transfer of interested customers to your staff</dt><dd>$149 setup</dd></div>
-      <div><dt>Always-on campaign: each customer called automatically when they&rsquo;re due</dt><dd>$2.50 per customer called, plus $99/mo</dd></div>
-      <div><dt>Results sent to your own spreadsheet or report format</dt><dd>$150 one-time</dd></div>
-      <div><dt>Extra list cleanup</dt><dd>first hour free, then $125/hr</dd></div>
-    </dl>
-
-    <p class="fine" style="margin-top:18px;max-width:760px">Software connections
-    are a fixed price agreed in writing before work starts. Some software only
-    opens its connections to approved partners. If yours doesn&rsquo;t, we use a
-    CSV export and Google Calendar instead, and we&rsquo;ll tell you before you
-    pay. All prices in CAD, plus HST.</p>
+    <p class="pay-cta" style="margin-top:22px">
+      <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute chat</a>
+    </p>
   </div>
 </section>
 
@@ -1764,7 +1554,7 @@ WINBACK_BODY = f"""
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none"
             stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span></div></summary>
-        <div class="role-body"><p>No. A CSV export is enough. If you&rsquo;d rather we connect directly, see <a href="#add-ons">Add-ons</a>. For clinics, we only take name, phone number and last visit date, and a privacy agreement is signed before anything connects.</p></div>
+        <div class="role-body"><p>No. A CSV export is enough. If you&rsquo;d rather we connect directly, we can &mdash; ask on the call. For clinics, we only take name, phone number and last visit date, and a privacy agreement is signed before anything connects.</p></div>
       </details>
       <details class="role">
         <summary><div class="role-top"><div><h3>Who pays for the calling and AI costs?</h3></div>
@@ -1830,85 +1620,8 @@ WINBACK_BODY = f"""
 """
 
 
-WINBACK_SCRIPT = """
-<script>
-(function(){
-  var $ = function(id){ return document.getElementById(id); };
-  var list = $("c-list"), listN = $("c-list-n"),
-      val  = $("c-val"),  valN  = $("c-val-n"),
-      rate = $("c-rate"), rateN = $("c-rate-n");
-  if (!list) return;
+WINBACK_SCRIPT = ""
 
-  function money(n){ return "$" + Math.round(n).toLocaleString("en-US"); }
-
-  // One decimal, and never "Infinity" when there is nothing to pay.
-  function mult(rev, cost){ return cost > 0 ? (Math.round(rev / cost * 10) / 10).toFixed(1) : null; }
-
-  function clamp(el, v){
-    var lo = parseFloat(el.min), hi = parseFloat(el.max);
-    if (isNaN(v)) v = parseFloat(el.defaultValue || lo);
-    return Math.min(hi, Math.max(lo, v));
-  }
-
-  function render(){
-    var N = clamp(list, parseFloat(list.value));
-    var V = clamp(val,  parseFloat(val.value));
-    var R = clamp(rate, parseFloat(rate.value)) / 100;
-
-    // The pilot scales with the list. A flat 100 was half a 200-name list and
-    // a rounding error on a 2,000-name one; 20% is the same gesture at any size.
-    // The floor keeps it big enough to mean something on a short list.
-    var pilot    = Math.min(N, Math.max(25, Math.min(100, Math.round(N * 0.2))));
-    var billable = N - pilot;
-    var pilotBk  = Math.round(pilot * R);
-    var paidBk   = Math.round(billable * R);
-    var total    = pilotBk + paidBk;
-    var revenue  = total * V;
-
-    var costCampaign = billable > 0 ? Math.max(billable * 2.5, 500) : 0;
-
-    $("co-bookings").textContent = "About " + total + (total === 1 ? " booking" : " bookings");
-    $("co-pilot").textContent = "including about " + pilotBk
-      + " from the free first " + pilot + (pilot === 1 ? " name" : " names");
-    $("co-rev").textContent = money(revenue);
-
-    var free = billable === 0;
-    $("co-cards").hidden = free;
-    $("co-free").hidden = !free;
-
-    if (!free) {
-      $("co-v-campaign").textContent = money(costCampaign);
-      var mc = mult(revenue, costCampaign);
-      $("co-x-campaign").innerHTML = mc ? mc + "\\u00d7 return" : "\\u2014";
-    }
-  }
-
-  // Keep each slider and its number box in step, in both directions.
-  function pair(a, b){
-    a.addEventListener("input", function(){ b.value = a.value; render(); });
-    b.addEventListener("input", function(){
-      var v = clamp(a, parseFloat(b.value));
-      a.value = v; render();
-    });
-    b.addEventListener("blur", function(){
-      var v = clamp(a, parseFloat(b.value));
-      b.value = v; a.value = v; render();
-    });
-  }
-  pair(list, listN); pair(val, valN); pair(rate, rateN);
-
-  document.querySelectorAll(".chip").forEach(function(c){
-    c.addEventListener("click", function(){
-      val.value = c.getAttribute("data-val");
-      valN.value = val.value;
-      render();
-    });
-  });
-
-  render();
-})();
-</script>
-"""
 
 # ------------------------------------------------------------ legal text ----
 
@@ -3576,9 +3289,10 @@ FAQ_GROUPS = [
          "bought from you &mdash; and every message identifies your business and lets them "
          "opt out."),
         ("What does it cost?",
-         "$2.50 per customer called, and the first slice of your list is free so you "
-         "see your own response rate before you spend anything. "
-         "<a href=\"/win-back/\">How win-back works</a>."),
+         "We quote it on a 30-minute call, priced to your list and how much you want "
+         "handled, and put it in writing before any work starts. The first slice of "
+         "your list is free, so you see your own response rate before you spend "
+         "anything. <a href=\"/win-back/\">How win-back works</a>."),
     ]),
 ]
 
@@ -3602,8 +3316,8 @@ FAQ_BODY = """<main class="wrap faq-page">
   <div class="faq-top">
     <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Common questions</p>
     <h1>Everything people ask <span class="pay">before they switch.</span></h1>
-    <p class="lede">If yours is not here, call sales on
-    <a href="tel:+13656039234">(365)&nbsp;603-9234</a> or
+    <p class="lede">If yours is not here, email sales at
+    <a href="mailto:sales@voicecaptures.com">sales@voicecaptures.com</a> or
     <a href="/#contact">send us the question</a> &mdash; we answer within a day.</p>
   </div>
 
@@ -3946,8 +3660,8 @@ PAGES = [
 
     ("win-back", "Outbound campaigns | VoiceCaptures",
      "Bring back customers you already have. We call your past customers, book "
-     "them on your calendar, and send you the results. $2.50 per customer "
-     "called, with a free pilot first.", WINBACK_BODY, WINBACK_SCRIPT),
+     "them on your calendar, and send you the results. Quoted on a call, with a "
+     "free pilot first.", WINBACK_BODY, WINBACK_SCRIPT),
 
     ("about", "About VoiceCaptures",
      "VoiceCaptures builds AI voice assistants that answer the phone for small "
