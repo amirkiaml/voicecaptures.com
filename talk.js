@@ -441,7 +441,7 @@ const WINDOW_MINUTES = 15;
     left--;
     paintMeter();
     if (left > 0) return;
-    say("Three minutes is the demo", "Start another whenever you like, or call (365) 603-9234.");
+    say("Three minutes is the demo", "Start another whenever you like, or email sales@voicecaptures.com.");
     stop();
   }
 
@@ -458,7 +458,7 @@ const WINDOW_MINUTES = 15;
          answer that sends someone away for good. */
       say("Back in " + wait + (wait === 1 ? " minute" : " minutes"),
           "That is five calls in " + WINDOW_MINUTES + " minutes, so the demo needs a "
-          + "breather \u2014 or call (365) 603-9234 now and talk to a person.");
+          + "breather \u2014 or email sales@voicecaptures.com and a person will reply.");
       /* The hero opened its live display on the click; put it back, with long
          enough to read a phone number first. */
       if (inline) setTimeout(() => heroCalling(false), 7000);
@@ -514,7 +514,7 @@ const WINDOW_MINUTES = 15;
           live = false; go.disabled = false; go.textContent = "Start talking";
           clearInterval(timer); speaking(false);
           const detail = (e && (e.errorMsg || e.message || (e.error && e.error.message))) || "";
-          say("That did not connect", detail ? detail : "Call (365) 603-9234 instead.");
+          say("That did not connect", detail ? detail : "Email sales@voicecaptures.com instead.");
           console.error("vapi error event:", e);
         });
       }
@@ -524,13 +524,13 @@ const WINDOW_MINUTES = 15;
       const denied = err && /permission|denied|NotAllowed/i.test(err.name + " " + err.message);
       say(denied ? "Microphone blocked" : "That did not connect",
           denied ? "Allow the mic in your browser, or call the line."
-                 : ((err && err.message) || "Call (365) 603-9234 instead."));
+                 : ((err && err.message) || "Email sales@voicecaptures.com instead."));
       if (inline) {
         // The hero has no second line to explain itself in, so the reason goes
         // where the transcript would, and the orb comes back out of its call.
         heroLineSet("assistant", denied
-          ? "Allow the microphone in your browser, or call (365) 603-9234."
-          : "It could not connect just now. Call (365) 603-9234 instead.");
+          ? "Allow the microphone in your browser, or email sales@voicecaptures.com."
+          : "It could not connect just now. Email sales@voicecaptures.com instead.");
         setTimeout(() => heroCalling(false), 4600);
       }
       console.error("vapi start failed:", err);

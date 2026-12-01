@@ -1195,46 +1195,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .pay-p em{display:block;font-style:normal;font-family:var(--body);font-size:13px;
   font-weight:500;color:var(--muted);letter-spacing:0;margin-top:4px}
 .ported .pay-p-q{font-size:20px;color:var(--text)}
-.ported .calc2{display:grid;gap:20px;grid-template-columns:1fr 1fr;margin-top:30px;align-items:start}
-@media (max-width:860px){.ported .calc2{grid-template-columns:1fr}}
-.ported .calc2-in, .ported .calc2-out{background:var(--bg2);border:1px solid var(--line);
-  border-radius:16px;padding:24px}
-.ported .cf{margin-bottom:22px}
-.ported .cf:last-child{margin-bottom:0}
-.ported .cf label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
-.ported .cf-row{display:flex;align-items:center;gap:12px}
-.ported .cf-row input[type=range]{flex:1 1 auto;min-width:0;accent-color:var(--blue);height:26px}
-.ported .cf-row input[type=number]{flex:0 0 92px;width:92px;font-family:var(--body);font-size:15px;
-  color:var(--text);background:var(--bg3);border:1px solid var(--line2);border-radius:9px;
-  padding:9px 10px;text-align:right}
-.ported .cf-row input[type=number]:focus{border-color:var(--blue);outline:none}
-.ported .cf-help{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
-.ported .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.ported .chip{font-family:var(--body);font-size:12px;font-weight:600;color:var(--muted);
-  background:none;border:1px solid var(--line2);border-radius:999px;padding:5px 11px;
-  cursor:pointer;transition:color .15s,border-color .15s}
-.ported .chip:hover{color:var(--text);border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
-.ported .co-big{font-family:var(--display);font-size:clamp(26px,4vw,34px);font-weight:700;
-  letter-spacing:-.02em;line-height:1.1;margin-bottom:4px}
-.ported .co-sub{font-size:13.5px;color:var(--muted);margin-bottom:16px}
-.ported .co-rev{font-size:15px;margin-bottom:20px}
-.ported .co-rev b{font-family:var(--display);font-size:19px}
-.ported .co-note{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.ported .co-cards{display:grid;gap:12px;grid-template-columns:1fr}
-.ported .co-cards[hidden]{display:none}
-.ported .co-card{position:relative;background:var(--bg3);border:1px solid var(--line);
-  border-radius:12px;padding:16px}
-.ported .co-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin-bottom:4px}
-.ported .co-v{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}
-.ported .co-x{font-size:13px;color:var(--muted);margin-top:2px}
-.ported .co-free{background:var(--bg3);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);
-  border-radius:12px;padding:16px;font-size:15px;font-weight:600}
-.ported .co-free[hidden]{display:none}
-.ported .co-more{font-size:13px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.55}
-.ported .co-more-s{font-size:12px;color:var(--faint);margin-top:6px}
-.ported .calc2-out .fine{margin:16px 0 18px}
-.ported .calc2-out .btn{width:100%}
 .ported .addons{margin:28px 0 0;max-width:860px}
 .ported .addons > div{display:flex;justify-content:space-between;align-items:baseline;gap:24px;
   padding:13px 0;border-bottom:1px solid var(--line)}
@@ -1680,7 +1640,10 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   border-radius:var(--r-pill); background:var(--blue); color:#fff;
   text-decoration:none; font-weight:800; min-height:68px;
   box-shadow:0 10px 30px rgba(37,99,235,.28)}
-.ported .pg-dial:hover{background:var(--blue-dk)}
+/* The label has to be restated here. `.ported a:hover` sets a link colour,
+   and it is --blue-dk -- the very colour this button's hover background is,
+   so the number disappeared into its own button on hover. */
+.ported .pg-dial:hover{background:var(--blue-dk); color:#fff}
 .ported .pg-dial .pg-num{font-size:clamp(24px,3.4vw,32px); letter-spacing:-.01em;
   white-space:nowrap}
 .ported .pg-dial svg{width:26px; height:26px; flex:0 0 auto}
@@ -1810,9 +1773,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
               aria-expanded="false" aria-controls="srch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       </button>
-      <a class="sales" href="tel:+13656039234">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.6a1 1 0 01-.25 1z"/></svg>
-        <span class="sales-w">Sales:</span>&nbsp;(365)&nbsp;603-9234
+      <a class="sales" href="mailto:sales@voicecaptures.com">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm1.4 2L12 12.2 19.6 7H4.4z"/></svg>
+        <span class="sales-w">Sales:</span>&nbsp;sales@voicecaptures.com
       </a>
       <a class="login" href="/login">Log in</a>
       <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant (beta)"><span class="cta-l">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></span><span class="cta-s">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></span></a>
@@ -1834,7 +1797,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       <a class="mega-feat" href="/demo/?src=nav">
         <b>Build your assistant</b>
         <em>Tell it about your business and talk to it in your browser. About 30 seconds, no call.</em>
-        <img src="/img/hero-phones-2.webp" width="1600" height="900" loading="lazy" alt="">
+        <img src="/img/hero-phones-3.webp" width="1600" height="900" loading="lazy" alt="">
       </a>
     </div>
   </div>
@@ -1849,9 +1812,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         <a href="/#contact"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7z"/></svg></i><span><b>Contact</b><em>One form, and we come back within a day</em></span></a>
         <a href="/login"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></i><span><b>Client dashboard</b><em>Your calls, transcripts and minutes</em></span></a>
       </div>
-      <a class="mega-feat" href="tel:+13656039234">
-        <b>Talk to sales</b>
-        <em>(365)&nbsp;603-9234 &mdash; or book 30 minutes and we will tell you on the call if your volume does not justify it.</em>
+      <a class="mega-feat" href="mailto:sales@voicecaptures.com">
+        <b>Email sales</b>
+        <em>sales@voicecaptures.com &mdash; or book 30 minutes and we will tell you on the call if your volume does not justify it.</em>
       </a>
     </div>
   </div>
@@ -1920,7 +1883,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
       <div class="mnav-foot">
         <a class="mnav-act" href="/login"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm-9 9a9 9 0 0118 0z"/></svg></i>Log in</a>
-        <a class="mnav-act" href="tel:+13656039234"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.6a1 1 0 01-.25 1z"/></svg></i>Sales</a>
+        <a class="mnav-act" href="mailto:sales@voicecaptures.com"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm1.4 2L12 12.2 19.6 7H4.4z"/></svg></i>Sales</a>
         <a class="btn btn-primary" href="/demo/?src=nav" aria-label="Build your assistant (beta)">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></a>
       </div>
     </div>
@@ -2266,14 +2229,14 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   "use strict";
   var IMG = "/img/";
   var IX = [
-    ["AI receptionist", "/", "Answers on your existing number, books into your calendar and texts you the details.", "receptionist answering service phone call missed calls after hours overnight voicemail greeting answer", IMG+"hero-phones-2.webp"],
+    ["AI receptionist", "/", "Answers on your existing number, books into your calendar and texts you the details.", "receptionist answering service phone call missed calls after hours overnight voicemail greeting answer", IMG+"hero-phones-3.webp"],
     ["Pricing", "/pricing/", "Every plan, every product, and what a minute costs when you go over.", "price pricing cost costs plan plans tier tiers monthly subscription how much cheap expensive quote budget", IMG+"dashboard.webp"],
     ["Extra minutes", "/pricing/", "Packages bought from your dashboard: 20 minutes for $20, 50 for $75, 100 for $110. No per-minute overage.", "overage extra minutes package packages bundle top up topup usage limit included minutes went over bill", IMG+"dashboard.webp"],
     ["Annual plans", "/pricing/", "Pay for the year and get 2 months free, with your rate locked for the term.", "annual yearly upfront discount commitment term contract length save prepaid", ""],
     ["Free trial", "/demo/", "14 days free, up to 60 minutes, card on file. Personal Line is 7 days.", "free trial try test pilot risk no card 14 days evaluate", ""],
     ["Build your assistant", "/demo/", "Build an assistant on your own business in about two minutes.", "demo build assistant beta self serve builder try hear sample preview", ""],
-    ["Win-back calls", "/win-back/", "We call your own past customers when they come due. $2.50 per customer called.", "winback win back reactivation outbound lapsed dormant past customers campaign list database revive dead leads", IMG+"winback.webp"],
-    ["Win-back pricing", "/win-back/#pay", "One-time campaign, always-on, or a build you own.", "winback cost price per customer campaign always on one time own build", ""],
+    ["Win-back calls", "/win-back/", "We call your own past customers when they come due. Quoted on a call, free pilot first.", "winback win back reactivation outbound lapsed dormant past customers campaign list database revive dead leads", IMG+"winback.webp"],
+    ["Win-back pricing", "/win-back/#pay", "Quoted on a 30-minute call, in writing before any work starts.", "winback cost price quote campaign always on one time own build", ""],
     ["What win-back is worth", "/win-back/#calc", "Run the numbers on your own list size and job value.", "calculator roi worth return math revenue estimate list size job value payback", ""],
     ["Home services and trades", "/pricing/", "Plumbing, HVAC, electrical, roofing, landscaping and the rest.", "plumber plumbing hvac heating cooling furnace ac electrician electrical roofer roofing landscaping lawn contractor trades handyman garage door pest emergency call out", IMG+"sec-home.webp"],
     ["Restaurants and cafes", "/pricing/", "Reservations, hours and takeout questions, answered during the rush.", "restaurant restaurants cafe cafes coffee bar pub bakery food reservation reservations booking table takeout delivery hours menu rush", IMG+"sec-cafe.webp"],
@@ -2290,7 +2253,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     ["Setup", "/demo/", "About ten minutes, and we do it for you. It keeps your existing number.", "setup set up install onboarding port number forwarding existing number how long switch", ""],
     ["Client dashboard", "/login/", "Your calls, transcripts and minutes.", "login log in sign in signin dashboard account portal usage minutes transcripts recordings history billing invoice", IMG+"dashboard.webp"],
     ["Contact", "/#contact", "One form, and we come back within a day.", "contact form talk book a call email sales phone get in touch reach enquiry inquiry question support help", ""],
-    ["Talk to sales", "tel:+13656039234", "(365) 603-9234 — or book thirty minutes and we will tell you if it does not fit.", "sales call us phone number talk human rep representative speak", ""],
+    ["Email sales", "mailto:sales@voicecaptures.com", "sales@voicecaptures.com — or book thirty minutes and we will tell you if it does not fit.", "sales email us talk human rep representative speak contact", ""],
     ["Hear the demo line", "tel:+16476921081", "(647) 692-1081, our live demo line, answering right now.", "demo line hear listen sample example live try call it", ""],
     ["About", "/about/", "Who we are and how we build.", "about company who we are story mission team founded toronto canada canadian", ""],
     ["Careers", "/careers/", "Part-time sales and marketing, Toronto and remote.", "careers career jobs job hiring hire role roles work open positions sdr sales marketing part time remote apply", ""],
@@ -2644,6 +2607,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 </script>
 
 <script src="/attr.js?v=d3ac269c" defer></script>
-<script type="module" src="/talk.js?v=da590adc"></script>
+<script type="module" src="/talk.js?v=2aba91bb"></script>
 </body>
 </html>

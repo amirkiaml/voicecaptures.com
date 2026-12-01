@@ -254,7 +254,10 @@ PLAYGROUND_CSS = """
   border-radius:var(--r-pill); background:var(--blue); color:#fff;
   text-decoration:none; font-weight:800; min-height:68px;
   box-shadow:0 10px 30px rgba(37,99,235,.28)}
-.ported .pg-dial:hover{background:var(--blue-dk)}
+/* The label has to be restated here. `.ported a:hover` sets a link colour,
+   and it is --blue-dk -- the very colour this button's hover background is,
+   so the number disappeared into its own button on hover. */
+.ported .pg-dial:hover{background:var(--blue-dk); color:#fff}
 .ported .pg-dial .pg-num{font-size:clamp(24px,3.4vw,32px); letter-spacing:-.01em;
   white-space:nowrap}
 .ported .pg-dial svg{width:26px; height:26px; flex:0 0 auto}
