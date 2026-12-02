@@ -747,17 +747,29 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
    is "we tell you the truth about your data" cannot afford a smiling model:
    the rooms are the subject, and an empty front desk is the problem this page
    is about. */
-.cl-art{display:block; width:100%; height:auto; margin-top:clamp(28px,4vw,44px);
+/* Every photograph on these pages is the same shape and the same width as
+   the hero. Two sizes read as two decisions; one reads as a format. */
+.cl-art, .cl-inline{display:block; width:100%; height:auto;
   border-radius:16px; border:1px solid var(--line)}
-.cl-inline{display:block; width:100%; max-width:720px; height:auto;
-  margin:0 0 clamp(20px,3vw,30px); border-radius:14px;
-  border:1px solid var(--line)}
+.cl-art{margin-top:clamp(28px,4vw,44px)}
+.cl-inline{margin:0 0 clamp(24px,3.4vw,36px)}
 .cl-nots{margin:18px 0 0; padding:0; list-style:none; max-width:70ch}
 .cl-nots li{position:relative; padding-left:18px; margin-bottom:12px;
   font-size:15.5px; line-height:1.55; color:var(--ink-2)}
 .cl-nots li::before{content:""; position:absolute; left:0; top:9px;
   width:7px; height:7px; border-radius:50%; background:var(--blue)}
 .cl-nots strong{color:var(--ink)}
+/* The built pages cap h1 at 46px and h2 at 30px, which suits a terms page
+   and makes a landing page look like a memo. The home page runs to 60 and 40.
+   These pages are landing pages, so they get the home page's scale back --
+   scoped to .sx-page so the documents keep theirs. */
+.sx-page h1{font-size:clamp(32px, 4.6vw + 14px, 60px); line-height:1.08;
+  letter-spacing:-.02em}
+.sx-page h2{font-size:clamp(28px, 3.4vw, 40px); line-height:1.12;
+  letter-spacing:-.015em; margin-bottom:var(--s3)}
+.sx-page h3{font-size:17px; line-height:1.3}
+.sx-page .lede{font-size:clamp(16px,1.2vw,18px); line-height:1.6;
+  max-width:62ch}
 .sx-more{margin:10px 0 0}
 .sx-more a{font-size:14px; font-weight:700; text-decoration:none}
 .sx-more a::after{content:" \u2192"}
@@ -3722,12 +3734,13 @@ any caller texts on for a clinic.</p>
 # fine. Implying more is not.
 
 CLINICS_BODY = f"""
+<div class="sx-page">
 
 <section class="cl-hero">
   <div class="wrap">
     <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Clinics and dental</p>
     <h1>The calls your front desk can&rsquo;t get to.<br>
-    <span class="hl">Answered, booked, and written down.</span></h1>
+    <span class="sx-em">Answered, booked, written down.</span></h1>
     <p class="lede">An AI receptionist for Ontario clinics and dental practices.
     It answers when the desk is on another line, after hours, or at lunch, takes
     the patient&rsquo;s details and the reason for the call, books them in, and
@@ -3752,7 +3765,7 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2 class="rv">What it handles</h2>
+    <h2 class="rv">What it <span class="sx-em">handles.</span></h2>
     <p class="lede">Front-desk work, not clinical work.</p>
     <div class="cards rv">
       <div class="card">
@@ -3796,7 +3809,7 @@ CLINICS_BODY = f"""
          loading="lazy" decoding="async"
          alt="An empty dental operatory, the chair and equipment ready for the
               next patient.">
-    <h2 class="rv">What it will not do</h2>
+    <h2 class="rv">What it <span class="sx-em">will not do.</span></h2>
     <p class="lede">The limits are in the code and the call rules, not in a
     paragraph of instructions we hope it follows.</p>
     <ul class="cl-nots rv">
@@ -3819,7 +3832,7 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2 id="privacy" class="rv">Privacy and health information</h2>
+    <h2 id="privacy" class="rv">Privacy and <span class="sx-em">health information.</span></h2>
     <p class="lede">For clinics we act as your agent under Ontario&rsquo;s
     Personal Health Information Protection Act, and we sign a data processing
     agreement before go-live.</p>
@@ -3862,7 +3875,7 @@ CLINICS_BODY = f"""
 
 <section>
   <div class="wrap">
-    <h2 class="rv">How it starts</h2>
+    <h2 class="rv">How it <span class="sx-em">starts.</span></h2>
     <div class="cards rv">
       <div class="card">
         <h3>1. A call</h3>
@@ -3890,7 +3903,7 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2 class="rv">Questions clinics ask</h2>
+    <h2 class="rv">Questions <span class="sx-em">clinics ask.</span></h2>
     <div class="cl-qa">
       {{CLINIC_QA}}
     </div>
@@ -3898,6 +3911,7 @@ CLINICS_BODY = f"""
     <a href="mailto:{EMAIL}">{EMAIL}</a> and we answer within a day.</p>
   </div>
 </section>
+</div>
 """
 
 
@@ -3969,6 +3983,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
         f'      <details class="cl-q"><summary>{q}</summary><p>{a}</p></details>'
         for q, a in qa)
     return f"""
+<div class="sx-page">
 
 <section class="cl-hero">
   <div class="wrap">
@@ -4317,6 +4332,7 @@ def _sector_cards():
 
 
 SECTORS_BODY = f"""
+<div class="sx-page">
 
 <section class="cl-hero">
   <div class="wrap">
@@ -4364,6 +4380,7 @@ SECTORS_BODY = f"""
     </p>
   </div>
 </section>
+</div>
 """
 
 SECTORS_BODY = SECTORS_BODY.replace("{SECTOR_CARDS}", _sector_cards())
