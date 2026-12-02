@@ -106,6 +106,43 @@ section{padding:var(--s24) 0}
    this points that visitor somewhere the terms are spelled out. Text in the
    site's pill shape: no seal, no shield, no flag, because a badge implies an
    issuer and there isn't one. */
+/* Sections and photographs that arrive as you reach them. The hidden state
+   is applied by script, never by the stylesheet: with JS off, or before it
+   runs, everything is simply visible. A page that hides its own content and
+   waits for an observer is a page that sometimes shows nothing at all. */
+html.rv-on .rv{opacity:0; transform:translateY(16px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
+html.rv-on .rv.rv-in{opacity:1; transform:none}
+@media (prefers-reduced-motion: reduce){
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none; transition:none}
+}
+
+/* The sectors grid borrows the home page's tinted cards: same radius, same
+   spacing, same photograph bleeding off the bottom edge. It cannot borrow the
+   class names -- the built pages redefine .card for their own grids, and that
+   rule wins -- so the look is restated here under names of its own. */
+.sx-em{font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+  font-weight:400; letter-spacing:-.01em}
+.sx-grid{display:grid; gap:var(--s4); margin-top:var(--s8)}
+@media(min-width:860px){ .sx-grid{grid-template-columns:1fr 1fr} }
+.sx-card{display:flex; flex-direction:column; overflow:hidden;
+  border-radius:var(--r-card); padding:var(--s8); border:0}
+.sx-card h3{font-size:clamp(21px,2.1vw,26px); line-height:1.15;
+  margin:0 0 var(--s3); letter-spacing:-.01em}
+.sx-card p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2);
+  max-width:46ch}
+.sx-card .sx-more{margin-top:var(--s3)}
+.sx-shot{margin:var(--s6) calc(-1 * var(--s8)) calc(-1 * var(--s8));
+  margin-top:auto; padding-top:var(--s6); overflow:hidden}
+.sx-shot img{width:100%; display:block;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
+.sx-cyan{background:var(--f-cyan)} .sx-blue{background:var(--f-blue)}
+.sx-wb{background:var(--f-wb)}     .sx-sand{background:var(--f-sand)}
+.sx-warm{background:var(--f-warm)}
+.sx-ink{background:#11234B; color:#fff}
+.sx-ink p{color:#C3D0E4}
+.sx-ink .sx-more a{color:#fff}
 .vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
 .vc-clinic-note a{display:inline-flex; align-items:center;
   padding:6px var(--s3); border-radius:999px;

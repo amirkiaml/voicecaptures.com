@@ -161,6 +161,43 @@ section{padding:var(--s24) 0}
    this points that visitor somewhere the terms are spelled out. Text in the
    site's pill shape: no seal, no shield, no flag, because a badge implies an
    issuer and there isn't one. */
+/* Sections and photographs that arrive as you reach them. The hidden state
+   is applied by script, never by the stylesheet: with JS off, or before it
+   runs, everything is simply visible. A page that hides its own content and
+   waits for an observer is a page that sometimes shows nothing at all. */
+html.rv-on .rv{opacity:0; transform:translateY(16px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
+html.rv-on .rv.rv-in{opacity:1; transform:none}
+@media (prefers-reduced-motion: reduce){
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none; transition:none}
+}
+
+/* The sectors grid borrows the home page's tinted cards: same radius, same
+   spacing, same photograph bleeding off the bottom edge. It cannot borrow the
+   class names -- the built pages redefine .card for their own grids, and that
+   rule wins -- so the look is restated here under names of its own. */
+.sx-em{font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+  font-weight:400; letter-spacing:-.01em}
+.sx-grid{display:grid; gap:var(--s4); margin-top:var(--s8)}
+@media(min-width:860px){ .sx-grid{grid-template-columns:1fr 1fr} }
+.sx-card{display:flex; flex-direction:column; overflow:hidden;
+  border-radius:var(--r-card); padding:var(--s8); border:0}
+.sx-card h3{font-size:clamp(21px,2.1vw,26px); line-height:1.15;
+  margin:0 0 var(--s3); letter-spacing:-.01em}
+.sx-card p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2);
+  max-width:46ch}
+.sx-card .sx-more{margin-top:var(--s3)}
+.sx-shot{margin:var(--s6) calc(-1 * var(--s8)) calc(-1 * var(--s8));
+  margin-top:auto; padding-top:var(--s6); overflow:hidden}
+.sx-shot img{width:100%; display:block;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
+.sx-cyan{background:var(--f-cyan)} .sx-blue{background:var(--f-blue)}
+.sx-wb{background:var(--f-wb)}     .sx-sand{background:var(--f-sand)}
+.sx-warm{background:var(--f-warm)}
+.sx-ink{background:#11234B; color:#fff}
+.sx-ink p{color:#C3D0E4}
+.sx-ink .sx-more a{color:#fff}
 .vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
 .vc-clinic-note a{display:inline-flex; align-items:center;
   padding:6px var(--s3); border-radius:999px;
@@ -2032,7 +2069,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       <span class="badge">Records stored in Canada</span>
       <span class="badge badge-live">Zero data retention for clinic calls</span>
     </div>
-    <img class="cl-art" src="/img/cl-reception.webp" width="1400" height="787"
+    <img class="cl-art rv" src="/img/cl-reception.webp" width="1400" height="787"
          loading="lazy" decoding="async"
          alt="A clinic reception desk with two empty chairs behind it and nobody
               there to pick up the phone.">
@@ -2041,9 +2078,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section class="alt">
   <div class="wrap">
-    <h2>What it handles</h2>
+    <h2 class="rv">What it handles</h2>
     <p class="lede">Front-desk work, not clinical work.</p>
-    <div class="cards">
+    <div class="cards rv">
       <div class="card">
         <h3>Overflow and after hours</h3>
         <p>It picks up when the desk is on another line, at lunch, or gone for
@@ -2081,14 +2118,14 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section>
   <div class="wrap">
-    <img class="cl-inline" src="/img/cl-operatory.webp" width="1200" height="800"
+    <img class="cl-inline rv" src="/img/cl-operatory.webp" width="1200" height="800"
          loading="lazy" decoding="async"
          alt="An empty dental operatory, the chair and equipment ready for the
               next patient.">
-    <h2>What it will not do</h2>
+    <h2 class="rv">What it will not do</h2>
     <p class="lede">The limits are in the code and the call rules, not in a
     paragraph of instructions we hope it follows.</p>
-    <ul class="cl-nots">
+    <ul class="cl-nots rv">
       <li><strong>No triage.</strong> It does not assess how serious anything is,
       and it does not decide who needs to be seen first.</li>
       <li><strong>No medical advice.</strong> It does not answer clinical
@@ -2108,11 +2145,11 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section class="alt">
   <div class="wrap">
-    <h2 id="privacy">Privacy and health information</h2>
+    <h2 id="privacy" class="rv">Privacy and health information</h2>
     <p class="lede">For clinics we act as your agent under Ontario&rsquo;s
     Personal Health Information Protection Act, and we sign a data processing
     agreement before go-live.</p>
-    <div class="cards">
+    <div class="cards rv">
       <div class="card">
         <h3>Stored in Canada</h3>
         <p>Call records and transcripts are stored in Canada.</p>
@@ -2151,8 +2188,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section>
   <div class="wrap">
-    <h2>How it starts</h2>
-    <div class="cards">
+    <h2 class="rv">How it starts</h2>
+    <div class="cards rv">
       <div class="card">
         <h3>1. A call</h3>
         <p>Thirty minutes. What your front desk actually deals with, what you
@@ -2179,7 +2216,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section class="alt">
   <div class="wrap">
-    <h2>Questions clinics ask</h2>
+    <h2 class="rv">Questions clinics ask</h2>
     <div class="cl-qa">
             <details class="cl-q"><summary>Is VoiceCaptures PHIPA compliant?</summary><p>PHIPA puts the obligations on the clinic, as the health information custodian. What a vendor can do is act as your agent, handle information only on your instructions and for your purposes, and put that in writing. That is what our data processing agreement does, and we go through it with your privacy officer before go-live. Any vendor claiming the Act certifies them is describing something that does not exist.</p></details>
       <details class="cl-q"><summary>What happens to recordings and transcripts?</summary><p>Recording is off by default. Transcripts and call details are kept for your plan's history period and then deleted, and everything can be deleted on request or automatically on a schedule you set. Clinic calls run with zero data retention at our voice provider.</p></details>
@@ -2541,7 +2578,49 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   });
 })();
 </script>
+<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
 
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
+})();
+</script>
 <script src="/attr.js?v=d3ac269c" defer></script>
 <script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>

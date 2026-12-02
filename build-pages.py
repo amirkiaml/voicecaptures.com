@@ -3743,7 +3743,7 @@ CLINICS_BODY = f"""
       <span class="badge">Records stored in Canada</span>
       <span class="badge badge-live">Zero data retention for clinic calls</span>
     </div>
-    <img class="cl-art" src="/img/cl-reception.webp" width="1400" height="787"
+    <img class="cl-art rv" src="/img/cl-reception.webp" width="1400" height="787"
          loading="lazy" decoding="async"
          alt="A clinic reception desk with two empty chairs behind it and nobody
               there to pick up the phone.">
@@ -3752,9 +3752,9 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2>What it handles</h2>
+    <h2 class="rv">What it handles</h2>
     <p class="lede">Front-desk work, not clinical work.</p>
-    <div class="cards">
+    <div class="cards rv">
       <div class="card">
         <h3>Overflow and after hours</h3>
         <p>It picks up when the desk is on another line, at lunch, or gone for
@@ -3792,14 +3792,14 @@ CLINICS_BODY = f"""
 
 <section>
   <div class="wrap">
-    <img class="cl-inline" src="/img/cl-operatory.webp" width="1200" height="800"
+    <img class="cl-inline rv" src="/img/cl-operatory.webp" width="1200" height="800"
          loading="lazy" decoding="async"
          alt="An empty dental operatory, the chair and equipment ready for the
               next patient.">
-    <h2>What it will not do</h2>
+    <h2 class="rv">What it will not do</h2>
     <p class="lede">The limits are in the code and the call rules, not in a
     paragraph of instructions we hope it follows.</p>
-    <ul class="cl-nots">
+    <ul class="cl-nots rv">
       <li><strong>No triage.</strong> It does not assess how serious anything is,
       and it does not decide who needs to be seen first.</li>
       <li><strong>No medical advice.</strong> It does not answer clinical
@@ -3819,11 +3819,11 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2 id="privacy">Privacy and health information</h2>
+    <h2 id="privacy" class="rv">Privacy and health information</h2>
     <p class="lede">For clinics we act as your agent under Ontario&rsquo;s
     Personal Health Information Protection Act, and we sign a data processing
     agreement before go-live.</p>
-    <div class="cards">
+    <div class="cards rv">
       <div class="card">
         <h3>Stored in Canada</h3>
         <p>Call records and transcripts are stored in Canada.</p>
@@ -3862,8 +3862,8 @@ CLINICS_BODY = f"""
 
 <section>
   <div class="wrap">
-    <h2>How it starts</h2>
-    <div class="cards">
+    <h2 class="rv">How it starts</h2>
+    <div class="cards rv">
       <div class="card">
         <h3>1. A call</h3>
         <p>Thirty minutes. What your front desk actually deals with, what you
@@ -3890,7 +3890,7 @@ CLINICS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2>Questions clinics ask</h2>
+    <h2 class="rv">Questions clinics ask</h2>
     <div class="cl-qa">
       {{CLINIC_QA}}
     </div>
@@ -3949,41 +3949,52 @@ CLINICS_BODY = CLINICS_BODY.replace("{CLINIC_QA}", "\n".join(
 # gets a "Read more" link when, and only when, there is a page to read.
 
 SECTORS = [
+    # name, blurb, link (None when there is no page yet), tint, image, alt
     ("Clinics and dental",
-     "Overflow and after-hours calls answered, patients booked in, and a signed "
-     "data processing agreement before go-live. Set up with you, not by you.",
-     "/clinics-and-dental/"),
+     "Overflow and after-hours calls answered, patients booked in, and a "
+     "signed data processing agreement before go-live. Set up with you, not "
+     "by you.",
+     "/clinics-and-dental/", "sx-cyan", "sx-clinic",
+     "A bright, empty dental surgery with the chair and screen ready."),
     ("Home services and trades",
-     "Plumbing, HVAC, electrical, roofing. It answers from the van or the roof, "
-     "takes the address and the problem, and books the visit while you work.",
-     None),
+     "Plumbing, HVAC, electrical, roofing. It answers while you are under a "
+     "sink or on a roof, takes the address and the problem, and books the "
+     "visit.",
+     None, "sx-blue", "sx-trades",
+     "A plumber working on the pipes under a sink."),
     ("Restaurants, cafes and bars",
      "Reservations, hours, takeout questions and the Friday rush, answered "
-     "without pulling someone off the floor.",
-     None),
+     "without pulling anyone off the floor.",
+     None, "sx-sand", "sx-food",
+     "A restaurant dining room, tables set and lamps lit before service."),
     ("Salons and personal care",
      "Bookings, changes and cancellations, and the calls that come while your "
      "hands are busy with a client.",
-     None),
+     None, "sx-wb", "sx-salon",
+     "Two salon chairs in front of round mirrors on a dark wall."),
     ("Law firms and professional services",
      "New enquiries qualified and written down, existing clients routed, and "
      "nothing left on a voicemail nobody checks.",
-     None),
+     None, "sx-warm", "sx-pro",
+     "A long meeting table with chairs along both sides."),
     ("Just you",
      "The Personal line. One number, screened and answered, with the message "
-     "and the caller's number texted to you.",
-     "/pricing/"),
+     "and the caller&rsquo;s number texted to you.",
+     "/pricing/", "sx-ink", None, None),
 ]
 
 
 def _sector_cards():
     out = []
-    for name, blurb, href in SECTORS:
+    for name, blurb, href, tint, img, alt in SECTORS:
         more = (f'\n        <p class="sx-more"><a href="{href}">Read more</a></p>'
                 if href else "")
-        out.append(f"""      <div class="card">
+        shot = (f'\n        <div class="sx-shot"><img src="/img/{img}.webp" '
+                f'width="1000" height="667" loading="lazy" decoding="async" '
+                f'alt="{alt}"></div>') if img else ""
+        out.append(f"""      <div class="sx-card {tint} rv">
         <h3>{name}</h3>
-        <p>{blurb}</p>{more}
+        <p>{blurb}</p>{more}{shot}
       </div>""")
     return "\n".join(out)
 
@@ -3994,11 +4005,10 @@ SECTORS_BODY = f"""
   <div class="wrap">
     <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Sectors</p>
     <h1>The same assistant,<br>
-    <span class="hl">trained on your trade.</span></h1>
+    <span class="sx-em">trained on your trade.</span></h1>
     <p class="lede">What it says, what it asks and what it does with the answer
     change by business. A plumber needs the address and the problem. A clinic
-    needs a name, a callback number and a reason, and nothing else. Here is how
-    it fits the work.</p>
+    needs a name, a number and a reason, and nothing else.</p>
     <div class="btns-l">
       <a class="btn btn-primary" href="{DEMO}/?src=sectors">Build your assistant</a>
       <a class="btn btn-ghost" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
@@ -4008,12 +4018,12 @@ SECTORS_BODY = f"""
 
 <section class="alt">
   <div class="wrap">
-    <h2>Where it is already working</h2>
-    <div class="cards">
+    <h2 class="rv">Where it is <span class="sx-em">already working.</span></h2>
+    <div class="sx-grid">
 {{SECTOR_CARDS}}
     </div>
-    <p class="fine" style="margin-top:22px">Not listed? It is almost certainly
-    still a fit &mdash; the work is the same shape. Email
+    <p class="fine rv" style="margin-top:22px">Not listed? It is almost
+    certainly still a fit &mdash; the work is the same shape. Email
     <a href="mailto:{EMAIL}">{EMAIL}</a> and we will tell you honestly if it is
     not.</p>
   </div>
@@ -4021,8 +4031,8 @@ SECTORS_BODY = f"""
 
 <section>
   <div class="wrap">
-    <h2>What stays the same</h2>
-    <ul class="cl-nots">
+    <h2 class="rv">What stays <span class="sx-em">the same.</span></h2>
+    <ul class="cl-nots rv">
       <li><strong>It answers in your name.</strong> Your hours, your services,
       your area, your way of saying things.</li>
       <li><strong>It writes everything down.</strong> Who called, what they
@@ -4032,7 +4042,7 @@ SECTORS_BODY = f"""
       <li><strong>It never pretends to be a person.</strong> Callers are told at
       the start that they are speaking to an assistant.</li>
     </ul>
-    <p class="btns-l" style="margin-top:26px">
+    <p class="btns-l rv" style="margin-top:26px">
       <a class="btn btn-primary" href="{DEMO}/?src=sectors">Build your assistant</a>
     </p>
   </div>
@@ -4042,18 +4052,65 @@ SECTORS_BODY = f"""
 SECTORS_BODY = SECTORS_BODY.replace("{SECTOR_CARDS}", _sector_cards())
 
 
+# Shared by the pages that reveal as you scroll. The hidden state is switched
+# on from here, so a visitor without JS sees the page the way it is written.
+REVEAL_SCRIPT = """<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
+
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
+})();
+</script>"""
+
+
 PAGES = [
     ("sectors", "Sectors \u2014 who it answers for | VoiceCaptures",
      "How the AI receptionist fits each trade: clinics and dental, home "
      "services, restaurants, salons, professional services, and a personal "
-     "line for one person.", SECTORS_BODY, ""),
+     "line for one person.", SECTORS_BODY, REVEAL_SCRIPT),
 
     ("clinics-and-dental",
      "AI receptionist for clinics and dental offices | VoiceCaptures",
      "An AI receptionist for Ontario clinics and dental practices. Answers "
      "overflow and after-hours calls, books patients in, and runs under a "
      "signed data processing agreement, with records stored in Canada.",
-     CLINICS_BODY, ""),
+     CLINICS_BODY, REVEAL_SCRIPT),
 
     ("faq", "Common questions | VoiceCaptures",
      "How an AI receptionist works, what setup takes, what happens to your "

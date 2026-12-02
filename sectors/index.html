@@ -106,6 +106,43 @@ section{padding:var(--s24) 0}
    this points that visitor somewhere the terms are spelled out. Text in the
    site's pill shape: no seal, no shield, no flag, because a badge implies an
    issuer and there isn't one. */
+/* Sections and photographs that arrive as you reach them. The hidden state
+   is applied by script, never by the stylesheet: with JS off, or before it
+   runs, everything is simply visible. A page that hides its own content and
+   waits for an observer is a page that sometimes shows nothing at all. */
+html.rv-on .rv{opacity:0; transform:translateY(16px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
+html.rv-on .rv.rv-in{opacity:1; transform:none}
+@media (prefers-reduced-motion: reduce){
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none; transition:none}
+}
+
+/* The sectors grid borrows the home page's tinted cards: same radius, same
+   spacing, same photograph bleeding off the bottom edge. It cannot borrow the
+   class names -- the built pages redefine .card for their own grids, and that
+   rule wins -- so the look is restated here under names of its own. */
+.sx-em{font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+  font-weight:400; letter-spacing:-.01em}
+.sx-grid{display:grid; gap:var(--s4); margin-top:var(--s8)}
+@media(min-width:860px){ .sx-grid{grid-template-columns:1fr 1fr} }
+.sx-card{display:flex; flex-direction:column; overflow:hidden;
+  border-radius:var(--r-card); padding:var(--s8); border:0}
+.sx-card h3{font-size:clamp(21px,2.1vw,26px); line-height:1.15;
+  margin:0 0 var(--s3); letter-spacing:-.01em}
+.sx-card p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2);
+  max-width:46ch}
+.sx-card .sx-more{margin-top:var(--s3)}
+.sx-shot{margin:var(--s6) calc(-1 * var(--s8)) calc(-1 * var(--s8));
+  margin-top:auto; padding-top:var(--s6); overflow:hidden}
+.sx-shot img{width:100%; display:block;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
+.sx-cyan{background:var(--f-cyan)} .sx-blue{background:var(--f-blue)}
+.sx-wb{background:var(--f-wb)}     .sx-sand{background:var(--f-sand)}
+.sx-warm{background:var(--f-warm)}
+.sx-ink{background:#11234B; color:#fff}
+.sx-ink p{color:#C3D0E4}
+.sx-ink .sx-more a{color:#fff}
 .vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
 .vc-clinic-note a{display:inline-flex; align-items:center;
   padding:6px var(--s3); border-radius:999px;
@@ -1961,11 +1998,10 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   <div class="wrap">
     <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Sectors</p>
     <h1>The same assistant,<br>
-    <span class="hl">trained on your trade.</span></h1>
+    <span class="sx-em">trained on your trade.</span></h1>
     <p class="lede">What it says, what it asks and what it does with the answer
     change by business. A plumber needs the address and the problem. A clinic
-    needs a name, a callback number and a reason, and nothing else. Here is how
-    it fits the work.</p>
+    needs a name, a number and a reason, and nothing else.</p>
     <div class="btns-l">
       <a class="btn btn-primary" href="https://demo.voicecaptures.com/?src=sectors">Build your assistant</a>
       <a class="btn btn-ghost" href="https://calendly.com/hello-voicecaptures" target="_blank" rel="noopener">Book a 30-minute call</a>
@@ -1975,37 +2011,42 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section class="alt">
   <div class="wrap">
-    <h2>Where it is already working</h2>
-    <div class="cards">
-      <div class="card">
+    <h2 class="rv">Where it is <span class="sx-em">already working.</span></h2>
+    <div class="sx-grid">
+      <div class="sx-card sx-cyan rv">
         <h3>Clinics and dental</h3>
         <p>Overflow and after-hours calls answered, patients booked in, and a signed data processing agreement before go-live. Set up with you, not by you.</p>
         <p class="sx-more"><a href="/clinics-and-dental/">Read more</a></p>
+        <div class="sx-shot"><img src="/img/sx-clinic.webp" width="1000" height="667" loading="lazy" decoding="async" alt="A bright, empty dental surgery with the chair and screen ready."></div>
       </div>
-      <div class="card">
+      <div class="sx-card sx-blue rv">
         <h3>Home services and trades</h3>
-        <p>Plumbing, HVAC, electrical, roofing. It answers from the van or the roof, takes the address and the problem, and books the visit while you work.</p>
+        <p>Plumbing, HVAC, electrical, roofing. It answers while you are under a sink or on a roof, takes the address and the problem, and books the visit.</p>
+        <div class="sx-shot"><img src="/img/sx-trades.webp" width="1000" height="667" loading="lazy" decoding="async" alt="A plumber working on the pipes under a sink."></div>
       </div>
-      <div class="card">
+      <div class="sx-card sx-sand rv">
         <h3>Restaurants, cafes and bars</h3>
-        <p>Reservations, hours, takeout questions and the Friday rush, answered without pulling someone off the floor.</p>
+        <p>Reservations, hours, takeout questions and the Friday rush, answered without pulling anyone off the floor.</p>
+        <div class="sx-shot"><img src="/img/sx-food.webp" width="1000" height="667" loading="lazy" decoding="async" alt="A restaurant dining room, tables set and lamps lit before service."></div>
       </div>
-      <div class="card">
+      <div class="sx-card sx-wb rv">
         <h3>Salons and personal care</h3>
         <p>Bookings, changes and cancellations, and the calls that come while your hands are busy with a client.</p>
+        <div class="sx-shot"><img src="/img/sx-salon.webp" width="1000" height="667" loading="lazy" decoding="async" alt="Two salon chairs in front of round mirrors on a dark wall."></div>
       </div>
-      <div class="card">
+      <div class="sx-card sx-warm rv">
         <h3>Law firms and professional services</h3>
         <p>New enquiries qualified and written down, existing clients routed, and nothing left on a voicemail nobody checks.</p>
+        <div class="sx-shot"><img src="/img/sx-pro.webp" width="1000" height="667" loading="lazy" decoding="async" alt="A long meeting table with chairs along both sides."></div>
       </div>
-      <div class="card">
+      <div class="sx-card sx-ink rv">
         <h3>Just you</h3>
-        <p>The Personal line. One number, screened and answered, with the message and the caller's number texted to you.</p>
+        <p>The Personal line. One number, screened and answered, with the message and the caller&rsquo;s number texted to you.</p>
         <p class="sx-more"><a href="/pricing/">Read more</a></p>
       </div>
     </div>
-    <p class="fine" style="margin-top:22px">Not listed? It is almost certainly
-    still a fit &mdash; the work is the same shape. Email
+    <p class="fine rv" style="margin-top:22px">Not listed? It is almost
+    certainly still a fit &mdash; the work is the same shape. Email
     <a href="mailto:hello@voicecaptures.com">hello@voicecaptures.com</a> and we will tell you honestly if it is
     not.</p>
   </div>
@@ -2013,8 +2054,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section>
   <div class="wrap">
-    <h2>What stays the same</h2>
-    <ul class="cl-nots">
+    <h2 class="rv">What stays <span class="sx-em">the same.</span></h2>
+    <ul class="cl-nots rv">
       <li><strong>It answers in your name.</strong> Your hours, your services,
       your area, your way of saying things.</li>
       <li><strong>It writes everything down.</strong> Who called, what they
@@ -2024,7 +2065,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       <li><strong>It never pretends to be a person.</strong> Callers are told at
       the start that they are speaking to an assistant.</li>
     </ul>
-    <p class="btns-l" style="margin-top:26px">
+    <p class="btns-l rv" style="margin-top:26px">
       <a class="btn btn-primary" href="https://demo.voicecaptures.com/?src=sectors">Build your assistant</a>
     </p>
   </div>
@@ -2378,7 +2419,49 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   });
 })();
 </script>
+<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
 
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
+})();
+</script>
 <script src="/attr.js?v=d3ac269c" defer></script>
 <script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>
