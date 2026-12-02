@@ -315,11 +315,19 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 
   console.log("Deep links");
   const f = await open("/dashboard/?calendar=failed&reason=%3Cb%3EGoogle%3C%2Fb%3E%20refused", { dash: DASH({ layout: "v2" }) });
+  /* open() waits for the shell, but the deep link is only acted on once the
+     v2 settings request comes back -- a second round trip after that. Its
+     blind 300ms is enough on a quiet machine and not on a loaded CI runner,
+     which is what made this test fail on an unrelated PR. Wait for the thing
+     being asserted instead; if it never arrives this still fails, just with a
+     clearer complaint. */
+  await f.waitForSelector("#dv2Notice", { state: "visible" });
   ok(await f.isVisible("#dv2-settings") && await f.isVisible("#dv2Notice"), "?calendar=failed opens Settings with the message");
   eq(await f.$eval("#dv2Notice", e => [e.textContent, e.children.length]), ["<b>Google</b> refused", 0], "the reason is text, never HTML");
   eq(await f.evaluate(() => location.pathname + location.search + location.hash), "/dashboard/#settings/calendar", "the query is removed");
   await f.context().close();
   const c = await open("/dashboard/?calendar=connected", { dash: DASH({ layout: "v2" }) });
+  await c.waitForSelector("#dv2Notice", { state: "visible" });
   eq(await c.$eval("#dv2Notice", e => e.textContent), "Google Calendar connected.", "?calendar=connected: the success message");
   await c.context().close();
 
