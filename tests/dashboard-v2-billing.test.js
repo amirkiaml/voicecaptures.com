@@ -319,6 +319,12 @@ async function loadV2() {}
   await page.click("[data-plan=business_lite]");
   await page.click("#v2PlanModalYes");
   await page.waitForFunction(() => sent.some(x => x.p === "/api/dashboard/v2/plan"));
+  /* sent.push() is the first line of the fake api(), so the wait above returns
+     the moment the request STARTS -- before the response is parsed and before
+     v2AfterPlanChange has run. Waiting for the request and then asserting the
+     effect is a race, and it failed roughly one CI run in three. Wait for the
+     effect; the assertion below still reports it if it never arrives. */
+  await page.waitForFunction(() => v2TellWanted()).catch(() => {});
   /*
    * THE CARD IS ARMED BY THE UPGRADE AND SHOWN BY THE PAYLOAD, which is two steps on
    * purpose: an upgrade that did not actually land must not produce the card. The fake
