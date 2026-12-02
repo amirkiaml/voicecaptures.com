@@ -967,6 +967,8 @@ def role_block(rid, title, summary, location, commitment, comp,
 """
 
 
+# Which postings are live. MKT is written and ready; it is not being
+# advertised yet, so it is left out of this list rather than deleted.
 SDR = role_block(
     "sdr",
     "Part-Time Sales Development Representative",
@@ -1040,6 +1042,8 @@ MKT = role_block(
     ],
 )
 
+OPEN_ROLES = SDR
+
 CAREERS_BODY = f"""
 <section>
   <div class="wrap">
@@ -1098,16 +1102,15 @@ CAREERS_BODY = f"""
     <h2>Open roles</h2>
     <p class="lede">We review applications on an ongoing basis. There's no
     closing date &mdash; if the fit is right, we'll be in touch.</p>
-    {SDR}
-    {MKT}
+    {OPEN_ROLES}
   </div>
 </section>
 
 <section class="alt" id="apply">
   <div class="wrap">
     <h2>Apply</h2>
-    <p class="lede">One form for both roles. A resume is required; a cover
-    letter is optional but read.</p>
+    <p class="lede">One form. A resume is required; a cover letter is
+    optional but read.</p>
 
     <div class="formwrap">
       <form id="apply-form" novalidate>
@@ -1140,7 +1143,6 @@ CAREERS_BODY = f"""
             <select id="a-role" name="role" required>
               <option value="">Choose a role</option>
               <option value="sdr">Part-Time Sales Development Representative</option>
-              <option value="marketing">Part-Time Digital Marketing Associate</option>
               <option value="general">Something else / future opportunities</option>
             </select>
           </div>
