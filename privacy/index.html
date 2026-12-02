@@ -101,6 +101,21 @@ section{padding:var(--s24) 0}
   font-size:13px; font-weight:700; color:var(--wb); margin:0 0 var(--s4)}
 .eyebrow .spark{width:14px;height:14px;flex:0 0 auto}
 
+/* One line under the hero, for the one reader the hero is wrong for. The
+   buttons above it sell a self-serve build, which a clinic cannot use, so
+   this points that visitor somewhere the terms are spelled out. Text in the
+   site's pill shape: no seal, no shield, no flag, because a badge implies an
+   issuer and there isn't one. */
+.vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
+.vc-clinic-note a{display:inline-flex; align-items:center;
+  padding:6px var(--s3); border-radius:999px;
+  border:1px solid var(--line); background:var(--bg-soft);
+  color:var(--ink-2); font-size:13px; font-weight:600; line-height:1.3;
+  text-decoration:none}
+.vc-clinic-note a:hover{border-color:var(--blue); color:var(--blue)}
+.vc-clinic-note a:focus-visible{outline:3px solid var(--blue);
+  outline-offset:2px}
+
 /* ---- buttons: pills, one blue primary, no shadows ---- */
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
   font-family:inherit; font-size:16px; font-weight:700; line-height:1;
@@ -369,7 +384,17 @@ html.mnav-open .vc-bubble{display:none}
 @media(min-width:700px) and (max-height:860px){ .hero{padding-top:var(--s8)} }
 .hero-top{text-align:center; max-width:860px; margin:0 auto}
 .hero-top .lede{margin-left:auto; margin-right:auto; text-align:center}
-.hero-cta{display:flex; flex-wrap:wrap; gap:var(--s3); justify-content:center; margin-top:var(--s8)}
+/* Both buttons the same width, set by whichever label is longer, so neither
+   reads as the smaller option. A grid rather than two min-widths: the widths
+   follow the copy, so editing a label cannot leave them mismatched. */
+.hero-cta{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
+  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8)}
+.hero-cta .btn{width:100%}
+/* Stacked on a phone, where equal width means full width. */
+@media (max-width:560px){
+  .hero-cta{grid-auto-flow:row; grid-auto-columns:auto; justify-items:center}
+  .hero-cta .btn{width:auto; min-width:min(280px, 100%)}
+}
 .hero-fine{margin-top:var(--s4); text-align:center}
 /* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
 .ca-note{display:flex; align-items:center; justify-content:center; gap:8px; margin:var(--s3) 0 0}
@@ -840,6 +865,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .doc{padding:clamp(44px,6vw,72px) 0 clamp(56px,7vw,88px);max-width:760px}
 .ported .doc .updated{font-size:13px;color:var(--muted);margin-bottom:8px}
 .ported .doc .intro{font-size:17px;color:var(--muted);margin:22px 0 8px}
+.ported .doc .intro-note{font-size:15.5px;color:var(--ink);font-weight:600;
+  margin:14px 0 0;max-width:62ch}
 .ported .doc h2{font-size:21px;margin:40px 0 10px;padding-top:26px;border-top:1px solid var(--line)}
 .ported .doc h3{font-size:15.5px;margin:22px 0 4px;scroll-margin-top:86px}
 .ported .doc p{font-size:15.5px;margin-bottom:14px}
@@ -2471,6 +2498,6 @@ Toronto, Ontario, Canada<br>
 </script>
 
 <script src="/attr.js?v=d3ac269c" defer></script>
-<script type="module" src="/talk.js?v=8aed88ea"></script>
+<script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>
 </html>

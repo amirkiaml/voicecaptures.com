@@ -141,6 +141,21 @@ section{padding:var(--s24) 0}
   font-size:13px; font-weight:700; color:var(--wb); margin:0 0 var(--s4)}
 .eyebrow .spark{width:14px;height:14px;flex:0 0 auto}
 
+/* One line under the hero, for the one reader the hero is wrong for. The
+   buttons above it sell a self-serve build, which a clinic cannot use, so
+   this points that visitor somewhere the terms are spelled out. Text in the
+   site's pill shape: no seal, no shield, no flag, because a badge implies an
+   issuer and there isn't one. */
+.vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
+.vc-clinic-note a{display:inline-flex; align-items:center;
+  padding:6px var(--s3); border-radius:999px;
+  border:1px solid var(--line); background:var(--bg-soft);
+  color:var(--ink-2); font-size:13px; font-weight:600; line-height:1.3;
+  text-decoration:none}
+.vc-clinic-note a:hover{border-color:var(--blue); color:var(--blue)}
+.vc-clinic-note a:focus-visible{outline:3px solid var(--blue);
+  outline-offset:2px}
+
 /* ---- buttons: pills, one blue primary, no shadows ---- */
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
   font-family:inherit; font-size:16px; font-weight:700; line-height:1;
@@ -409,7 +424,17 @@ html.mnav-open .vc-bubble{display:none}
 @media(min-width:700px) and (max-height:860px){ .hero{padding-top:var(--s8)} }
 .hero-top{text-align:center; max-width:860px; margin:0 auto}
 .hero-top .lede{margin-left:auto; margin-right:auto; text-align:center}
-.hero-cta{display:flex; flex-wrap:wrap; gap:var(--s3); justify-content:center; margin-top:var(--s8)}
+/* Both buttons the same width, set by whichever label is longer, so neither
+   reads as the smaller option. A grid rather than two min-widths: the widths
+   follow the copy, so editing a label cannot leave them mismatched. */
+.hero-cta{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
+  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8)}
+.hero-cta .btn{width:100%}
+/* Stacked on a phone, where equal width means full width. */
+@media (max-width:560px){
+  .hero-cta{grid-auto-flow:row; grid-auto-columns:auto; justify-items:center}
+  .hero-cta .btn{width:auto; min-width:min(280px, 100%)}
+}
 .hero-fine{margin-top:var(--s4); text-align:center}
 /* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
 .ca-note{display:flex; align-items:center; justify-content:center; gap:8px; margin:var(--s3) 0 0}
@@ -969,9 +994,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           </div>
         </div>
         <span class="vc-hero-lbl">Tap to talk to it now</span>
-        <span class="vc-hero-can">It books a meeting with our sales team while you
-        are still on the line. It can&rsquo;t text or email you from here &mdash; to hear
-        it send a confirmation text, call the demo line on
+        <span class="vc-hero-can">It books a meeting with sales while you are
+        still on the line. To hear it text a confirmation, call the demo line on
         <a href="tel:+16476921081">(647)&nbsp;692-1081</a>.</span>
         <span class="vc-hero-live">
           <span class="vc-hero-state" id="vc-hero-state">Connecting&hellip;</span>
@@ -982,14 +1006,15 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
       <div class="hero-cta">
         <a class="btn btn-primary" href="/demo/?src=preview" aria-label="Build your assistant (beta)">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></a>
-        <a class="btn btn-ghost" href="tel:+16476921081">Hear the demo line</a>
+        <a class="btn btn-ghost" href="/#contact">Talk to us</a>
       </div>
       <!-- Canada-only notice, same wording as the self-serve start screen. Static copy:
            remove or change this line when self-serve opens in a new country. -->
-      <p class="fine ca-note"><svg class="ca-flag" viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" focusable="false"><path fill="#FFFFFF" d="M0 0h20v10H0z"/><path fill="#D52B1E" d="M0 0h5v10H0zM15 0h5v10h-5zM10 1.2L10.9 2.9 11.8 2.5 11.4 4.6 12.9 3.4 13.3 4.1 14.5 3.9 14 5.4 14.6 5.8 12.4 7.4 12.7 8.2 10.3 7.9 10.35 9.4 9.65 9.4 9.7 7.9 7.3 8.2 7.6 7.4 5.4 5.8 6 5.4 5.5 3.9 6.7 4.1 7.1 3.4 8.6 4.6 8.2 2.5 9.1 2.9z"/></svg><span>Available to Canadian businesses for now. More countries are coming. Outside Canada? Email us at <a href="mailto:sales@voicecaptures.com">sales@voicecaptures.com</a>.</span></p>
-      <p class="fine hero-fine">Set it up yourself in about 10 minutes. Free trial on
-      every plan, with a card on file. More than one location or team, or
-      software to connect? <a href="https://calendly.com/hello-voicecaptures/30min"
+      <p class="vc-clinic-note"><a href="/terms/#privacy-and-health-information">Are you a clinic? How we handle health data</a></p>
+
+      <p class="fine hero-fine">Set it up yourself in about 10 minutes. Free trial
+      on every plan. More than one location or team, or software to connect?
+      <a href="https://calendly.com/hello-voicecaptures/30min"
       target="_blank" rel="noopener">Meet with us</a>.</p>
     </div>
 
@@ -1877,6 +1902,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 </script>
 
 <script src="/attr.js?v=d3ac269c" defer></script>
-<script type="module" src="/talk.js?v=8aed88ea"></script>
+<script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>
 </html>

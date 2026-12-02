@@ -101,7 +101,7 @@ TERMS_RULES = pricing_data.CATALOG["rules"]
 
 ROOT = pathlib.Path(__file__).parent
 PRIVACY_UPDATED = "25 November 2026"
-TERMS_UPDATED = "25 November 2026"
+TERMS_UPDATED = "2 December 2026"
 # Its own date, because this page borrowed the terms' one and so moved whenever the terms
 # did. A "last updated" that changes while the words do not is the one thing a date like
 # this is for, and on a consent page it is worth being exact about. The consent VERSION
@@ -272,6 +272,10 @@ html[data-theme="light"] .box{box-shadow:0 6px 20px rgba(13,23,41,.06)}
 .doc{padding:clamp(44px,6vw,72px) 0 clamp(56px,7vw,88px);max-width:760px}
 .doc .updated{font-size:13px;color:var(--muted);margin-bottom:8px}
 .doc .intro{font-size:17px;color:var(--muted);margin:22px 0 8px}
+/* The one line under the date. Same size as the body, the ink of a
+   heading, so it reads as a statement rather than fine print. */
+.doc .intro-note{font-size:15.5px;color:var(--ink);font-weight:600;
+  margin:14px 0 0;max-width:62ch}
 .doc h2{font-size:21px;margin:40px 0 10px;padding-top:26px;border-top:1px solid var(--line)}
 .doc h3{font-size:15.5px;margin:22px 0 4px;scroll-margin-top:86px}
 .doc p{font-size:15.5px;margin-bottom:14px}
@@ -1909,10 +1913,14 @@ TERMS_BODY = f"""<main class="wrap doc">
 <h1>Terms <span class="pay">of service.</span></h1>
 <p class="updated">Last updated: {TERMS_UPDATED}</p>
 
+<p class="intro-note">Built for PHIPA: Canadian record storage, zero data
+retention for clinic calls, and a signed data processing agreement for every
+clinic.</p>
+
 <p class="intro">These terms cover your <strong>{BRAND}</strong> subscription and
 any campaign you run with us. By starting your free trial, adding a payment
-method, or signing a quote with us, you agree to them. {BRAND} is a registered business in Ontario,
-Canada.</p>
+method, or signing a quote with us, you agree to them. {BRAND} is operated by VoiceCaptures AI Inc.,
+an Ontario corporation.</p>
 
 <h2>The service</h2>
 <p>We provide an AI phone assistant that answers calls your business forwards to
@@ -2151,11 +2159,13 @@ to harass anyone, impersonate another business, or collect information we
 haven&rsquo;t agreed to handle.</p>
 
 <h2>Call records</h2>
-<p>We keep call recordings, transcripts and call details for 14 days, then delete
-them, unless your plan includes longer history. For clinics, call recording is off
-by default, and our assistant collects only contact details and the general reason
-for the call &mdash; never symptoms, diagnoses or health card numbers. If your
-practice needs a privacy agreement with us, we will work through it with you
+<p>We keep call transcripts and call details for 14 days, then delete them, unless
+your plan or agreement sets a different period. Call recording is off by default;
+where it is turned on, recordings are kept only as long as your plan or agreement
+allows. For clinics, our assistant asks only for contact details and the general
+reason for the call; it does not ask for symptoms, diagnoses or health card
+numbers. Anything a caller volunteers is treated as personal health information
+and protected the same way. We sign a data processing agreement with every clinic
 before going live. Our <a href="/privacy/">Privacy Policy</a> explains how we
 handle this information.</p>
 
@@ -2203,6 +2213,26 @@ cancel for the affected service with no further charge.</p>
 <p>This does not touch what we owe you if information is exposed. If a provider
 is breached and your data may be involved, we notify you as set out in our
 <a href="/privacy/">Privacy Policy</a>.</p>
+
+<h2 id="privacy-and-health-information">Privacy and health information</h2>
+<p>{BRAND} is built for Canadian healthcare and professional services. For
+clinics, we act as the clinic&rsquo;s agent under Ontario&rsquo;s Personal Health
+Information Protection Act (PHIPA), and we sign a data processing agreement with
+every clinic before go-live.</p>
+<ul>
+  <li>Call records and transcripts are stored in Canada.</li>
+  <li>For clinics, live calls run with zero data retention at our voice provider,
+  and clinic call data is not used to train AI models. All call data and logs can
+  be deleted on request, or automatically on a schedule the clinic sets.</li>
+  <li>We never sell your data, use it for marketing, or train our own models on
+  it.</li>
+  <li>Audio recording is off by default; retention is set by the client, then data
+  is deleted automatically.</li>
+  <li>Data is encrypted in transit and at rest, with logged access.</li>
+  <li>Our <a href="/privacy/">Privacy Policy</a> lists the providers we use and
+  where they operate.</li>
+  <li>Privacy questions: <a href="mailto:{EMAIL}">{EMAIL}</a></li>
+</ul>
 
 <h2>Limitation of liability</h2>
 <p>To the extent the law allows, <strong>our total liability for any claim is
