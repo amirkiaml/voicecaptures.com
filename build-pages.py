@@ -967,6 +967,25 @@ def role_block(rid, title, summary, location, commitment, comp,
 """
 
 
+# The SDR posting's own facts, so the page and its JSON-LD are built from one
+# source. role_block returns HTML, which is no use to the markup.
+SDR_FACTS = dict(
+    title="Part-Time Sales Development Representative",
+    summary=("Help us reach local business owners, introduce VoiceCaptures, "
+             "qualify interest, and book product demos."),
+    location="GTA preferred &middot; primarily remote",
+    commitment="~6&ndash;10 hrs/week",
+    does=[
+        "Call local businesses from lead lists we provide",
+        "Speak with owners and decision-makers",
+        "Give a short, conversational introduction to VoiceCaptures",
+        "Ask basic qualifying questions",
+        "Book qualified product demos",
+        "Track call outcomes, notes, and follow-ups",
+        "Share objections and customer feedback so we can improve the sales process",
+    ],
+)
+
 # Which postings are live. MKT is written and ready; it is not being
 # advertised yet, so it is left out of this list rather than deleted.
 SDR = role_block(
@@ -3692,12 +3711,163 @@ PAGES = [
 ]
 
 
+# ------------------------------------------------------- structured data ----
+#
+# One JSON-LD block per page, built from the same values the page prints, so
+# the two cannot drift: an FAQ answer edited above changes the markup with it.
+# Google ignores -- and can penalise -- markup that claims something the page
+# does not show, which is why nothing here is written by hand twice.
+#
+# Deliberately Organization and not LocalBusiness: the registered address is a
+# mail service, not premises a customer visits, and LocalBusiness asserts the
+# latter. Local presence belongs in a Google Business Profile, where the
+# address is verified, rather than in a claim on our own page.
+
+SDR_POSTED = "2026-11-17"   # the day the posting first shipped
+
+
+def _plain(html: str) -> str:
+    """The visible words of an answer, for a JSON-LD text field."""
+    import re as _re
+    t = _re.sub(r"<[^>]+>", "", html)
+    t = (t.replace("&mdash;", "\u2014").replace("&ndash;", "\u2013")
+          .replace("&rsquo;", "\u2019").replace("&nbsp;", " ")
+          .replace("&middot;", "\u00b7").replace("&hellip;", "\u2026")
+          .replace("&quot;", '"').replace("&amp;", "&"))
+    return " ".join(t.split())
+
+
+def _ld(*objs) -> str:
+    """Render one or more JSON-LD objects as a script block."""
+    import json as _json
+    if not objs:
+        return ""
+    data = objs[0] if len(objs) == 1 else list(objs)
+    body = _json.dumps(data, ensure_ascii=False, indent=2)
+    return '<script type="application/ld+json">\n' + body + "\n</script>"
+
+
+ORG_LD = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://voicecaptures.com/#org",
+    "name": BRAND,
+    "url": "https://voicecaptures.com/",
+    "logo": "https://voicecaptures.com/icon-512.png",
+    "image": "https://voicecaptures.com/og-image-2.png",
+    "email": "sales@voicecaptures.com",
+    "description": ("AI voice assistants that answer the phone for small "
+                    "businesses, qualify the caller and book the job."),
+    "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Toronto",
+        "addressRegion": "ON",
+        "addressCountry": "CA",
+    },
+    "areaServed": {"@type": "Place", "name": "Greater Toronto Area"},
+    "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "sales",
+        "email": "sales@voicecaptures.com",
+        "areaServed": "CA",
+        "availableLanguage": ["en"],
+    },
+}
+
+
+def _faq_ld():
+    qs = [{"@type": "Question", "name": _plain(q),
+           "acceptedAnswer": {"@type": "Answer", "text": _plain(a)}}
+          for _, items in FAQ_GROUPS for q, a in items]
+    return {"@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": qs}
+
+
+def _pricing_ld():
+    offers = []
+    for key in ("personal", "business_lite", "business_pro"):
+        plan = pricing_data.PLANS.get(key)
+        if not plan:
+            continue
+        offers.append({
+            "@type": "Offer",
+            "name": plan["name"],
+            "price": str(plan["monthly"]),
+            "priceCurrency": "CAD",
+            "url": "https://voicecaptures.com/pricing/",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+                "@type": "UnitPriceSpecification",
+                "price": str(plan["monthly"]),
+                "priceCurrency": "CAD",
+                "billingDuration": 1,
+                "billingIncrement": 1,
+                "unitCode": "MON",
+            },
+        })
+    return {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "name": "AI receptionist",
+        "serviceType": "AI answering service",
+        "provider": {"@id": "https://voicecaptures.com/#org"},
+        "areaServed": {"@type": "Place", "name": "Greater Toronto Area"},
+        "offers": offers,
+    }
+
+
+def _job_ld():
+    # Only the postings the page actually shows. Google wants one posting per
+    # page; with the marketing role unlisted, that is exactly what this is.
+    return {
+        "@context": "https://schema.org",
+        "@type": "JobPosting",
+        "title": SDR_FACTS["title"],
+        # Assembled from SDR_FACTS, which the page prints too: an edit to the
+        # posting changes the markup with it.
+        "description": (
+            "<p>" + _plain(SDR_FACTS["summary"]) + "</p>"
+            + "<p>" + _plain(SDR_FACTS["commitment"]) + ", "
+            + _plain(SDR_FACTS["location"])
+            + ". Applications are reviewed on an ongoing basis.</p>"
+            + "<p>What you\u2019ll do:</p><ul>"
+            + "".join("<li>" + _plain(x) + "</li>" for x in SDR_FACTS["does"])
+            + "</ul>"),
+        "datePosted": SDR_POSTED,
+        "employmentType": "PART_TIME",
+        "hiringOrganization": {"@id": "https://voicecaptures.com/#org"},
+        "jobLocationType": "TELECOMMUTE",
+        "applicantLocationRequirements": {
+            "@type": "Country", "name": "Canada"},
+        "jobLocation": {
+            "@type": "Place",
+            "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Toronto",
+                "addressRegion": "ON",
+                "addressCountry": "CA",
+            },
+        },
+        "directApply": True,
+        "url": "https://voicecaptures.com/careers/",
+    }
+
+
+
+JSONLD_BY_SLUG = {
+    "faq": lambda: _ld(_faq_ld()),
+    "pricing": lambda: _ld(_pricing_ld()),
+    "careers": lambda: _ld(_job_ld()),
+}
+
 def main():
     for slug, title, desc, body, script in PAGES:
         folder = ROOT / slug
         folder.mkdir(exist_ok=True)
         og_img, og_alt = OG_BY_SLUG.get(slug, OG_DEFAULT)
+        make_ld = JSONLD_BY_SLUG.get(slug)
         html = SHELL.format(
+            jsonld=make_ld() if make_ld else "",
             title=title, desc=desc, slug=slug, body=body, script=script,
             og_img=og_img, og_alt=og_alt,
             email=EMAIL, demo=DEMO_PAGE,

@@ -723,6 +723,7 @@ HEAD = """<!DOCTYPE html>
 <meta name="twitter:title" content="@@TITLE@@">
 <meta name="twitter:description" content="@@DESC@@">
 <meta name="twitter:image" content="https://voicecaptures.com/@@OGIMG@@">
+@@JSONLD@@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
@@ -787,6 +788,7 @@ def build(old_css: str) -> str:
         ("@@SCRIPT@@", "{script}"),
         ("@@OGIMG@@", "{og_img}"),
         ("@@OGALT@@", "{og_alt}"),
+        ("@@JSONLD@@", "{jsonld}"),
     ):
         raw = raw.replace(token, field)
     return raw
