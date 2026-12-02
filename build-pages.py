@@ -4569,34 +4569,13 @@ def _ld(*objs) -> str:
     return '<script type="application/ld+json">\n' + body + "\n</script>"
 
 
-ORG_LD = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": "https://voicecaptures.com/#org",
-    "name": BRAND,
-    "url": "https://voicecaptures.com/",
-    "logo": "https://voicecaptures.com/icon-512.png",
-    "image": "https://voicecaptures.com/og-image-2.png",
-    "email": "sales@voicecaptures.com",
-    "description": ("AI voice assistants that answer the phone for small "
-                    "businesses, qualify the caller and book the job."),
-    "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Toronto",
-        "addressRegion": "ON",
-        "addressCountry": "CA",
-    },
-    "areaServed": {"@type": "Place", "name": "Greater Toronto Area"},
-    "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "sales",
-        "email": "sales@voicecaptures.com",
-        "areaServed": "CA",
-        "availableLanguage": ["en"],
-    },
-}
-
-
+# The Organization block is hand-written in index.html, not generated here:
+# the home page is the only page that declares it and every built page points
+# at its @id instead. An ORG_LD dict used to sit at this spot, unreferenced by
+# anything, which reads like the source of truth and is not -- editing it
+# changed no page at all. Removed rather than left as a trap. If a built page
+# ever needs the full Organization, generate it from index.html rather than
+# keeping a second copy in step by hand.
 def _faq_ld():
     qs = [{"@type": "Question", "name": _plain(q),
            "acceptedAnswer": {"@type": "Answer", "text": _plain(a)}}
