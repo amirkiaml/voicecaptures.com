@@ -14,14 +14,17 @@
 .d .gl{stroke:rgba(13,23,41,.07)}
 .d .cnt text{transform-box:fill-box;transform-origin:center}
 .d g[class^="c"],.d g[class^="hc"],.d .pill{transform-box:fill-box;transform-origin:center}
-@media (prefers-reduced-motion: reduce){
-  .d *{animation:none!important}
+/* The looping build-up was dropped: these drawings are now still.
+   The static end state is the one the reduced-motion fallback already
+   defined, so it is simply applied to everyone. The keyframes below are
+   left in place but never run -- `animation:none` above wins. */
+.d *{animation:none!important}
   .d g[class^="c"],.d g[class^="hc"],.d .pill{opacity:1!important}
   .d .line1,.d .line2{stroke-dasharray:none!important}
   .d .area{opacity:.10!important} .d .bq{transform:none!important}
   .d .bar-fill{transform:none!important} .d .sp{stroke-dasharray:none!important}
   .d .cnt text{opacity:0!important} .d .cnt text:last-child{opacity:1!important}
-}
+
 
 @keyframes rev0{0%,7.5%{opacity:0;transform:translateY(9px)}8.3%,9.6%{opacity:1;transform:translateY(0)}10.4%,100%{opacity:0;transform:translateY(-9px)}}
 .d .rev0{opacity:0;animation:rev0 20.0s ease-out infinite}

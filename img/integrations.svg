@@ -23,10 +23,13 @@
 @keyframes gPulse{0%{stroke-dashoffset:1200;opacity:0}10%{opacity:1}
   72%{opacity:1}94%{stroke-dashoffset:900;opacity:0}100%{opacity:0}}
 @keyframes gBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-@media (prefers-reduced-motion: reduce){
-  .g *{animation:none!important}
+/* The looping build-up was dropped: these drawings are now still.
+   The static end state is the one the reduced-motion fallback already
+   defined, so it is simply applied to everyone. The keyframes below are
+   left in place but never run -- `animation:none` above wins. */
+.g *{animation:none!important}
   .g .chip,.g .call{opacity:1!important} .g .pulse{opacity:0!important}
-}
+
 
 @keyframes k0{0%,2.381%{opacity:0;transform:translateX(-26px)}6.429%,91.905%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(-10px)}}
 .g .k0{opacity:0;animation:k0 21.0s cubic-bezier(.22,1,.36,1) infinite}
