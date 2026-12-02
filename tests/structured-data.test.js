@@ -48,6 +48,20 @@ console.log("\nthe home page");
     const rel = u.replace("https://voicecaptures.com/", "");
     ok(fs.existsSync(path.join(root, rel)), `${rel} is a real file`);
   }
+
+  /* sameAs is what tells a search engine the site, the Page and the account
+     are one organisation. It is only worth anything if it matches what the
+     footer actually links to, so the two are checked against each other
+     rather than against a list written out twice. */
+  const html = read("index.html");
+  const socials = [...html.matchAll(/<ul class="fsocial">([\s\S]*?)<\/ul>/g)]
+    .flatMap(m => [...m[1].matchAll(/href="([^"]+)"/g)].map(h => h[1]));
+  ok(socials.length >= 3, `the footer links to ${socials.length} profiles`);
+  eq([...(org.sameAs || [])].sort(), [...socials].sort(),
+     "sameAs lists exactly the profiles the footer links to");
+  for (const u of socials) {
+    ok(/^https:\/\//.test(u), `${u} is an absolute https link`);
+  }
 }
 
 console.log("\nthe FAQ page");
