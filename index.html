@@ -424,7 +424,17 @@ html.mnav-open .vc-bubble{display:none}
 @media(min-width:700px) and (max-height:860px){ .hero{padding-top:var(--s8)} }
 .hero-top{text-align:center; max-width:860px; margin:0 auto}
 .hero-top .lede{margin-left:auto; margin-right:auto; text-align:center}
-.hero-cta{display:flex; flex-wrap:wrap; gap:var(--s3); justify-content:center; margin-top:var(--s8)}
+/* Both buttons the same width, set by whichever label is longer, so neither
+   reads as the smaller option. A grid rather than two min-widths: the widths
+   follow the copy, so editing a label cannot leave them mismatched. */
+.hero-cta{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
+  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8)}
+.hero-cta .btn{width:100%}
+/* Stacked on a phone, where equal width means full width. */
+@media (max-width:560px){
+  .hero-cta{grid-auto-flow:row; grid-auto-columns:auto; justify-items:center}
+  .hero-cta .btn{width:auto; min-width:min(280px, 100%)}
+}
 .hero-fine{margin-top:var(--s4); text-align:center}
 /* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
 .ca-note{display:flex; align-items:center; justify-content:center; gap:8px; margin:var(--s3) 0 0}
