@@ -233,11 +233,11 @@ const VAPI_ASSISTANT_ID = "2980a8c6-e543-4440-9f29-5ee97bd15fd0";
 /* Where the "someone is using it" ping goes. Same origin the demo builder uses. */
 const API = "https://api.voicecaptures.com";
 
-/* Three minutes PER CALL, and nothing is carried between them. The point is a
+/* Four minutes PER CALL, and nothing is carried between them. The point is a
    call that always ends, not a visitor who runs out: a refresh, a reopen or
-   simply pressing the button again starts a fresh three minutes with no state
+   simply pressing the button again starts a fresh four minutes with no state
    to clear. Cost is bounded by call length rather than by rationing. */
-const CALL_SECONDS = 180;
+const CALL_SECONDS = 240;
 
 /* A soft brake on repetition: five calls in fifteen minutes, then a wait.
    Inside that allowance a refresh, a reopen or another press just works, which
@@ -464,7 +464,7 @@ const WINDOW_MINUTES = 15;
       if (inline) setTimeout(() => heroCalling(false), 7000);
       return;
     }
-    /* Otherwise every attempt starts a fresh three minutes. */
+    /* Otherwise every attempt starts a fresh four minutes. */
     left = CALL_SECONDS;
     go.disabled = true;
     say("Connecting…", "Allow the microphone when your browser asks.");
