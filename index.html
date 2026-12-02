@@ -317,12 +317,16 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
    which is what lets brand, nav, sales and the CTA sit together from 1200. */
 @media(min-width:1200px){
   .nav{display:flex}
-  .sales{display:inline-flex}
   .bar-end .login{display:inline-flex}
 }
-/* Between 1200 and 1279 the bar is 37px short of holding all five. The word
-   "Sales:" is the one piece that carries no information the number does not. */
-@media(max-width:1279px){ .sales-w{display:none} }
+/* The sales address needs its own, higher threshold. The bar used to carry a
+   phone number here and fitted from 1200 with "Sales:" dropped; an email
+   address is about 100px wider, and between 1200 and 1399 it pushed the CTA
+   off the right edge and gave the whole site a horizontal scrollbar. Below
+   1400 the address lives in the Company menu and the footer instead. */
+@media(min-width:1400px){
+  .sales{display:inline-flex}
+}
 
 /* full-width panel under the bar, the way the reference does it */
 .mega{position:absolute; left:0; right:0; top:100%; background:#fff;
@@ -1010,7 +1014,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       </div>
       <!-- Canada-only notice, same wording as the self-serve start screen. Static copy:
            remove or change this line when self-serve opens in a new country. -->
-      <p class="vc-clinic-note"><a href="/terms/#privacy-and-health-information">Are you a clinic? How we handle health data</a></p>
+      <p class="vc-clinic-note"><a href="/clinics-and-dental/">Are you a clinic or dental office?</a></p>
 
       <p class="fine hero-fine">Set it up yourself in about 10 minutes. Free trial
       on every plan. More than one location or team, or software to connect?
@@ -1526,7 +1530,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     ["What win-back is worth", "/win-back/#calc", "Run the numbers on your own list size and job value.", "calculator roi worth return math revenue estimate list size job value payback", ""],
     ["Home services and trades", "/pricing/", "Plumbing, HVAC, electrical, roofing, landscaping and the rest.", "plumber plumbing hvac heating cooling furnace ac electrician electrical roofer roofing landscaping lawn contractor trades handyman garage door pest emergency call out", IMG+"sec-home.webp"],
     ["Restaurants and cafes", "/pricing/", "Reservations, hours and takeout questions, answered during the rush.", "restaurant restaurants cafe cafes coffee bar pub bakery food reservation reservations booking table takeout delivery hours menu rush", IMG+"sec-cafe.webp"],
-    ["Clinics and dental", "/pricing/", "Appointments and triage for dental, medical and health practices.", "clinic clinics dental dentist dentistry medical doctor physician physio chiropractor optometry health practice patient patients appointment appointments triage recall", IMG+"sec-clinic.webp"],
+    ["Clinics and dental", "/clinics-and-dental/", "Overflow and after-hours calls answered, patients booked in, under a signed data processing agreement.", "clinic clinics dental dentist dentistry medical doctor physician physio chiropractor phipa privacy health patient practice front desk receptionist", ""],
     ["Veterinary practices", "/pricing/", "Appointment and triage calls for vet clinics, handled the same way.", "vet vets veterinary veterinarian animal pet pets clinic hospital emergency", IMG+"sec-vet.webp"],
     ["Salons, spas and fitness", "/pricing/", "Bookings and rescheduling for salons, spas, studios and gyms.", "salon salons hair barber nails spa massage esthetics fitness gym studio yoga pilates personal trainer booking reschedule", IMG+"sec-salon.webp"],
     ["Professional services", "/pricing/", "Legal, real estate, accounting and consulting.", "legal law firm attorney paralegal real estate realtor broker accounting accountant bookkeeping consulting consultant agency office intake", IMG+"sec-pro.webp"],

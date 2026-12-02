@@ -740,7 +740,25 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 }
 
 /* ---- Win-back ---- */
-.wb-hero{padding-top:clamp(40px,5vw,62px)}
+.wb-hero,.cl-hero{padding-top:clamp(40px,5vw,62px)}
+/* The limits list and the questions. Both are plain blocks: the point of this
+   page is that it reads like a document, not a brochure. */
+.cl-nots{margin:18px 0 0; padding:0; list-style:none; max-width:70ch}
+.cl-nots li{position:relative; padding-left:18px; margin-bottom:12px;
+  font-size:15.5px; line-height:1.55; color:var(--ink-2)}
+.cl-nots li::before{content:""; position:absolute; left:0; top:9px;
+  width:7px; height:7px; border-radius:50%; background:var(--blue)}
+.cl-nots strong{color:var(--ink)}
+.cl-qa{max-width:74ch; margin-top:18px}
+.cl-q{border-bottom:1px solid var(--line); padding:14px 0}
+.cl-q summary{cursor:pointer; font-weight:700; font-size:15.5px;
+  color:var(--ink); list-style:none}
+.cl-q summary::-webkit-details-marker{display:none}
+.cl-q summary::after{content:"+"; float:right; color:var(--muted);
+  font-weight:600}
+.cl-q[open] summary::after{content:"−"}
+.cl-q p{margin:10px 0 2px; font-size:15.5px; line-height:1.6;
+  color:var(--ink-2)}
 .wb-art{display:block;margin-top:38px}
 .wb-art img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}
 html[data-theme="light"] .wb-art img{box-shadow:0 18px 44px rgba(13,23,41,.10)}
@@ -3679,7 +3697,238 @@ any caller texts on for a clinic.</p>
 </main>"""
 
 
+# ----------------------------------------------------------------- clinics ---
+#
+# The vertical page for clinics and dental practices. Two things shape it.
+#
+# A clinic cannot use the self-serve builder, so there is no "build it now"
+# anywhere on this page: every path leads to a call.
+#
+# And it names no provider and no processing country. Our own privacy page
+# lists both in full and this page links to it; what it must never do is imply
+# that everything happens in Canada when the live call does not. Saying less is
+# fine. Implying more is not.
+
+CLINICS_BODY = f"""
+
+<section class="cl-hero">
+  <div class="wrap">
+    <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Clinics and dental</p>
+    <h1>The calls your front desk can&rsquo;t get to.<br>
+    <span class="hl">Answered, booked, and written down.</span></h1>
+    <p class="lede">An AI receptionist for Ontario clinics and dental practices.
+    It answers when the desk is on another line, after hours, or at lunch, takes
+    the patient&rsquo;s details and the reason for the call, books them in, and
+    sends your team the summary.</p>
+    <p class="lede">It is set up with you, not by you, and it runs under a signed
+    data processing agreement before it takes a single call.</p>
+    <div class="btns-l">
+      <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
+      <a class="btn btn-ghost" href="mailto:{EMAIL}">Email us</a>
+    </div>
+    <div class="badges" style="margin-top:22px">
+      <span class="badge">Built for PHIPA</span>
+      <span class="badge">Records stored in Canada</span>
+      <span class="badge badge-live">Zero data retention for clinic calls</span>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What it handles</h2>
+    <p class="lede">Front-desk work, not clinical work.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Overflow and after hours</h3>
+        <p>It picks up when the desk is on another line, at lunch, or gone for
+        the day, so the call does not become a voicemail nobody returns.</p>
+      </div>
+      <div class="card">
+        <h3>New patient enquiries</h3>
+        <p>Takes the name, the number and what they are calling about, answers
+        what you have told it about hours, location, parking and what you treat.</p>
+      </div>
+      <div class="card">
+        <h3>Booking and changes</h3>
+        <p>Books, moves or cancels into your calendar while the patient is still
+        on the line, and texts them the confirmation.</p>
+      </div>
+      <div class="card">
+        <h3>Urgent calls, your rules</h3>
+        <p>Your written rules decide what counts as urgent and who it reaches
+        &mdash; a transfer to the on-call number, or a text and email to the
+        people you name.</p>
+      </div>
+      <div class="card">
+        <h3>Spam and robocalls</h3>
+        <p>Screened before they reach anyone, which is a surprising share of
+        what a clinic line receives in a week.</p>
+      </div>
+      <div class="card">
+        <h3>A record of every call</h3>
+        <p>Who called, when, what they wanted and what happened next, in one
+        place your team can read.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What it will not do</h2>
+    <p class="lede">The limits are in the code and the call rules, not in a
+    paragraph of instructions we hope it follows.</p>
+    <ul class="cl-nots">
+      <li><strong>No triage.</strong> It does not assess how serious anything is,
+      and it does not decide who needs to be seen first.</li>
+      <li><strong>No medical advice.</strong> It does not answer clinical
+      questions, interpret anything, or tell a patient what to do.</li>
+      <li><strong>It does not ask about health.</strong> It asks for contact
+      details and the general reason for the call &mdash; never symptoms,
+      diagnoses or health card numbers. Anything a patient volunteers is treated
+      as personal health information and protected the same way.</li>
+      <li><strong>It never dead-ends a caller.</strong> There is always a way to
+      reach a person or be called back, and an emergency is told to hang up and
+      call 911.</li>
+      <li><strong>It says it is an assistant.</strong> Callers are told at the
+      start that they are speaking to one.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 id="privacy">Privacy and health information</h2>
+    <p class="lede">For clinics we act as your agent under Ontario&rsquo;s
+    Personal Health Information Protection Act, and we sign a data processing
+    agreement before go-live.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Stored in Canada</h3>
+        <p>Call records and transcripts are stored in Canada.</p>
+      </div>
+      <div class="card">
+        <h3>Zero data retention</h3>
+        <p>Clinic calls run with zero data retention at our voice provider, and
+        clinic call data is not used to train AI models.</p>
+      </div>
+      <div class="card">
+        <h3>Deleted when you say</h3>
+        <p>All call data and logs can be deleted on request, or automatically on
+        a schedule you set.</p>
+      </div>
+      <div class="card">
+        <h3>Recording off by default</h3>
+        <p>A clinic line hears things that should not sit on a server. Recording
+        stays off unless you turn it on.</p>
+      </div>
+      <div class="card">
+        <h3>Encrypted, and logged</h3>
+        <p>Data is encrypted in transit and at rest, and access to it is
+        logged.</p>
+      </div>
+      <div class="card">
+        <h3>Written down, not asserted</h3>
+        <p>The full picture &mdash; what is kept, for how long, and every
+        provider involved &mdash; is in our
+        <a href="/privacy/">Privacy Policy</a> and our
+        <a href="/terms/#privacy-and-health-information">Terms</a>, and we go
+        through it with your privacy officer before anything goes live.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it starts</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>1. A call</h3>
+        <p>Thirty minutes. What your front desk actually deals with, what you
+        want answered, and what should never be handled by anything but a
+        person. We will say if it does not fit.</p>
+      </div>
+      <div class="card">
+        <h3>2. The paperwork, then the rules</h3>
+        <p>The data processing agreement is signed, and your own escalation
+        rules are written down &mdash; what is urgent, who it reaches, and what
+        happens when nobody picks up.</p>
+      </div>
+      <div class="card">
+        <h3>3. A pilot on one line</h3>
+        <p>Usually after hours or overflow first, on a number you control, with
+        a report of every call it took.</p>
+      </div>
+    </div>
+    <p class="btns-l" style="margin-top:26px">
+      <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Questions clinics ask</h2>
+    <div class="cl-qa">
+      {{CLINIC_QA}}
+    </div>
+    <p class="fine" style="margin-top:20px">Something not here? Email
+    <a href="mailto:{EMAIL}">{EMAIL}</a> and we answer within a day.</p>
+  </div>
+</section>
+"""
+
+
+# The page's questions, kept as data so the page and its JSON-LD are the same
+# words. Answers are plain sentences on purpose: a privacy officer reading this
+# is checking whether we know what we are claiming.
+CLINIC_QA = [
+    ("Is VoiceCaptures PHIPA compliant?",
+     "PHIPA puts the obligations on the clinic, as the health information "
+     "custodian. What a vendor can do is act as your agent, handle information "
+     "only on your instructions and for your purposes, and put that in writing. "
+     "That is what our data processing agreement does, and we go through it with "
+     "your privacy officer before go-live. Any vendor claiming the Act certifies "
+     "them is describing something that does not exist."),
+    ("What happens to recordings and transcripts?",
+     "Recording is off by default. Transcripts and call details are kept for "
+     "your plan's history period and then deleted, and everything can be deleted "
+     "on request or automatically on a schedule you set. Clinic calls run with "
+     "zero data retention at our voice provider."),
+    ("Where is our data stored?",
+     "Call records and transcripts are stored in Canada. Our Privacy Policy "
+     "lists every provider involved in a call and where each one operates, and "
+     "we walk your privacy officer through it before anything goes live."),
+    ("Can it book into our practice software?",
+     "It books into Google Calendar today. For practice software, it depends on "
+     "whether that system opens its booking interface to partners &mdash; some "
+     "do, some do not. Where it does not, we use a calendar and a daily export "
+     "rather than pretending otherwise. Ask on the call and we will tell you "
+     "which case yours is."),
+    ("What happens in an emergency?",
+     "The assistant tells the caller to hang up and dial 911, and does not try "
+     "to handle it. Anything your rules mark urgent goes straight to the person "
+     "you have named, by transfer, text or email."),
+    ("Can we try it before committing?",
+     "Yes. A pilot on one line, usually after hours or overflow, on a number you "
+     "control, with a report of every call it took."),
+]
+
+CLINICS_BODY = CLINICS_BODY.replace("{CLINIC_QA}", "\n".join(
+    f'      <details class="cl-q"><summary>{q}</summary><p>{a}</p></details>'
+    for q, a in CLINIC_QA))
+
+
 PAGES = [
+    ("clinics-and-dental",
+     "AI receptionist for clinics and dental offices | VoiceCaptures",
+     "An AI receptionist for Ontario clinics and dental practices. Answers "
+     "overflow and after-hours calls, books patients in, and runs under a "
+     "signed data processing agreement, with records stored in Canada.",
+     CLINICS_BODY, ""),
+
     ("faq", "Common questions | VoiceCaptures",
      "How an AI receptionist works, what setup takes, what happens to your "
      "number, what a minute counts as, and where your call data is stored.",
@@ -3884,8 +4133,17 @@ def _job_ld():
 
 
 
+def _clinic_faq_ld():
+    return {"@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": _plain(q),
+                 "acceptedAnswer": {"@type": "Answer", "text": _plain(a)}}
+                for q, a in CLINIC_QA]}
+
+
 JSONLD_BY_SLUG = {
     "faq": lambda: _ld(_faq_ld()),
+    "clinics-and-dental": lambda: _ld(_clinic_faq_ld()),
     "pricing": lambda: _ld(_pricing_ld()),
     "careers": lambda: _ld(_job_ld()),
 }
