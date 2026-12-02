@@ -150,11 +150,26 @@ section{padding:var(--s24) 0}
    is applied by script, never by the stylesheet: with JS off, or before it
    runs, everything is simply visible. A page that hides its own content and
    waits for an observer is a page that sometimes shows nothing at all. */
-html.rv-on .rv{opacity:0; transform:translateY(16px);
+/* The transition lives on the revealed state, not the hidden one, and that is
+   deliberate. With it on .rv, the moment the script adds rv-on the whole page
+   FADES OUT over half a second and then fades back in -- a transition runs in
+   both directions. Declared only on .rv.rv-in, the hiding is instant and
+   invisible and only the arrival is animated. */
+html.rv-on .rv{opacity:0; transform:translateY(16px)}
+html.rv-on .rv.rv-in{opacity:1; transform:none;
   transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
-html.rv-on .rv.rv-in{opacity:1; transform:none}
+/* Things that sit side by side would otherwise arrive in one block. A small
+   delay on the second of a pair, and a walk down the collage, makes it read as
+   a sequence instead of a switch being thrown. */
+html.rv-on .rv.rv-in.rv-b{transition-delay:.09s}
+html.rv-on .rv.rv-in.rv-s2{transition-delay:.07s}
+html.rv-on .rv.rv-in.rv-s3{transition-delay:.14s}
+html.rv-on .rv.rv-in.rv-s4{transition-delay:.21s}
+html.rv-on .rv.rv-in.rv-s5{transition-delay:.28s}
+html.rv-on .rv.rv-in.rv-s6{transition-delay:.35s}
 @media (prefers-reduced-motion: reduce){
-  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none; transition:none}
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none;
+    transition:none; transition-delay:0s}
 }
 
 /* The sectors grid borrows the home page's tinted cards: same radius, same
@@ -1178,11 +1193,11 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <section style="background:var(--bg-soft)">
   <div class="wrap">
     <div class="tl-head" style="margin-bottom:0">
-      <h2>Built for a phone that <span class="pay">rings while you're working.</span></h2>
+      <h2 class="rv">Built for a phone that <span class="pay">rings while you're working.</span></h2>
     </div>
 
     <div class="cards">
-      <div class="card c-cyan">
+      <div class="card c-cyan rv">
         <span class="badge badge-live">Available now</span>
         <h3>Every call, in one place.</h3>
         <p>Who called, what they wanted, what the assistant did and the full
@@ -1191,7 +1206,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           loading="lazy" alt="The dashboard: revenue captured, calls answered, appointments booked, when people call"></div>
       </div>
 
-      <div class="card c-wb">
+      <div class="card c-wb rv rv-b">
         <span class="badge badge-live">Available now</span>
         <h3>It calls your past customers <span class="pay">back.</span></h3>
         <p>Win-back campaigns ring the customers you already have when they come
@@ -1205,7 +1220,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         </div>
       </div>
 
-      <div class="card c-blue">
+      <div class="card c-blue rv">
         <h3>A personal line <span class="pay">for your own phone.</span></h3>
         <p>Screens the scammers and the spam so you only get the calls that
         matter. $19/mo for 30 minutes, with a 7-day free trial.</p>
@@ -1231,7 +1246,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         </div></div>
       </div>
 
-      <div class="card c-ink">
+      <div class="card c-ink rv rv-b">
         <span class="badge badge-soon">Coming soon</span>
         <h3>Books straight into <span class="pay">your software.</span></h3>
         <p>Practice management, field service, POS and CRM integrations, so nobody
@@ -1250,26 +1265,26 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <section class="collage-sec">
   <div class="wrap">
     <div class="collage">
-      <figure class="ph p1"><img src="/img/sec-clinic.webp" width="1000" height="1250" loading="lazy" alt="A hygienist with a patient in the chair"></figure>
-      <figure class="ph p2"><img src="/img/sec-home.webp" width="1000" height="1250" loading="lazy" alt="An electrician working at a panel"></figure>
-      <figure class="ph p3"><img src="/img/sec-vet.webp" width="1000" height="1250" loading="lazy" alt="A vet with a dog in the exam room"></figure>
-      <figure class="ph p4"><img src="/img/sec-cafe.webp" width="1000" height="1250" loading="lazy" alt="A cafe owner pouring a coffee at the counter"></figure>
-      <figure class="ph p5"><img src="/img/sec-salon.webp" width="1000" height="1250" loading="lazy" alt="A stylist cutting a client's hair"></figure>
-      <figure class="ph p6"><img src="/img/sec-pro.webp" width="1000" height="1250" loading="lazy" alt="An adviser across a desk from a client"></figure>
+      <figure class="ph p1 rv rv-s1"><img src="/img/sec-clinic.webp" width="1000" height="1250" loading="lazy" alt="A hygienist with a patient in the chair"></figure>
+      <figure class="ph p2 rv rv-s2"><img src="/img/sec-home.webp" width="1000" height="1250" loading="lazy" alt="An electrician working at a panel"></figure>
+      <figure class="ph p3 rv rv-s3"><img src="/img/sec-vet.webp" width="1000" height="1250" loading="lazy" alt="A vet with a dog in the exam room"></figure>
+      <figure class="ph p4 rv rv-s4"><img src="/img/sec-cafe.webp" width="1000" height="1250" loading="lazy" alt="A cafe owner pouring a coffee at the counter"></figure>
+      <figure class="ph p5 rv rv-s5"><img src="/img/sec-salon.webp" width="1000" height="1250" loading="lazy" alt="A stylist cutting a client's hair"></figure>
+      <figure class="ph p6 rv rv-s6"><img src="/img/sec-pro.webp" width="1000" height="1250" loading="lazy" alt="An adviser across a desk from a client"></figure>
 
     </div>
 
     <div class="cstats">
-      <div class="cstat s1"><b>14%</b><span>of calls in home services go unanswered</span><cite>CallRail benchmark report, 2025</cite></div>
-      <div class="cstat s2"><b>85%</b><span>of those callers never call back</span><cite>CallRail benchmark report, 2025</cite></div>
-      <div class="cstat s3"><b>$500&ndash;$1,200</b><span>is what one missed service call is worth</span><cite>answeringagent.com, 2026</cite></div>
+      <div class="cstat s1 rv rv-s1"><b>14%</b><span>of calls in home services go unanswered</span><cite>CallRail benchmark report, 2025</cite></div>
+      <div class="cstat s2 rv rv-s2"><b>85%</b><span>of those callers never call back</span><cite>CallRail benchmark report, 2025</cite></div>
+      <div class="cstat s3 rv rv-s3"><b>$500&ndash;$1,200</b><span>is what one missed service call is worth</span><cite>answeringagent.com, 2026</cite></div>
     </div>
   </div>
 </section>
 
 <section id="calc-section" style="background:var(--bg-soft)">
   <div class="wrap">
-    <h2 class="center">See exactly <span class="pay">what you're losing.</span></h2>
+    <h2 class="center rv">See exactly <span class="pay">what you're losing.</span></h2>
     <p class="lede" style="margin-left:auto;margin-right:auto;text-align:center">
     The sliders start on typical numbers for a home service business. Move them
     to yours.</p>
@@ -1307,7 +1322,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section style="padding-top:0">
   <div class="wrap">
-    <div class="band">
+    <div class="band rv">
       <h2 style="color:#fff">Hear it answer <span class="pay">as your business.</span></h2>
       <p>Tell it about your business and talk to it, right in your browser. About
       30 seconds to set up, no call and no signup.</p>
@@ -1320,7 +1335,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <section id="contact" style="background:var(--f-cyan)">
   <div class="wrap contact">
     <div>
-      <h2>Tell us about <span class="pay">your line.</span></h2>
+      <h2 class="rv">Tell us about <span class="pay">your line.</span></h2>
       <p class="lede">One form. We come back within a day, with a straight answer
       about whether this fits your business.</p>
       <form class="form" id="intake" novalidate>
@@ -2003,6 +2018,50 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       show();
     });
   }, 2500);
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
+
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
 })();
 </script>
 

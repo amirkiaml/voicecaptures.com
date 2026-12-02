@@ -110,11 +110,26 @@ section{padding:var(--s24) 0}
    is applied by script, never by the stylesheet: with JS off, or before it
    runs, everything is simply visible. A page that hides its own content and
    waits for an observer is a page that sometimes shows nothing at all. */
-html.rv-on .rv{opacity:0; transform:translateY(16px);
+/* The transition lives on the revealed state, not the hidden one, and that is
+   deliberate. With it on .rv, the moment the script adds rv-on the whole page
+   FADES OUT over half a second and then fades back in -- a transition runs in
+   both directions. Declared only on .rv.rv-in, the hiding is instant and
+   invisible and only the arrival is animated. */
+html.rv-on .rv{opacity:0; transform:translateY(16px)}
+html.rv-on .rv.rv-in{opacity:1; transform:none;
   transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
-html.rv-on .rv.rv-in{opacity:1; transform:none}
+/* Things that sit side by side would otherwise arrive in one block. A small
+   delay on the second of a pair, and a walk down the collage, makes it read as
+   a sequence instead of a switch being thrown. */
+html.rv-on .rv.rv-in.rv-b{transition-delay:.09s}
+html.rv-on .rv.rv-in.rv-s2{transition-delay:.07s}
+html.rv-on .rv.rv-in.rv-s3{transition-delay:.14s}
+html.rv-on .rv.rv-in.rv-s4{transition-delay:.21s}
+html.rv-on .rv.rv-in.rv-s5{transition-delay:.28s}
+html.rv-on .rv.rv-in.rv-s6{transition-delay:.35s}
 @media (prefers-reduced-motion: reduce){
-  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none; transition:none}
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none;
+    transition:none; transition-delay:0s}
 }
 
 /* The sectors grid borrows the home page's tinted cards: same radius, same

@@ -137,10 +137,13 @@
 }
 
 /* A still, fully-booked calendar for anyone who asks for less motion. */
-@media (prefers-reduced-motion: reduce){
-  .wb-anim *{animation:none!important}
+/* The looping build-up was dropped: these drawings are now still.
+   The static end state is the one the reduced-motion fallback already
+   defined, so it is simply applied to everyone. The keyframes below are
+   left in place but never run -- `animation:none` above wins. */
+.wb-anim *{animation:none!important}
   .wb-anim .chip{opacity:1!important}
-}
+
 ]]>
 </style>
   <defs>
