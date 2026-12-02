@@ -743,12 +743,24 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .wb-hero,.cl-hero{padding-top:clamp(40px,5vw,62px)}
 /* The limits list and the questions. Both are plain blocks: the point of this
    page is that it reads like a document, not a brochure. */
+/* Photographs, used sparingly and with nobody in them. A page whose argument
+   is "we tell you the truth about your data" cannot afford a smiling model:
+   the rooms are the subject, and an empty front desk is the problem this page
+   is about. */
+.cl-art{display:block; width:100%; height:auto; margin-top:clamp(28px,4vw,44px);
+  border-radius:16px; border:1px solid var(--line)}
+.cl-inline{display:block; width:100%; max-width:720px; height:auto;
+  margin:0 0 clamp(20px,3vw,30px); border-radius:14px;
+  border:1px solid var(--line)}
 .cl-nots{margin:18px 0 0; padding:0; list-style:none; max-width:70ch}
 .cl-nots li{position:relative; padding-left:18px; margin-bottom:12px;
   font-size:15.5px; line-height:1.55; color:var(--ink-2)}
 .cl-nots li::before{content:""; position:absolute; left:0; top:9px;
   width:7px; height:7px; border-radius:50%; background:var(--blue)}
 .cl-nots strong{color:var(--ink)}
+.sx-more{margin:10px 0 0}
+.sx-more a{font-size:14px; font-weight:700; text-decoration:none}
+.sx-more a::after{content:" \u2192"}
 .cl-qa{max-width:74ch; margin-top:18px}
 .cl-q{border-bottom:1px solid var(--line); padding:14px 0}
 .cl-q summary{cursor:pointer; font-weight:700; font-size:15.5px;
@@ -3731,6 +3743,10 @@ CLINICS_BODY = f"""
       <span class="badge">Records stored in Canada</span>
       <span class="badge badge-live">Zero data retention for clinic calls</span>
     </div>
+    <img class="cl-art" src="/img/cl-reception.webp" width="1400" height="787"
+         loading="lazy" decoding="async"
+         alt="A clinic reception desk with two empty chairs behind it and nobody
+              there to pick up the phone.">
   </div>
 </section>
 
@@ -3776,6 +3792,10 @@ CLINICS_BODY = f"""
 
 <section>
   <div class="wrap">
+    <img class="cl-inline" src="/img/cl-operatory.webp" width="1200" height="800"
+         loading="lazy" decoding="async"
+         alt="An empty dental operatory, the chair and equipment ready for the
+              next patient.">
     <h2>What it will not do</h2>
     <p class="lede">The limits are in the code and the call rules, not in a
     paragraph of instructions we hope it follows.</p>
@@ -3921,7 +3941,113 @@ CLINICS_BODY = CLINICS_BODY.replace("{CLINIC_QA}", "\n".join(
     for q, a in CLINIC_QA))
 
 
+# ----------------------------------------------------------------- sectors ---
+#
+# The hub the vertical pages hang off. Only clinics has a page of its own so
+# far; the rest are honest cards that say what the line does for that trade and
+# send the visitor to the builder, which is where they can actually act. A card
+# gets a "Read more" link when, and only when, there is a page to read.
+
+SECTORS = [
+    ("Clinics and dental",
+     "Overflow and after-hours calls answered, patients booked in, and a signed "
+     "data processing agreement before go-live. Set up with you, not by you.",
+     "/clinics-and-dental/"),
+    ("Home services and trades",
+     "Plumbing, HVAC, electrical, roofing. It answers from the van or the roof, "
+     "takes the address and the problem, and books the visit while you work.",
+     None),
+    ("Restaurants, cafes and bars",
+     "Reservations, hours, takeout questions and the Friday rush, answered "
+     "without pulling someone off the floor.",
+     None),
+    ("Salons and personal care",
+     "Bookings, changes and cancellations, and the calls that come while your "
+     "hands are busy with a client.",
+     None),
+    ("Law firms and professional services",
+     "New enquiries qualified and written down, existing clients routed, and "
+     "nothing left on a voicemail nobody checks.",
+     None),
+    ("Just you",
+     "The Personal line. One number, screened and answered, with the message "
+     "and the caller's number texted to you.",
+     "/pricing/"),
+]
+
+
+def _sector_cards():
+    out = []
+    for name, blurb, href in SECTORS:
+        more = (f'\n        <p class="sx-more"><a href="{href}">Read more</a></p>'
+                if href else "")
+        out.append(f"""      <div class="card">
+        <h3>{name}</h3>
+        <p>{blurb}</p>{more}
+      </div>""")
+    return "\n".join(out)
+
+
+SECTORS_BODY = f"""
+
+<section class="cl-hero">
+  <div class="wrap">
+    <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Sectors</p>
+    <h1>The same assistant,<br>
+    <span class="hl">trained on your trade.</span></h1>
+    <p class="lede">What it says, what it asks and what it does with the answer
+    change by business. A plumber needs the address and the problem. A clinic
+    needs a name, a callback number and a reason, and nothing else. Here is how
+    it fits the work.</p>
+    <div class="btns-l">
+      <a class="btn btn-primary" href="{DEMO}/?src=sectors">Build your assistant</a>
+      <a class="btn btn-ghost" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Where it is already working</h2>
+    <div class="cards">
+{{SECTOR_CARDS}}
+    </div>
+    <p class="fine" style="margin-top:22px">Not listed? It is almost certainly
+    still a fit &mdash; the work is the same shape. Email
+    <a href="mailto:{EMAIL}">{EMAIL}</a> and we will tell you honestly if it is
+    not.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What stays the same</h2>
+    <ul class="cl-nots">
+      <li><strong>It answers in your name.</strong> Your hours, your services,
+      your area, your way of saying things.</li>
+      <li><strong>It writes everything down.</strong> Who called, what they
+      wanted, what happened, texted and emailed to whoever should see it.</li>
+      <li><strong>It books into your calendar.</strong> While the caller is
+      still on the line, with a confirmation text.</li>
+      <li><strong>It never pretends to be a person.</strong> Callers are told at
+      the start that they are speaking to an assistant.</li>
+    </ul>
+    <p class="btns-l" style="margin-top:26px">
+      <a class="btn btn-primary" href="{DEMO}/?src=sectors">Build your assistant</a>
+    </p>
+  </div>
+</section>
+"""
+
+SECTORS_BODY = SECTORS_BODY.replace("{SECTOR_CARDS}", _sector_cards())
+
+
 PAGES = [
+    ("sectors", "Sectors \u2014 who it answers for | VoiceCaptures",
+     "How the AI receptionist fits each trade: clinics and dental, home "
+     "services, restaurants, salons, professional services, and a personal "
+     "line for one person.", SECTORS_BODY, ""),
+
     ("clinics-and-dental",
      "AI receptionist for clinics and dental offices | VoiceCaptures",
      "An AI receptionist for Ontario clinics and dental practices. Answers "

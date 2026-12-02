@@ -279,13 +279,18 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
   .nav{display:flex}
   .bar-end .login{display:inline-flex}
 }
-/* The sales address needs its own, higher threshold. The bar used to carry a
-   phone number here and fitted from 1200 with "Sales:" dropped; an email
-   address is about 100px wider, and between 1200 and 1399 it pushed the CTA
-   off the right edge and gave the whole site a horizontal scrollbar. Below
-   1400 the address lives in the Company menu and the footer instead. */
-@media(min-width:1400px){
+/* The bar carried a phone number here once and fitted from 1200. An email
+   address is about 100px wider and, with Sectors added to the nav, needs
+   1540px before everything fits -- which would hide sales from most desktops.
+   So the link is always there from 1200 as an envelope and the word Sales,
+   and the address itself is spelled out only when there is room for it. The
+   route matters at every width; the characters do not. */
+@media(min-width:1240px){
   .sales{display:inline-flex}
+}
+.sales-addr{display:none}
+@media(min-width:1540px){
+  .sales-addr{display:inline}
 }
 
 /* full-width panel under the bar, the way the reference does it */
@@ -1187,12 +1192,20 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .pr-grid-1{grid-template-columns:minmax(0,380px)}
 .ported .pr-cols{grid-template-columns:repeat(3,1fr);gap:30px}}
 .ported .wb-hero, .ported .cl-hero{padding-top:clamp(40px,5vw,62px)}
+.ported .cl-art{display:block; width:100%; height:auto; margin-top:clamp(28px,4vw,44px);
+  border-radius:16px; border:1px solid var(--line)}
+.ported .cl-inline{display:block; width:100%; max-width:720px; height:auto;
+  margin:0 0 clamp(20px,3vw,30px); border-radius:14px;
+  border:1px solid var(--line)}
 .ported .cl-nots{margin:18px 0 0; padding:0; list-style:none; max-width:70ch}
 .ported .cl-nots li{position:relative; padding-left:18px; margin-bottom:12px;
   font-size:15.5px; line-height:1.55; color:var(--ink-2)}
 .ported .cl-nots li::before{content:""; position:absolute; left:0; top:9px;
   width:7px; height:7px; border-radius:50%; background:var(--blue)}
 .ported .cl-nots strong{color:var(--ink)}
+.ported .sx-more{margin:10px 0 0}
+.ported .sx-more a{font-size:14px; font-weight:700; text-decoration:none}
+.ported .sx-more a::after{content:" →"}
 .ported .cl-qa{max-width:74ch; margin-top:18px}
 .ported .cl-q{border-bottom:1px solid var(--line); padding:14px 0}
 .ported .cl-q summary{cursor:pointer; font-weight:700; font-size:15.5px;
@@ -1808,6 +1821,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         AI receptionist
         <svg class="car" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <a class="nav-a" href="/sectors/">Sectors</a>
       <a class="nav-a" href="/win-back/">Win-back</a>
       <a class="nav-a" href="/pricing/">Pricing</a>
       <button type="button" class="nav-a" id="t-co" aria-expanded="false" aria-controls="m-co">
@@ -1823,7 +1837,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       </button>
       <a class="sales" href="mailto:sales@voicecaptures.com">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm1.4 2L12 12.2 19.6 7H4.4z"/></svg>
-        <span class="sales-w">Sales:</span>&nbsp;sales@voicecaptures.com
+        <span class="sales-w">Sales</span><span class="sales-addr">:&nbsp;sales@voicecaptures.com</span>
       </a>
       <a class="login" href="/login">Log in</a>
       <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant (beta)"><span class="cta-l">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></span><span class="cta-s">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></span></a>
@@ -1882,6 +1896,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         <ul class="srch-quick">
           <li><a href="/">AI receptionist</a></li>
           <li><a href="/pricing/">Pricing</a></li>
+          <li><a href="/sectors/">Sectors</a></li>
           <li><a href="/win-back/">Win-back</a></li>
           <li><a href="/demo/">Build a demo</a></li>
           <li><a href="/#contact">Contact</a></li>
@@ -1911,6 +1926,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         <p class="mnav-h">AI receptionist</p>
       <a class="mnav-a" href="/#how"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.6a1 1 0 01-.25 1z"/></svg></i><span><b>How it answers</b><em>One evening on the line, call by call</em></span></a>
       <a class="mnav-a" href="/demo/?src=nav"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 15zm6-3.5a6 6 0 01-5 5.92V21h-2v-3.58a6 6 0 01-5-5.92h2a4 4 0 008 0z"/></svg></i><span><b>Build your assistant</b><em>Hear it answer as your own business</em></span></a>
+      <a class="mnav-a" href="/sectors/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></i><span><b>Sectors</b><em>Clinics, trades, restaurants, salons and more</em></span></a>
       <a class="mnav-a" href="/pricing/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></i><span><b>Plans &amp; pricing</b><em>Every plan on one page, no quote needed</em></span></a>
       <a class="mnav-a" href="/faq/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-2h2zm.6-5.2c-.5.4-.6.6-.6 1.2h-2c0-1.3.4-2 1.3-2.6.6-.5.7-.7.7-1.1 0-.6-.4-1-1-1s-1 .4-1 1H9c0-1.7 1.3-3 3-3s3 1.3 3 3c0 1-.4 1.7-1.4 2.5z"/></svg></i><span><b>Common questions</b><em>Setup, numbers, data and cancelling</em></span></a>
         <a class="mnav-a" href="/playground/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2h10V2h2v2h3v18H2V4h3V2zM4 9v11h16V9zm3 2h4v4H7z"/></svg></i><span><b>Playground</b><em>Call the live demo line and watch it book you in</em></span></a>
@@ -2059,6 +2075,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           <li><a href="/#how">How it answers</a></li>
           <li><a href="/pricing/">Plans &amp; pricing</a></li>
           <li><a href="/faq/">Common questions</a></li>
+          <li><a href="/sectors/">Sectors</a></li>
           <li><a href="/win-back/">Win-back campaigns</a></li>
         </ul>
       </div>
@@ -2204,6 +2221,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     ["What win-back is worth", "/win-back/#calc", "Run the numbers on your own list size and job value.", "calculator roi worth return math revenue estimate list size job value payback", ""],
     ["Home services and trades", "/pricing/", "Plumbing, HVAC, electrical, roofing, landscaping and the rest.", "plumber plumbing hvac heating cooling furnace ac electrician electrical roofer roofing landscaping lawn contractor trades handyman garage door pest emergency call out", IMG+"sec-home.webp"],
     ["Restaurants and cafes", "/pricing/", "Reservations, hours and takeout questions, answered during the rush.", "restaurant restaurants cafe cafes coffee bar pub bakery food reservation reservations booking table takeout delivery hours menu rush", IMG+"sec-cafe.webp"],
+    ["Sectors", "/sectors/", "How it fits each trade \u2014 clinics, home services, restaurants, salons, professional services.", "sector sectors industry industries vertical verticals trade trades who for business type", ""],
     ["Clinics and dental", "/clinics-and-dental/", "Overflow and after-hours calls answered, patients booked in, under a signed data processing agreement.", "clinic clinics dental dentist dentistry medical doctor physician physio chiropractor phipa privacy health patient practice front desk receptionist", ""],
     ["Veterinary practices", "/pricing/", "Appointment and triage calls for vet clinics, handled the same way.", "vet vets veterinary veterinarian animal pet pets clinic hospital emergency", IMG+"sec-vet.webp"],
     ["Salons, spas and fitness", "/pricing/", "Bookings and rescheduling for salons, spas, studios and gyms.", "salon salons hair barber nails spa massage esthetics fitness gym studio yoga pilates personal trainer booking reschedule", IMG+"sec-salon.webp"],
