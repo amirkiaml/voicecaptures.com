@@ -101,6 +101,23 @@ section{padding:var(--s24) 0}
   font-size:13px; font-weight:700; color:var(--wb); margin:0 0 var(--s4)}
 .eyebrow .spark{width:14px;height:14px;flex:0 0 auto}
 
+/* The three claims under the hero, as plain text chips. No seal, no shield,
+   no flag: a badge shape implies someone issued it, and nobody did. They are
+   one link, because each one is only meaningful next to the terms that
+   qualify it. */
+.vc-chips{display:flex; flex-wrap:wrap; justify-content:center;
+  gap:var(--s2); margin:var(--s4) 0 0; padding:0; list-style:none}
+.vc-chips a{display:inline-flex; align-items:center;
+  padding:6px var(--s3); border-radius:999px;
+  border:1px solid var(--line); background:var(--bg-soft);
+  color:var(--ink-2); font-size:13px; font-weight:600; line-height:1.3;
+  text-decoration:none; white-space:nowrap}
+.vc-chips a:hover{border-color:var(--blue); color:var(--blue)}
+.vc-chips a:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+@media (max-width:420px){
+  .vc-chips a{white-space:normal}
+}
+
 /* ---- buttons: pills, one blue primary, no shadows ---- */
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
   font-family:inherit; font-size:16px; font-weight:700; line-height:1;
@@ -840,6 +857,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .doc{padding:clamp(44px,6vw,72px) 0 clamp(56px,7vw,88px);max-width:760px}
 .ported .doc .updated{font-size:13px;color:var(--muted);margin-bottom:8px}
 .ported .doc .intro{font-size:17px;color:var(--muted);margin:22px 0 8px}
+.ported .doc .intro-note{font-size:15.5px;color:var(--ink);font-weight:600;
+  margin:14px 0 0;max-width:62ch}
 .ported .doc h2{font-size:21px;margin:40px 0 10px;padding-top:26px;border-top:1px solid var(--line)}
 .ported .doc h3{font-size:15.5px;margin:22px 0 4px;scroll-margin-top:86px}
 .ported .doc p{font-size:15.5px;margin-bottom:14px}
@@ -1895,12 +1914,16 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <main class="wrap doc">
 <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Legal</p>
 <h1>Terms <span class="pay">of service.</span></h1>
-<p class="updated">Last updated: 25 November 2026</p>
+<p class="updated">Last updated: 2 December 2026</p>
+
+<p class="intro-note">Built for PHIPA: Canadian record storage, zero data
+retention for clinic calls, and a signed data processing agreement for every
+clinic.</p>
 
 <p class="intro">These terms cover your <strong>VoiceCaptures</strong> subscription and
 any campaign you run with us. By starting your free trial, adding a payment
-method, or signing a quote with us, you agree to them. VoiceCaptures is a registered business in Ontario,
-Canada.</p>
+method, or signing a quote with us, you agree to them. VoiceCaptures is operated by VoiceCaptures AI Inc.,
+an Ontario corporation.</p>
 
 <h2>The service</h2>
 <p>We provide an AI phone assistant that answers calls your business forwards to
@@ -2139,11 +2162,13 @@ to harass anyone, impersonate another business, or collect information we
 haven&rsquo;t agreed to handle.</p>
 
 <h2>Call records</h2>
-<p>We keep call recordings, transcripts and call details for 14 days, then delete
-them, unless your plan includes longer history. For clinics, call recording is off
-by default, and our assistant collects only contact details and the general reason
-for the call &mdash; never symptoms, diagnoses or health card numbers. If your
-practice needs a privacy agreement with us, we will work through it with you
+<p>We keep call transcripts and call details for 14 days, then delete them, unless
+your plan or agreement sets a different period. Call recording is off by default;
+where it is turned on, recordings are kept only as long as your plan or agreement
+allows. For clinics, our assistant asks only for contact details and the general
+reason for the call; it does not ask for symptoms, diagnoses or health card
+numbers. Anything a caller volunteers is treated as personal health information
+and protected the same way. We sign a data processing agreement with every clinic
 before going live. Our <a href="/privacy/">Privacy Policy</a> explains how we
 handle this information.</p>
 
@@ -2191,6 +2216,26 @@ cancel for the affected service with no further charge.</p>
 <p>This does not touch what we owe you if information is exposed. If a provider
 is breached and your data may be involved, we notify you as set out in our
 <a href="/privacy/">Privacy Policy</a>.</p>
+
+<h2 id="privacy-and-health-information">Privacy and health information</h2>
+<p>VoiceCaptures is built for Canadian healthcare and professional services. For
+clinics, we act as the clinic&rsquo;s agent under Ontario&rsquo;s Personal Health
+Information Protection Act (PHIPA), and we sign a data processing agreement with
+every clinic before go-live.</p>
+<ul>
+  <li>Call records and transcripts are stored in Canada.</li>
+  <li>For clinics, live calls run with zero data retention at our voice provider,
+  and clinic call data is not used to train AI models. All call data and logs can
+  be deleted on request, or automatically on a schedule the clinic sets.</li>
+  <li>We never sell your data, use it for marketing, or train our own models on
+  it.</li>
+  <li>Audio recording is off by default; retention is set by the client, then data
+  is deleted automatically.</li>
+  <li>Data is encrypted in transit and at rest, with logged access.</li>
+  <li>Our <a href="/privacy/">Privacy Policy</a> lists the providers we use and
+  where they operate.</li>
+  <li>Privacy questions: <a href="mailto:hello@voicecaptures.com">hello@voicecaptures.com</a></li>
+</ul>
 
 <h2>Limitation of liability</h2>
 <p>To the extent the law allows, <strong>our total liability for any claim is
