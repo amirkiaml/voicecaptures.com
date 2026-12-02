@@ -409,6 +409,19 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
    on a call -- so it carries the violet its own cards already use rather than
    reading as one more feature of the same thing. */
 .mega-grid a.mg-wb i{background:var(--f-wb); color:#6D28D9}
+/* The sectors panel has no feature card: six rows and a picture of nothing
+   left a large empty tile beside them. The rows take the full width in three
+   columns instead, and the page they all belong to gets one line underneath,
+   which is what a feature card was being asked to do. */
+.mega-in-wide{grid-template-columns:1fr !important; gap:var(--s4) !important}
+@media(min-width:900px){ .mega-in-wide .mega-grid{grid-template-columns:1fr 1fr 1fr} }
+.mega-all{display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s4); margin-top:var(--s2); padding:14px var(--s4);
+  border-radius:14px; background:var(--f-blue); text-decoration:none;
+  color:var(--ink); font-size:14px; line-height:20px}
+.mega-all b{font-weight:800}
+.mega-all svg{flex:0 0 auto; width:18px; height:18px; color:var(--blue)}
+.mega-all:hover{background:var(--f-blue-2)}
 .mega-grid a.mg-wb:hover{background:var(--f-wb)}
 .mega-in{max-width:1280px; margin:0 auto; padding:var(--s8) var(--s6);
   display:grid; gap:var(--s8); grid-template-columns:1fr}
@@ -1959,7 +1972,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       </button>
       <a class="sales" href="mailto:sales@voicecaptures.com">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm1.4 2L12 12.2 19.6 7H4.4z"/></svg>
-        <span class="sales-w">Sales</span><span class="sales-addr">:&nbsp;sales@voicecaptures.com</span>
+        <span class="sales-w">Sales:</span><span class="sales-addr">sales@voicecaptures.com</span>
       </a>
       <a class="login" href="/login">Log in</a>
       <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant (beta)"><span class="cta-l">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></span><span class="cta-s">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></span></a>
@@ -1986,18 +1999,19 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   </div>
 
   <div class="mega" id="m-sect" hidden>
-    <div class="mega-in">
-      <div class="mega-grid">
+    <div class="mega-in mega-in-wide">
+      <div class="mega-grid mega-grid-3">
         <a href="/clinics-and-dental/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1.9 0 2.9.8 5 .8 1.6 0 2.5 1 2.5 3.2 0 3.9-1.4 5.8-2.4 8.8-.7 2.1-1 5.2-2.4 5.2-1.3 0-1.3-4.2-2.7-4.2s-1.4 4.2-2.7 4.2c-1.4 0-1.7-3.1-2.4-5.2C5.9 11.8 4.5 9.9 4.5 6c0-2.2.9-3.2 2.5-3.2C9.1 2.8 10.1 2 12 2z"/></svg></i><span><b>Clinics and dental</b><em>Overflow, after hours, and a signed agreement</em></span></a>
         <a href="/home-services/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.7 5.6a5.5 5.5 0 01-6.9 6.8l-7.1 7.1a2.1 2.1 0 11-3-3l7.1-7.1a5.5 5.5 0 016.8-6.9l-3 3 1.1 2.9 2.9 1.1 3-2.9z"/></svg></i><span><b>Home services and trades</b><em>Answered while you are on a job</em></span></a>
         <a href="/restaurants/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v7a2.5 2.5 0 002 2.4V22h2V11.4A2.5 2.5 0 0013 9V2h-1.6v5.4h-1V2h-1.8v5.4h-1V2H7zm9.5 0C15.1 2 14 4.6 14 8v5.5h2V22h2V2h-1.5z"/></svg></i><span><b>Restaurants and cafes</b><em>Reservations without leaving the floor</em></span></a>
         <a href="/salons/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.7 7.1a3 3 0 10-2.4 2.3l2.3 2.3-2.3 2.3a3 3 0 102.4 2.3l2.3-2.3 6.3 6.3H21v-1.5L9.7 7.1zM5.4 6.3a1.3 1.3 0 112.6 0 1.3 1.3 0 01-2.6 0zm0 11.4a1.3 1.3 0 112.6 0 1.3 1.3 0 01-2.6 0zM19.7 3H21v1.5l-5.5 5.5-1.9-1.9L19.7 3z"/></svg></i><span><b>Salons and personal care</b><em>Booked while your hands are busy</em></span></a>
         <a href="/professional-services/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 3h5A2.5 2.5 0 0117 5.5V7h4v13H3V7h4V5.5A2.5 2.5 0 019.5 3zm0 2a.5.5 0 00-.5.5V7h6V5.5a.5.5 0 00-.5-.5h-5z"/></svg></i><span><b>Law and professional</b><em>Enquiries qualified and written down</em></span></a>
         <a href="/personal-line/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 2c-4 0-8 2-8 4.8V21h16v-2.2C20 16 16 14 12 14z"/></svg></i><span><b>Just you</b><em>One number that screens everything</em></span></a>
+      
       </div>
-      <a class="mega-feat" href="/sectors/">
-        <b>All sectors</b>
-        <em>What changes by trade, and what stays the same whatever you do.</em>
+      <a class="mega-all" href="/sectors/">
+        <span><b>All sectors</b> &mdash; what changes by trade, and what stays the same whatever you do.</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     </div>
   </div>
