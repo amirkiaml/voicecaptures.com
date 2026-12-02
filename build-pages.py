@@ -3948,6 +3948,323 @@ CLINICS_BODY = CLINICS_BODY.replace("{CLINIC_QA}", "\n".join(
 # send the visitor to the builder, which is where they can actually act. A card
 # gets a "Read more" link when, and only when, there is a page to read.
 
+# ------------------------------------------------- the other sector pages ---
+#
+# Five pages from one generator. They share a shape -- hero, what it handles,
+# what it will not do, how it starts, questions -- because the product is the
+# same product; what differs is the vocabulary, and that is the whole point of
+# having a page per trade rather than one page that says "your business".
+#
+# Unlike clinics, these can self-serve, so the first button on each is the
+# builder rather than a call.
+
+def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
+                hero_img, hero_alt, in_img, in_alt):
+    cards = "\n".join(f"""      <div class="card">
+        <h3>{t}</h3>
+        <p>{b}</p>
+      </div>""" for t, b in handles)
+    limits = "\n".join(f"      <li><strong>{t}</strong> {b}</li>" for t, b in nots)
+    ques = "\n".join(
+        f'      <details class="cl-q"><summary>{q}</summary><p>{a}</p></details>'
+        for q, a in qa)
+    return f"""
+
+<section class="cl-hero">
+  <div class="wrap">
+    <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>{eyebrow}</p>
+    <h1>{h1_a}<br><span class="sx-em">{h1_b}</span></h1>
+    <p class="lede">{lede}</p>
+    <div class="btns-l">
+      <a class="btn btn-primary btn-shine" href="{DEMO}/?src={key}">Build your assistant</a>
+      <a class="btn btn-ghost" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
+    </div>
+    <img class="cl-art rv" src="/img/{hero_img}.webp" width="1400" height="787"
+         loading="lazy" decoding="async" alt="{hero_alt}">
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 class="rv">What it <span class="sx-em">handles.</span></h2>
+    <div class="cards rv">
+{cards}
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <img class="cl-inline rv" src="/img/{in_img}.webp" width="1000" height="667"
+         loading="lazy" decoding="async" alt="{in_alt}">
+    <h2 class="rv">What it <span class="sx-em">will not do.</span></h2>
+    <ul class="cl-nots rv">
+{limits}
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 class="rv">How it <span class="sx-em">starts.</span></h2>
+    <div class="cards rv">
+      <div class="card">
+        <h3>1. Build it</h3>
+        <p>About ten minutes in the browser. It reads your website, you correct
+        what it got wrong, and you hear it answer as your business before you
+        pay anything.</p>
+      </div>
+      <div class="card">
+        <h3>2. Point your calls at it</h3>
+        <p>Keep your number. Forward it when you are busy, after hours, or
+        always &mdash; your carrier does it with a short code we give you.</p>
+      </div>
+      <div class="card">
+        <h3>3. Read what it did</h3>
+        <p>Every call written down, texted and emailed, with the recording and
+        the transcript on your dashboard.</p>
+      </div>
+    </div>
+    <p class="btns-l rv" style="margin-top:26px">
+      <a class="btn btn-primary btn-shine" href="{DEMO}/?src={key}">Build your assistant</a>
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="rv">Questions <span class="sx-em">we get.</span></h2>
+    <div class="cl-qa rv">
+{ques}
+    </div>
+    <p class="fine rv" style="margin-top:20px">Something not here? Email
+    <a href="mailto:{EMAIL}">{EMAIL}</a> and we answer within a day.</p>
+  </div>
+</section>
+"""
+
+
+COMMON_NOTS = [
+    ("It never pretends to be a person.",
+     "Callers are told at the start that they are speaking to an assistant."),
+    ("It does not invent answers.",
+     "If it was not told something about your business, it says so and takes a "
+     "message rather than guessing."),
+    ("It does not keep your callers&rsquo; numbers for anything else.",
+     "No marketing lists, no selling data, no training our own models on it."),
+]
+
+
+
+TRADES_BODY = sector_page(
+    "trades", "Home services and trades",
+    "You cannot answer with", "your hands in a sink.",
+    "An AI receptionist for plumbers, HVAC, electrical, roofing and the rest. "
+    "It answers while you are on a job, takes the address and the problem, "
+    "tells the caller when you can get there, and books it.",
+    [("The calls you miss on a job",
+      "Most trades miss a third of their calls, and most callers ring the next "
+      "name on the list rather than leave a message."),
+     ("The address and the problem",
+      "What is wrong, where, how urgent, and whether there is water on the "
+      "floor right now &mdash; written down before you call back."),
+     ("Emergencies, flagged",
+      "Your own words decide what counts. A burst pipe reaches you straight "
+      "away; a quote request waits until you are off the ladder."),
+     ("Quotes and callbacks",
+      "It gives the prices you have told it, says you will confirm, and books "
+      "the visit into your calendar while the caller is still on."),
+     ("After hours and weekends",
+      "The 7pm call that would have gone to voicemail gets answered and booked "
+      "for the morning."),
+     ("Spam and robocalls",
+      "Screened out before your phone rings, which on a listed trade number is "
+      "a real share of the day.")],
+    [("It does not quote a price you have not given it.",
+      "It repeats your rates and says you will confirm the rest.")] + COMMON_NOTS,
+    [("Can it tell an emergency from a quote request?",
+      "Yes, by your rules, not its own judgement. You write what counts as "
+      "urgent for your trade and who it reaches; everything else is taken as a "
+      "message and sent to you."),
+     ("What if I am already on the phone?",
+      "Forward on busy as well as on no-answer. Your carrier takes both, and "
+      "we give you the codes."),
+     ("Will it book into my scheduling software?",
+      "Google Calendar today. Field-service systems depend on whether that "
+      "system opens its booking interface; ask on a call and we will tell you "
+      "which case yours is."),
+     ("Does it know my service area?",
+      "If you tell it. It will say you do not cover somewhere rather than take "
+      "a job you would have to turn down.")],
+    "p-trades-hero", "A plumber working on the pipework under a sink.",
+    "p-trades-in", "An electrician testing a panel on a wall.")
+
+
+FOOD_BODY = sector_page(
+    "food", "Restaurants, cafes and bars",
+    "The phone rings", "mid-service.",
+    "An AI receptionist for restaurants, cafes and bars. It takes "
+    "reservations, answers the questions you are asked forty times a week, and "
+    "stops the phone pulling someone off the floor at seven on a Friday.",
+    [("Reservations, at the worst moment",
+      "The booking call that comes while two tables are waiting and the pass "
+      "is full."),
+     ("The same four questions",
+      "Hours, parking, whether you take walk-ins, whether the patio is open. "
+      "Answered from what you told it, every time."),
+     ("Dietary and allergy questions",
+      "It gives what you have written and offers a callback for anything you "
+      "have not &mdash; it will not improvise about an allergen."),
+     ("Takeout and catering",
+      "Takes the order enquiry or the catering brief with the date, the "
+      "headcount and a number to call back."),
+     ("Large parties and private hire",
+      "Flagged to you rather than quoted, because those are a conversation."),
+     ("Closed hours",
+      "Someone ringing at midnight to book Saturday gets an answer instead of "
+      "a beep.")],
+    [("It does not improvise about allergens.",
+      "If the answer is not written down, it says so and takes a callback.")]
+    + COMMON_NOTS,
+    [("Does it work with our booking system?",
+      "It books into Google Calendar today. Reservation platforms depend on "
+      "the platform; ask on a call."),
+     ("Can it take takeout orders?",
+      "It takes the enquiry and the details and passes them to you. It does not "
+      "take payment."),
+     ("What about noisy service?",
+      "The assistant answers on the phone line, not in the room, so the dining "
+      "room noise never reaches it."),
+     ("Can it answer in another language?",
+      "Yes &mdash; tell us which on the call.")],
+    "p-food-hero", "A barista making drinks behind a cafe counter.",
+    "p-food-in", "A bar counter with bottles and hanging lamps.")
+
+
+SALON_BODY = sector_page(
+    "salon", "Salons and personal care",
+    "Your hands are busy.", "The phone is not.",
+    "An AI receptionist for salons, barbers, spas and clinics of the lighter "
+    "sort. It books, moves and cancels appointments while you are mid-colour, "
+    "and texts the client the confirmation.",
+    [("Bookings while you are with a client",
+      "The call you cannot take with foils in your hands gets answered and "
+      "booked anyway."),
+     ("Changes and cancellations",
+      "Moved, cancelled and rebooked into your calendar, with the slot freed "
+      "for someone else."),
+     ("Prices and services",
+      "What you charge, how long it takes, what is included &mdash; answered "
+      "from your own list."),
+     ("New clients",
+      "Name, number, what they want and who they want it with, written down "
+      "and sent to you."),
+     ("Confirmation texts",
+      "The client gets the time in writing, which is most of what stops a "
+      "no-show."),
+     ("After hours",
+      "Evening and Sunday calls booked for the week rather than lost.")],
+    [("It does not promise a stylist is free without your calendar.",
+      "Bookings come from real availability, not optimism.")] + COMMON_NOTS,
+    [("Can it book with a specific stylist?",
+      "Yes, where you keep a calendar per person. Up to three on Business "
+      "Pro."),
+     ("Will it handle deposits?",
+      "No. It books the slot and tells the client you will take the deposit; "
+      "it does not take payment."),
+     ("What if a client just wants to chat about a colour?",
+      "It takes the question and a number, and you call back. It will not "
+      "advise on a treatment."),
+     ("Can it stop double bookings?",
+      "It books into the calendar you use, so what is busy stays busy.")],
+    "p-salon-hero", "Salon chairs in front of round mirrors on a dark wall.",
+    "p-salon-in", "A salon station with a mirror and shelves of products.")
+
+
+PRO_BODY = sector_page(
+    "professional", "Law firms and professional services",
+    "A missed call is", "a missed client.",
+    "An AI receptionist for law firms, accountants, consultants and brokers. "
+    "New enquiries qualified and written down, existing clients routed, and "
+    "nothing left sitting on a voicemail nobody checks.",
+    [("New enquiries, qualified",
+      "What the matter is, when it happened, what they are looking for, and a "
+      "number &mdash; before it reaches you."),
+     ("Existing clients, routed",
+      "Put through to the person handling them, or taken as a message with the "
+      "file reference."),
+     ("Conflicts and intake",
+      "It collects the names involved so you can run your own conflict check "
+      "before anyone calls back."),
+     ("Consultations booked",
+      "Straight into your calendar, with a confirmation to the caller."),
+     ("Out of hours",
+      "The enquiry that arrives at nine on a Sunday is answered and waiting on "
+      "Monday, not lost."),
+     ("Everything in writing",
+      "A record of every call, which matters more in your line than in most.")],
+    [("It does not give legal, tax or financial advice.",
+      "It takes the enquiry and books the conversation; the advice is yours."),
+     ("It does not decide what is urgent.",
+      "Your rules do, and anything outside them is taken as a message.")]
+    + COMMON_NOTS,
+    [("Will it give advice by accident?",
+      "No. It is scoped to intake and booking. Asked a substantive question it "
+      "says the answer needs you and takes the details."),
+     ("Can it take a conflict check?",
+      "It collects the parties' names and sends them to you. The check stays "
+      "with your firm."),
+     ("Is what the caller says confidential?",
+      "Call records are stored in Canada and are never sold or used for "
+      "marketing. Our <a href=\"/privacy/\">Privacy Policy</a> sets out who "
+      "handles what and for how long."),
+     ("Can different people get different calls?",
+      "Yes. Route by practice area, by who the client already works with, or "
+      "by urgency.")],
+    "p-pro-hero", "A long meeting table with chairs along both sides.",
+    "p-pro-in", "A bright office atrium with tall windows.")
+
+
+ME_BODY = sector_page(
+    "personal", "A line for one person",
+    "Stop answering", "numbers you don't know.",
+    "The Personal line. One number of your own that screens everything, "
+    "answers the calls worth answering, and texts you the message and the "
+    "caller's number. For freelancers, landlords, carers, anyone whose phone "
+    "rings more than they would like.",
+    [("Unknown numbers, screened",
+      "It picks up, finds out who it is and what they want, and tells you. You "
+      "decide whether to ring back."),
+     ("Scams and spam, stopped",
+      "The ones that waste a minute each and the ones designed to take money "
+      "from you, both handled before your phone rings."),
+     ("The message, in writing",
+      "Who called, why, and their number, texted to you and kept on your "
+      "dashboard."),
+     ("Calls you were waiting for",
+      "The clinic, the landlord, the contractor &mdash; answered properly "
+      "rather than missed because the number looked strange."),
+     ("Your number stays yours",
+      "Forward when you are busy, after hours, or always. Nothing to install."),
+     ("Quiet when you need it",
+      "Everything answered and written down while your phone stays silent.")],
+    [("It does not pretend to be you.",
+      "It answers as your assistant, and says so.")] + COMMON_NOTS,
+    [("Do I need a new phone number?",
+      "No. You keep yours and forward it &mdash; your carrier does that with a "
+      "short code we give you."),
+     ("What does it cost?",
+      "See <a href=\"/pricing/\">pricing</a>. The Personal line is the "
+      "smallest plan, with a free trial first."),
+     ("Will people know it is an assistant?",
+      "Yes. It says so at the start of the call."),
+     ("Can I still take calls myself?",
+      "Of course. Forward only when you are busy or after hours, and answer "
+      "whenever you want to.")],
+    "p-me-hero", "A phone resting face up on a wooden table.",
+    "p-me-in", "A phone on a desk beside a laptop keyboard.")
+
+
 SECTORS = [
     # name, blurb, link (None when there is no page yet), tint, image, alt
     ("Clinics and dental",
@@ -3960,27 +4277,27 @@ SECTORS = [
      "Plumbing, HVAC, electrical, roofing. It answers while you are under a "
      "sink or on a roof, takes the address and the problem, and books the "
      "visit.",
-     None, "sx-blue", "sx-trades",
+     "/home-services/", "sx-blue", "sx-trades",
      "A plumber working on the pipes under a sink."),
     ("Restaurants, cafes and bars",
      "Reservations, hours, takeout questions and the Friday rush, answered "
      "without pulling anyone off the floor.",
-     None, "sx-sand", "sx-food",
+     "/restaurants/", "sx-sand", "sx-food",
      "A restaurant dining room, tables set and lamps lit before service."),
     ("Salons and personal care",
      "Bookings, changes and cancellations, and the calls that come while your "
      "hands are busy with a client.",
-     None, "sx-wb", "sx-salon",
+     "/salons/", "sx-wb", "sx-salon",
      "Two salon chairs in front of round mirrors on a dark wall."),
     ("Law firms and professional services",
      "New enquiries qualified and written down, existing clients routed, and "
      "nothing left on a voicemail nobody checks.",
-     None, "sx-warm", "sx-pro",
+     "/professional-services/", "sx-warm", "sx-pro",
      "A long meeting table with chairs along both sides."),
     ("Just you",
      "The Personal line. One number, screened and answered, with the message "
      "and the caller&rsquo;s number texted to you.",
-     "/pricing/", "sx-ink", None, None),
+     "/personal-line/", "sx-ink", None, None),
 ]
 
 
@@ -4104,6 +4421,32 @@ PAGES = [
      "How the AI receptionist fits each trade: clinics and dental, home "
      "services, restaurants, salons, professional services, and a personal "
      "line for one person.", SECTORS_BODY, REVEAL_SCRIPT),
+
+    ("home-services", "AI receptionist for plumbers, HVAC and trades | VoiceCaptures",
+     "An AI receptionist for home services and trades. Answers while you are "
+     "on a job, takes the address and the problem, flags emergencies by your "
+     "own rules, and books the visit.", TRADES_BODY, REVEAL_SCRIPT),
+
+    ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
+     "An AI receptionist for restaurants, cafes and bars. Takes reservations, "
+     "answers hours and takeout questions, and keeps the phone from pulling "
+     "someone off the floor.", FOOD_BODY, REVEAL_SCRIPT),
+
+    ("salons", "AI receptionist for salons and barbers | VoiceCaptures",
+     "An AI receptionist for salons, barbers and spas. Books, moves and "
+     "cancels appointments while your hands are busy, and texts the client the "
+     "confirmation.", SALON_BODY, REVEAL_SCRIPT),
+
+    ("professional-services",
+     "AI receptionist for law firms and professional services | VoiceCaptures",
+     "An AI receptionist for law firms, accountants and consultants. New "
+     "enquiries qualified and written down, existing clients routed, nothing "
+     "left on voicemail.", PRO_BODY, REVEAL_SCRIPT),
+
+    ("personal-line", "A personal line that screens your calls | VoiceCaptures",
+     "One number that screens unknown callers, stops scams and spam, answers "
+     "what matters and texts you the message and the number.",
+     ME_BODY, REVEAL_SCRIPT),
 
     ("clinics-and-dental",
      "AI receptionist for clinics and dental offices | VoiceCaptures",
