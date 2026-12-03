@@ -666,6 +666,28 @@ header .btn.nav-cta.demo-cta{animation:demoring 2.8s ease-out infinite}
 .demo-call a:hover{text-decoration:underline}
 /* --blue on near-black does not clear AA; the cyan ramp does. */
 html[data-theme="dark"] .demo-call a{color:var(--cyan)}
+/* .demo-steps and .demo-try had no CSS here at all, so both arrived with
+   browser defaults: a bare numbered list, and four divs whose <b> and <span>
+   ran together on one line each, because both are inline by default. The
+   markup was always a three-step list and a grid of four cards. */
+.demo-steps{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+  counter-reset:dstep}
+.demo-steps li{position:relative;padding:18px 20px 18px 56px;background:var(--bg3);
+  border:1px solid var(--line);border-radius:14px}
+.demo-steps li::before{counter-increment:dstep;content:counter(dstep);
+  position:absolute;left:18px;top:18px;width:26px;height:26px;border-radius:50%;
+  background:var(--blue-glow);color:var(--blue);font-size:13px;font-weight:700;
+  display:flex;align-items:center;justify-content:center}
+.demo-try{display:grid;gap:14px;grid-template-columns:1fr;margin-top:26px}
+.demo-try > div{background:var(--bg3);border:1px solid var(--line);
+  border-radius:14px;padding:18px 20px}
+.demo-steps li b, .demo-try b{display:block;margin-bottom:6px;font-size:16px}
+.demo-steps li span, .demo-try span{display:block;color:var(--muted);
+  font-size:15px;line-height:23px}
+@media (min-width:760px){
+  .demo-steps{grid-template-columns:repeat(3,1fr)}
+  .demo-try{grid-template-columns:1fr 1fr}
+}
 
 /* ---- /pricing/ ----
    Mobile-first: one column of plan cards, and the prepaid table scrolls
@@ -2507,6 +2529,9 @@ DEMO_BODY = f"""
       <div><b>Change your mind mid-sentence</b><span>"Tuesday &mdash; no, make it
       Thursday." It should follow the correction, not the first answer.</span></div>
     </div>
+    <img class="cl-art rv" src="/img/dm-try.webp" width="1400" height="787"
+         loading="lazy" decoding="async"
+         alt="Someone at a desk listening on the phone, mid-call.">
   </div>
 </section>
 
@@ -2520,6 +2545,9 @@ DEMO_BODY = f"""
     and we do it with you.</p>
     <p>The demo does not book anything, does not text anyone, and is deleted
     after 24 hours unless you carry on.</p>
+    <img class="cl-art rv" src="/img/dm-setup.webp" width="1400" height="787"
+         loading="lazy" decoding="async"
+         alt="Two people working through something together at a laptop.">
     <p class="demo-cta-row">
       <a class="btn btn-primary" href="/#contact">Tell us about your line</a>
       <a class="btn btn-ghost" href="/pricing/">See the plans</a>
@@ -4513,7 +4541,7 @@ PAGES = [
     ("demo", "Hear your own AI receptionist | VoiceCaptures",
      "Build a demo AI receptionist for your business and talk to it in your "
      "browser. About 30 seconds to set up, no call and no signup.",
-     DEMO_BODY, DEMO_SCRIPT),
+     DEMO_BODY, DEMO_SCRIPT + REVEAL_SCRIPT),
 
     ("contact", "Contact VoiceCaptures",
      "Tell us what you need \u2014 an AI receptionist, a win-back campaign, or a "
