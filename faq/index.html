@@ -643,7 +643,13 @@ html.mnav-open .vc-bubble{display:none}
 }
 .hero-fine{margin-top:var(--s4); text-align:center}
 /* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
-.ca-note{display:flex; align-items:center; justify-content:center; gap:8px; margin:var(--s3) 0 0}
+/* Centred when this notice lived under the home page's centred hero. It only
+   appears on /demo/ now, whose hero is left-aligned, so centring left it
+   floating in the middle of the column with the heading, lede, button and
+   phone number all ranged left around it. align-items stays centre: that is
+   the flag against the line of text, not the block against the page. */
+.ca-note{display:flex; align-items:center; justify-content:flex-start; gap:8px;
+  margin:var(--s3) 0 0}
 .ca-flag{flex:none; border-radius:1.5px; box-shadow:0 0 0 1px rgba(13,23,41,.18)}
 html[data-theme="dark"] .ca-flag{box-shadow:none}
 .hero-split{margin-top:var(--s16)}
