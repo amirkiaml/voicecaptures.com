@@ -768,6 +768,23 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .sx-page h2{font-size:clamp(28px, 3.4vw, 40px); line-height:1.12;
   letter-spacing:-.015em; margin-bottom:var(--s3)}
 .sx-page h3{font-size:17px; line-height:1.3}
+/* The card paragraphs are set in index.html, at .sx-card p and .sx-ink p.
+   Both lose here: this file's CSS is emitted with a .ported prefix and
+   appended AFTER index.html's, and ".ported p, .ported li" carries the same
+   specificity, so the later rule wins on both the size and the colour. On the
+   five light cards that is invisible -- the colour it forces is the one they
+   wanted. On the dark card it is not: the pale blue meant for navy was being
+   replaced by the dark slate meant for white, at a contrast ratio of 1.60
+   against its own background, which is unreadable. Restated with the card
+   class in the selector so these outrank the blanket paragraph rule. */
+.sx-card p{font-size:15px; line-height:23px; color:var(--ink-2)}
+.sx-ink p{color:#C3D0E4}
+/* --blue reads at 4.36 to 4.46 against the pale tints -- under AA by a hair,
+   on a link, which is the one thing on the card a person has to find. The
+   palette already carries a darker step for exactly this; it clears 5.6
+   everywhere. The dark card keeps white, restated after so it still wins. */
+.sx-card .sx-more a{color:var(--blue-dk)}
+.sx-ink .sx-more a{color:#fff}
 .sx-page .lede{font-size:clamp(16px,1.2vw,18px); line-height:1.6;
   max-width:62ch}
 .sx-more{margin:10px 0 0}
@@ -4312,7 +4329,8 @@ SECTORS = [
     ("Just you",
      "The Personal line. One number, screened and answered, with the message "
      "and the caller&rsquo;s number texted to you.",
-     "/personal-line/", "sx-ink", None, None),
+     "/personal-line/", "sx-ink", "sx-me",
+     "Someone working alone at a laptop, taking a call on their phone."),
 ]
 
 
