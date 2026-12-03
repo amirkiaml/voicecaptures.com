@@ -71,6 +71,21 @@ const DONE = { waitUntil: "domcontentloaded" };
       };
     });
 
+    /* Everything in the hero ranges left off the same edge. The Canada notice
+       was a flex row with justify-content:center, left over from when it sat
+       under the home page's CENTRED hero -- on this page it floated in the
+       middle of the column while the heading, lede, button and phone number
+       all ranged left around it. */
+    const edges = await page.evaluate(() => {
+      const left = s => Math.round(document.querySelector(s).getBoundingClientRect().left);
+      return { h1: left(".demo-hero h1"), lede: left(".demo-hero .lede"),
+               button: left(".demo-go"), note: left(".ca-note"),
+               flag: left(".ca-note .ca-flag"), call: left(".demo-call") };
+    });
+    const [first, ...rest] = Object.values(edges);
+    ok(rest.every(v => Math.abs(v - first) <= 1),
+       `the hero rules off one left edge at ${first}px: ${JSON.stringify(edges)}`);
+
     eq(layout.stepItems, 3, "three steps");
     eq(layout.tryItems, 4, "four things to try");
     for (const [k, v] of Object.entries({ stepB: layout.stepB, stepSpan: layout.stepSpan,
