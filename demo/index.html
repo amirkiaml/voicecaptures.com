@@ -1207,6 +1207,22 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .demo-call a{color:var(--blue);font-weight:700;display:inline-block;
   min-height:44px;padding:10px 0;line-height:24px}
 .ported .demo-call a:hover{text-decoration:underline}
+.ported .demo-steps{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+  counter-reset:dstep}
+.ported .demo-steps li{position:relative;padding:18px 20px 18px 56px;background:var(--bg3);
+  border:1px solid var(--line);border-radius:14px}
+.ported .demo-steps li::before{counter-increment:dstep;content:counter(dstep);
+  position:absolute;left:18px;top:18px;width:26px;height:26px;border-radius:50%;
+  background:var(--blue-glow);color:var(--blue);font-size:13px;font-weight:700;
+  display:flex;align-items:center;justify-content:center}
+.ported .demo-try{display:grid;gap:14px;grid-template-columns:1fr;margin-top:26px}
+.ported .demo-try > div{background:var(--bg3);border:1px solid var(--line);
+  border-radius:14px;padding:18px 20px}
+.ported .demo-steps li b, .ported .demo-try b{display:block;margin-bottom:6px;font-size:16px}
+.ported .demo-steps li span, .ported .demo-try span{display:block;color:var(--muted);
+  font-size:15px;line-height:23px}
+@media (min-width:760px){.ported .demo-steps{grid-template-columns:repeat(3,1fr)}
+.ported .demo-try{grid-template-columns:1fr 1fr}}
 .ported .pr-hero{padding-bottom:18px}
 .ported .pr-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .ported .pr-jump a{font-size:13px;font-weight:700;color:var(--text);text-decoration:none;
@@ -2128,6 +2144,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       <div><b>Change your mind mid-sentence</b><span>"Tuesday &mdash; no, make it
       Thursday." It should follow the correction, not the first answer.</span></div>
     </div>
+    <img class="cl-art rv" src="/img/dm-try.webp" width="1400" height="787"
+         loading="lazy" decoding="async"
+         alt="Someone at a desk listening on the phone, mid-call.">
   </div>
 </section>
 
@@ -2141,6 +2160,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     and we do it with you.</p>
     <p>The demo does not book anything, does not text anyone, and is deleted
     after 24 hours unless you carry on.</p>
+    <img class="cl-art rv" src="/img/dm-setup.webp" width="1400" height="787"
+         loading="lazy" decoding="async"
+         alt="Two people working through something together at a laptop.">
     <p class="demo-cta-row">
       <a class="btn btn-primary" href="/#contact">Tell us about your line</a>
       <a class="btn btn-ghost" href="/pricing/">See the plans</a>
@@ -2515,7 +2537,49 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 })();
 
 </script>
+<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
 
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
+})();
+</script>
 <script src="/attr.js?v=d3ac269c" defer></script>
 <script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>
