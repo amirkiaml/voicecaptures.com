@@ -15,8 +15,43 @@ Replaces the older build-legal.py. Delete that file; deploy.ps1 calls this one.
 import json
 import os
 import pathlib
+import re
 
 import pricing_data
+
+# ---- image dimensions -------------------------------------------------------
+# width and height on an <img> are what the browser uses to reserve the right
+# box before the file arrives. Hard-coded, they drift: every *-in image on the
+# sector pages claimed 1000x667 while the file was 1400x787, so the browser
+# held open a 3:2 gap and the page jumped when a 16:9 photograph landed in it.
+# Reading the real size off the file makes that impossible. Parsed from the
+# WebP header rather than with Pillow, to keep this build dependency-free.
+def img_size(name):
+    """(width, height) of img/<name>.webp, read from its RIFF header."""
+    b = (pathlib.Path("img") / f"{name}.webp").read_bytes()
+    if b[:4] != b"RIFF" or b[8:12] != b"WEBP":
+        raise ValueError(f"img/{name}.webp is not a WebP file")
+    kind = b[12:16]
+    if kind == b"VP8X":                       # extended: 24-bit canvas size
+        w = int.from_bytes(b[24:27], "little") + 1
+        h = int.from_bytes(b[27:30], "little") + 1
+    elif kind == b"VP8 ":                     # lossy: 14 bits each, after the
+        w = int.from_bytes(b[26:28], "little") & 0x3FFF   # 0x9d012a sync code
+        h = int.from_bytes(b[28:30], "little") & 0x3FFF
+    elif kind == b"VP8L":                     # lossless: 14+14 bits, minus one
+        bits = int.from_bytes(b[21:25], "little")
+        w = (bits & 0x3FFF) + 1
+        h = ((bits >> 14) & 0x3FFF) + 1
+    else:
+        raise ValueError(f"img/{name}.webp: unknown chunk {kind!r}")
+    return w, h
+
+
+def img_wh(name):
+    """The width=".." height=".." attributes for img/<name>.webp."""
+    w, h = img_size(name)
+    return f'width="{w}" height="{h}"'
+
 
 import shell
 
@@ -4039,7 +4074,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
       <a class="btn btn-primary btn-shine" href="{DEMO}/?src={key}">Build your assistant</a>
       <a class="btn btn-ghost" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
     </div>
-    <img class="cl-art rv" src="/img/{hero_img}.webp" width="1400" height="787"
+    <img class="cl-art rv" src="/img/{hero_img}.webp" {img_wh(hero_img)}
          loading="lazy" decoding="async" alt="{hero_alt}">
   </div>
 </section>
@@ -4055,7 +4090,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
 
 <section>
   <div class="wrap">
-    <img class="cl-inline rv" src="/img/{in_img}.webp" width="1000" height="667"
+    <img class="cl-inline rv" src="/img/{in_img}.webp" {img_wh(in_img)}
          loading="lazy" decoding="async" alt="{in_alt}">
     <h2 class="rv">What it <span class="sx-em">will not do.</span></h2>
     <ul class="cl-nots rv">
@@ -4281,8 +4316,8 @@ PRO_BODY = sector_page(
      ("Can different people get different calls?",
       "Yes. Route by practice area, by who the client already works with, or "
       "by urgency.")],
-    "p-pro-hero", "A long meeting table with chairs along both sides.",
-    "p-pro-in", "A bright office atrium with tall windows.")
+    "p-pro-hero", "A firm's meeting room, conference phone on the table.",
+    "p-pro-in", "Two colleagues going through a document at a desk.")
 
 
 ME_BODY = sector_page(
@@ -4353,7 +4388,7 @@ SECTORS = [
      "New enquiries qualified and written down, existing clients routed, and "
      "nothing left on a voicemail nobody checks.",
      "/professional-services/", "sx-warm", "sx-pro",
-     "A long meeting table with chairs along both sides."),
+     "An oval meeting table with leather chairs around it."),
     ("Just you",
      "The Personal line. One number, screened and answered, with the message "
      "and the caller&rsquo;s number texted to you.",
@@ -4716,6 +4751,22 @@ JSONLD_BY_SLUG = {
     "careers": lambda: _ld(_job_ld()),
 }
 
+_IMG_TAG = re.compile(
+    r'(<img\b[^>]*?\bsrc="/img/([^"./]+)\.webp")([^>]*?)\bwidth="\d+"\s+height="\d+"')
+
+
+def fix_img_sizes(html):
+    """Replace every hard-coded width/height on a local .webp with the real one.
+
+    img_wh() covers the tags this file generates in a loop, but several are
+    written out by hand in the page bodies, where the numbers are just as free
+    to drift. This runs over the finished page so neither kind can be wrong.
+    """
+    def one(m):
+        return f"{m.group(1)}{m.group(3)}{img_wh(m.group(2))}"
+    return _IMG_TAG.sub(one, html)
+
+
 def main():
     for slug, title, desc, body, script in PAGES:
         folder = ROOT / slug
@@ -4740,7 +4791,7 @@ def main():
             cur_winback=' aria-current="page"' if slug == "win-back" else "",
             cur_careers=' aria-current="page"' if slug == "careers" else "",
         )
-        (folder / "index.html").write_text(html, encoding="utf-8")
+        (folder / "index.html").write_text(fix_img_sizes(html), encoding="utf-8")
         print(f"  {slug}/index.html")
     print(f"\n{len(PAGES)} pages built.")
 
