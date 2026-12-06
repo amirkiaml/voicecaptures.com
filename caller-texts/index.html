@@ -639,12 +639,35 @@ html[data-theme="dark"] .ca-flag{box-shadow:none}
 .card .shot .shot-over > img.shot-screen{height:auto; align-self:start;
   object-fit:contain; border-radius:14px; background:#fff;
   box-shadow:0 14px 34px rgba(13,23,41,.16), 0 2px 6px rgba(13,23,41,.08)}
+/* The personal-line card is the short one of its row, so .card .shot's
+   margin-top:auto parked its picture at the bottom and left 140px of tint
+   hanging between the audio player and the photograph. Here the shot takes
+   the slack instead of the gap: it grows to fill, and both the photograph and
+   the panel grow with it. The panel is cropped from the bottom rather than
+   letterboxed, which reads as a list continuing past the fold. */
+.card.c-blue .shot{margin-top:var(--s6); flex:1; display:flex}
+.card.c-blue .shot .shot-over{flex:1; align-items:stretch}
+/* The photograph takes the slack -- cover crops it gracefully. The panel
+   keeps its own proportions and centres: stretching it would make `cover`
+   scale to the taller box and cut the rows off at both sides, and `contain`
+   would leave the whole surplus in one lump above or below it. Centred, the
+   surplus is split and reads as margin. */
+.card.c-blue .shot .shot-over > img.shot-screen{height:auto; align-self:center}
+/* Cover re-frames this one into a tall box, which pulls the painted wall back
+   into shot; bias down and right so the table and the laptop fill it instead. */
+.card.c-blue .shot .shot-over > img:not(.shot-screen){object-position:58% 52%}
+
 /* Below 560 the two columns are too narrow to read; the panel is the point,
    so the photograph gives way to a band above it. */
 @media (max-width:560px){
   .card .shot .shot-over{grid-template-columns:1fr; gap:14px}
   .card .shot .shot-over > img{height:150px}
   .card .shot .shot-over > img.shot-screen{height:auto}
+  .card.c-blue .shot{display:block; flex:0 1 auto}
+  .card.c-blue .shot .shot-over > img.shot-screen{height:auto; object-fit:contain}
+  /* A 150px band off a near-square picture cuts the head off at the mouth if
+     it stays biased downward, so bring it back up on a phone. */
+  .card.c-blue .shot .shot-over > img:not(.shot-screen){object-position:58% 22%}
 }
 
 .shot-stack{display:block; line-height:0}
