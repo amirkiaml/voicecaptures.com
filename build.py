@@ -33,7 +33,7 @@ PAGES = {}
 
 # Files that live at the site root. From a subfolder, a bare filename would
 # resolve to /slug/file — so these are rewritten to absolute paths.
-ASSETS = ["logo-mark.png", "sample-call.mp3", "personal-bmo.mp3", "personal-spam.mp3"]
+ASSETS = ["logo-mark.png", "sample-call.mp3", "personal-bmo.mp3"]
 
 
 def build_page(src: str, key: str, meta: dict) -> str:
