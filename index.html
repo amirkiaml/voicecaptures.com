@@ -668,16 +668,29 @@ html[data-theme="dark"] .ca-flag{box-shadow:none}
    artwork's own ground continues the picture, so the seam has to disappear.
    The SVG cannot carry the photo itself -- an <img>-loaded SVG fetches
    nothing external -- so the card stacks them instead. */
-/* The phone screen in the personal-line photo, replaced by a live one.
-   The panel is baked into the picture, so the animated panel is laid over it
-   at the exact box it occupies (measured off the file: 51.1%/8.9%, 43.4% x
-   85.3%) and covers it completely. */
-.card .shot .shot-over{position:relative; display:block; line-height:0}
-.card .shot .shot-over > img{display:block; width:100%; height:auto}
-/* Must out-rank the sibling rule above, which also matches this element. */
-.card .shot .shot-over > img.shot-screen{position:absolute; left:51.14%; top:8.94%;
-  width:43.43%; height:auto; border-radius:13px;
-  -webkit-mask-image:none; mask-image:none}
+/* The photograph and the message panel are two objects, side by side, and the
+   card's own tint shows between them. They used to be one: the panel was laid
+   absolutely over the picture at a box measured off the file, so the picture
+   had to carry a blank area for it to land on, and the pair read as a single
+   smeared image rather than a phone screen next to a face. A grid gives each
+   its own edge, its own corner radius and, for the panel, its own shadow --
+   which is what makes it read as a thing on top rather than a thing inside.
+   The row is sized by the panel; the photograph covers whatever height that
+   comes to. */
+.card .shot .shot-over{display:grid; grid-template-columns:1.02fr 1fr;
+  gap:clamp(12px, 2.2vw, 22px); align-items:stretch; line-height:0}
+.card .shot .shot-over > img{display:block; width:100%; height:100%;
+  object-fit:cover; object-position:50% 28%; border-radius:16px}
+.card .shot .shot-over > img.shot-screen{height:auto; align-self:start;
+  object-fit:contain; border-radius:14px; background:#fff;
+  box-shadow:0 14px 34px rgba(13,23,41,.16), 0 2px 6px rgba(13,23,41,.08)}
+/* Below 560 the two columns are too narrow to read; the panel is the point,
+   so the photograph gives way to a band above it. */
+@media (max-width:560px){
+  .card .shot .shot-over{grid-template-columns:1fr; gap:14px}
+  .card .shot .shot-over > img{height:150px}
+  .card .shot .shot-over > img.shot-screen{height:auto}
+}
 
 .shot-stack{display:block; line-height:0}
 .card .shot .shot-photo{display:block; width:100%; height:auto;
@@ -1249,7 +1262,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           <p class="fine plisten-n">Real screened calls. Names and numbers are masked.</p>
         </div>
         <div class="shot"><div class="shot-over">
-          <img src="/img/personal-2.webp" width="1400" height="872"
+          <img src="/img/personal-2.webp" width="1200" height="1100"
             loading="lazy" decoding="async" alt="">
           <img class="shot-screen" src="/img/personal.svg" width="608" height="756"
             loading="lazy" decoding="async"
