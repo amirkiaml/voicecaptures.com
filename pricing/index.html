@@ -206,12 +206,19 @@ section{padding:var(--s24) 0}
    scripting off -- is that every .rv element ends at opacity 1. A decorative
    0.22 here looked exactly like a stranded section to that check. */
 .tm-mark{display:block; font-family:'Instrument Serif',Georgia,serif;
-  font-size:84px; line-height:.5; color:rgba(37,99,235,.24);
+  font-size:72px; line-height:.5; color:rgba(37,99,235,.20);
   margin:0 0 6px -4px; user-select:none}
-.tm-q{margin:0; font-family:'Instrument Serif',Georgia,serif; font-weight:400;
-  font-size:clamp(29px,3.5vw,47px); line-height:1.26; letter-spacing:0;
-  color:var(--ink); max-width:24ch; text-wrap:pretty}
-.tm-q .pay{font-style:italic; color:var(--blue)}
+/* Set in the body face, not the serif. The site only loads Instrument Serif's
+   italic axis (see the font link), so a whole paragraph in it comes out slanted
+   -- a long italic run at display size is hard to read. The serif stays where
+   the rest of the site puts it: on the accent phrase alone. Weight 500 and an
+   open line-height keep it quiet; 800 was the headline voice, which is the
+   wrong one for someone else speaking about their own business. */
+.tm-q{margin:0; font-weight:500; font-size:clamp(26px,2.9vw,38px);
+  line-height:1.45; letter-spacing:-.012em; color:#1b2537;
+  max-width:26ch; text-wrap:pretty}
+.tm-q .pay{font-family:'Instrument Serif',Georgia,serif; font-weight:400;
+  font-style:italic; color:var(--blue); letter-spacing:0}
 
 .tm-facts{list-style:none; padding:0; margin:clamp(24px,3vw,36px) 0 0;
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3)}
@@ -268,6 +275,10 @@ section{padding:var(--s24) 0}
   .tm-card{grid-template-columns:1fr; gap:var(--s6)}
   .tm-side{display:flex; align-items:center; gap:var(--s4)}
   .tm-face{width:96px; flex:none; border-radius:18px}
+  /* The label-beside-text row from 860px runs out of room here: the longest
+     label leaves the text about 300px, which rags it over five lines. Stack. */
+  .tm-facts li{display:block}
+  .tm-facts span{margin-top:6px}
   .tm-name{margin-top:0}
 }
 
