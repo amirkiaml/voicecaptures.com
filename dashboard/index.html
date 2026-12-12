@@ -2504,8 +2504,9 @@ function renderV2() {
   const g = f.calendar_google;
   if (v2Usable(g)) sec.push(`<div class="v2-sec"><p class="v2-h">Calendar</p>
     <div class="v2-row"><span>Google Calendar: <b>${g.connected ? "connected" : "not connected"}</b></span>
-      ${g.connected ? `<button type="button" class="btn-ghost" id="v2CalOff">Disconnect</button>` : g.canConnect === false ? "" : `<button type="button" class="btn" id="v2CalOn">${g.blocked ? "Try again" : "Connect Google Calendar"}</button>`}</div>
+      ${g.connected ? `<button type="button" class="btn-ghost" id="v2CalOff">Disconnect</button>` : g.canConnect === false ? "" : `<button type="button" class="btn" id="v2CalOn">${g.blocked ? "Try again" : g.lost ? "Reconnect Google Calendar" : "Connect Google Calendar"}</button>`}</div>
     ${!g.connected && g.blocked ? `<div class="v2-row muted" id="v2CalBlocked">${esc(g.blocked)}</div>` : ""}
+    ${!g.connected && g.lost && !g.blocked ? `<div class="v2-row muted" id="v2CalLost">Google stopped accepting the connection${g.lostAccount ? ` to ${esc(g.lostAccount)}` : ""}, so your receptionist is taking messages instead of booking. Reconnect to turn booking back on.</div>` : ""}
     ${g.hoursSet === false && g.hoursNote ? `<div class="v2-row muted" id="v2CalHours">${esc(g.hoursNote)}</div>` : ""}
     ${g.connected ? `<div id="v2Bookings"></div>` : ""}
     <div class="v2-msg" id="v2CalMsg"></div></div>`);
