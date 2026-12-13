@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ویس‌کپچرز | منشی تلفنی هوش مصنوعی به زبان فارسی</title>
+<meta name="description" content="منشی تلفنی هوش مصنوعی که به فارسی و انگلیسی جواب تلفن کسب‌وکارتون رو می‌ده. همین الان باهاش حرف بزنین.">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://voicecaptures.com/persian/">
+<!-- hreflang works in pairs: a lone fa tag has nothing to pair with. -->
+<link rel="alternate" hreflang="fa" href="https://voicecaptures.com/persian/">
+<link rel="alternate" hreflang="en" href="https://voicecaptures.com/">
+<link rel="alternate" hreflang="x-default" href="https://voicecaptures.com/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VoiceCaptures">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:url" content="https://voicecaptures.com/persian/">
+<meta property="og:title" content="ویس‌کپچرز | منشی تلفنی هوش مصنوعی به زبان فارسی">
+<meta property="og:description" content="منشی تلفنی هوش مصنوعی که به فارسی و انگلیسی جواب تلفن کسب‌وکارتون رو می‌ده.">
+<meta property="og:image" content="https://voicecaptures.com/og-image-2.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ویس‌کپچرز">
+<meta name="twitter:description" content="منشی تلفنی هوش مصنوعی که به فارسی و انگلیسی جواب می‌ده.">
+<meta name="twitter:image" content="https://voicecaptures.com/og-image-2.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+
+/* =====================================================================
+   PREVIEW TOKENS
+   Light only on purpose: dark gets designed once the direction is agreed.
+   Field colours are pale tints derived from the live --blue / --cyan / --wb
+   so the page stays recognisably VoiceCaptures rather than borrowed.
+   ===================================================================== */
+:root{
+  --blue:#2563EB; --blue-dk:#1D4ED8;
+  --cyan:#0E93B8; --wb:#7C3AED;
+
+  /* Fields. Each is its accent at ~8-14% over white, mixed by hand so they
+     stay neutral enough to carry near-black text at AA. */
+  --f-blue:#E8EEFB; --f-blue-2:#DCE6F9;
+  --f-cyan:#E2F1F5; --f-cyan-2:#D3EAF1;
+  --f-wb:#EFE9FB;   --f-wb-2:#E5DBF8;
+  --f-warm:#F5F2EC; --f-sand:#FBF6EC;
+
+  --bg:#FFFFFF; --bg-soft:#F4F6FA;
+  --ink:#0D1729; --ink-2:#36465C; --muted:#55637A; --faint:#7C8CA3;
+  --line:rgba(13,23,41,.09);
+
+  --r-card:24px; --r-sm:8px; --r-pill:999px;
+
+  /* 4px scale, as measured on the reference */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px;
+  --s12:48px; --s16:64px; --s24:96px;
+
+  --rail:1120px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:'Manrope',system-ui,sans-serif;
+  /* 16/24 body, and letter-spacing stays normal everywhere — the reference
+     never tightens, which is most of why it reads institutional. */
+  font-size:16px; line-height:24px; font-weight:500;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%; height:auto; display:block}
+a{color:inherit}
+
+h1,h2,h3{font-weight:700; letter-spacing:normal; margin:0}
+/* Fluid from the first breakpoint. A fixed 38px floor made the sans wrap to four
+   cramped lines on a 390px phone while the serif accent ran the full rail, so the
+   two halves of the headline read as different sizes. The vw+px ramp keeps the
+   sans at three lines and the accent short of the edge. */
+h1{font-size:clamp(32px,4.6vw + 14px,60px); line-height:1.08}
+h2{font-size:clamp(28px,3.4vw,40px); line-height:1.12}
+h3{font-size:20px; line-height:28px}
+/* The headline device: sans sets it up, serif italic pays it off. */
+/* The accent phrase. Only ever used inside a heading, and scoped to one on
+   purpose: a bare .pay also matches the payment-option cards on /win-back/,
+   whose whole block this rule set in italic serif. */
+h1 .pay, h2 .pay, h3 .pay{font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+     font-weight:400; letter-spacing:.005em}
+h1 .pay{font-size:1em}
+
+.wrap{max-width:var(--rail); margin:0 auto; padding:0 var(--s6)}
+section{padding:var(--s24) 0}
+.lede{font-size:clamp(17px,1.5vw,19px); line-height:1.6; color:var(--ink-2);
+      max-width:620px; margin:var(--s6) 0 0}
+.fine{font-size:13px; line-height:1.55; color:var(--muted)}
+.eyebrow{display:inline-flex; align-items:center; gap:var(--s2);
+  font-size:13px; font-weight:700; color:var(--wb); margin:0 0 var(--s4)}
+.eyebrow .spark{width:14px;height:14px;flex:0 0 auto}
+
+/* One line under the hero, for the one reader the hero is wrong for. The
+   buttons above it sell a self-serve build, which a clinic cannot use, so
+   this points that visitor somewhere the terms are spelled out. Text in the
+   site's pill shape: no seal, no shield, no flag, because a badge implies an
+   issuer and there isn't one. */
+/* Sections and photographs that arrive as you reach them. The hidden state
+   is applied by script, never by the stylesheet: with JS off, or before it
+   runs, everything is simply visible. A page that hides its own content and
+   waits for an observer is a page that sometimes shows nothing at all. */
+/* ---- Slava, Over The Vines -------------------------------------------------
+   Straight after the hero, because the one thing a visitor will not take our
+   word for is whether this works, and he is not us. Three facts are lifted out
+   so the section reads in about two seconds standing up; the whole letter is a
+   <details> underneath, which opens with no script at all and is in the page
+   for a search engine either way. */
+.tm{background:var(--f-sand)}
+.tm-card{display:grid; grid-template-columns:minmax(0,248px) minmax(0,1fr);
+  gap:clamp(24px,4.4vw,60px); align-items:start}
+.tm-face{width:100%; height:auto; aspect-ratio:1; object-fit:cover;
+  object-position:50% 22%; border-radius:24px; display:block;
+  box-shadow:0 18px 40px rgba(13,23,41,.10), 0 2px 6px rgba(13,23,41,.06)}
+.tm-name{margin-top:var(--s4)}
+.tm-name b{display:block; font-size:20px; letter-spacing:-.015em}
+.tm-name span{display:block; font-size:15px; line-height:21px; color:var(--ink-2);
+  margin-top:3px}
+.tm-name em{display:block; font-size:14px; line-height:20px; color:var(--muted);
+  font-style:normal; margin-top:6px}
+
+.tm-eyebrow{font-size:13px; font-weight:700; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--faint); margin:0 0 var(--s4)}
+/* Set in the serif, not the display sans. Everything else on this page is
+   headlines at 800, and a headline voice is the wrong one for somebody else
+   speaking quietly about their own business -- at that weight his sentence
+   read as another slogan. The serif at 400 with the line-height opened up is
+   the same family the headings already use for their accent, so it is still
+   the site's voice, just not raised. */
+/* The fade is in the colour, not in opacity. This element also carries .rv,
+   and the reveal's contract -- asserted by tests/home-reveal.test.js with
+   scripting off -- is that every .rv element ends at opacity 1. A decorative
+   0.22 here looked exactly like a stranded section to that check. */
+.tm-mark{display:block; font-family:'Instrument Serif',Georgia,serif;
+  font-size:72px; line-height:.5; color:rgba(37,99,235,.20);
+  margin:0 0 6px -4px; user-select:none}
+/* Set in the body face, not the serif. The site only loads Instrument Serif's
+   italic axis (see the font link), so a whole paragraph in it comes out slanted
+   -- a long italic run at display size is hard to read. The serif stays where
+   the rest of the site puts it: on the accent phrase alone. Weight 500 and an
+   open line-height keep it quiet; 800 was the headline voice, which is the
+   wrong one for someone else speaking about their own business. */
+.tm-q{margin:0; font-weight:500; font-size:clamp(26px,2.9vw,38px);
+  line-height:1.45; letter-spacing:-.012em; color:#1b2537;
+  max-width:26ch; text-wrap:pretty}
+.tm-q .pay{font-family:'Instrument Serif',Georgia,serif; font-weight:400;
+  font-style:italic; color:var(--blue); letter-spacing:0}
+
+.tm-facts{list-style:none; padding:0; margin:clamp(24px,3vw,36px) 0 0;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3)}
+/* Lifted off the sand rather than outlined on it: a hairline border next to
+   serif type reads as a form field. */
+.tm-facts li{background:#fff; border-radius:18px; padding:18px 20px;
+  box-shadow:0 10px 26px rgba(13,23,41,.06), 0 1px 3px rgba(13,23,41,.05)}
+.tm-facts b{display:block; font-size:18px; letter-spacing:-.01em}
+.tm-facts span{display:block; font-size:14px; line-height:21px; color:var(--muted);
+  margin-top:6px}
+
+.tm-more{margin-top:var(--s6)}
+.tm-more > summary{display:inline-flex; align-items:center; gap:9px;
+  cursor:pointer; list-style:none; font-size:15px; font-weight:800;
+  color:var(--blue-dk); background:#fff; border:0;
+  border-radius:var(--r-pill); padding:12px 22px;
+  box-shadow:0 8px 22px rgba(13,23,41,.07), 0 1px 3px rgba(13,23,41,.05);
+  transition:box-shadow .18s ease, transform .18s ease}
+/* Three different browsers draw three different default markers on a summary;
+   display:inline-flex alone still leaves Chromium's. */
+.tm-more > summary::-webkit-details-marker{display:none}
+.tm-more > summary::marker{content:""; font-size:0}
+/* The site already draws its own +/- accordion marker on every summary, far
+   below this in the sheet. A pseudo-element is not overridden by styling the
+   summary itself, so it has to be turned off by name. */
+.tm-more > summary::before{content:none}
+/* And again for the open state: `details[open] summary::before` carries the
+   same specificity as the rule above and sits later in the sheet, so it won
+   and the dash came back the moment it was opened. */
+.tm-more[open] > summary::before{content:none}
+.tm-more > summary:hover{transform:translateY(-1px);
+  box-shadow:0 14px 30px rgba(13,23,41,.10), 0 2px 5px rgba(13,23,41,.06)}
+.tm-more > summary svg{width:16px; height:16px; transition:transform .2s ease}
+.tm-more .tm-sum-shut{display:none}
+.tm-more[open] > summary .tm-sum-open{display:none}
+.tm-more[open] > summary .tm-sum-shut{display:inline}
+.tm-more[open] > summary svg{transform:rotate(180deg)}
+
+.tm-full{margin-top:var(--s6); max-width:62ch; background:#fff;
+  border-radius:20px; padding:clamp(22px,2.6vw,32px);
+  box-shadow:0 12px 30px rgba(13,23,41,.06), 0 1px 3px rgba(13,23,41,.05)}
+.tm-full p{margin:0 0 var(--s4); font-size:16.5px; line-height:29px; color:var(--ink-2)}
+.tm-full .tm-kicker{font-family:'Instrument Serif',Georgia,serif; font-weight:400;
+  font-size:23px; line-height:33px; color:var(--ink)}
+.tm-full .tm-sign{margin:0; font-size:14px; color:var(--muted)}
+
+@media (max-width:860px){
+  .tm-facts{grid-template-columns:1fr}
+  .tm-facts li{display:flex; gap:10px; align-items:baseline}
+  .tm-facts b{flex:none}
+  .tm-facts span{margin-top:0}
+}
+@media (max-width:640px){
+  .tm-card{grid-template-columns:1fr; gap:var(--s6)}
+  .tm-side{display:flex; align-items:center; gap:var(--s4)}
+  .tm-face{width:96px; flex:none; border-radius:18px}
+  /* The label-beside-text row from 860px runs out of room here: the longest
+     label leaves the text about 300px, which rags it over five lines. Stack. */
+  .tm-facts li{display:block}
+  .tm-facts span{margin-top:6px}
+  .tm-name{margin-top:0}
+}
+
+/* The transition lives on the revealed state, not the hidden one, and that is
+   deliberate. With it on .rv, the moment the script adds rv-on the whole page
+   FADES OUT over half a second and then fades back in -- a transition runs in
+   both directions. Declared only on .rv.rv-in, the hiding is instant and
+   invisible and only the arrival is animated. */
+html.rv-on .rv{opacity:0; transform:translateY(16px)}
+html.rv-on .rv.rv-in{opacity:1; transform:none;
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.3,1)}
+/* Things that sit side by side would otherwise arrive in one block. A small
+   delay on the second of a pair, and a walk down the collage, makes it read as
+   a sequence instead of a switch being thrown. */
+html.rv-on .rv.rv-in.rv-b{transition-delay:.09s}
+html.rv-on .rv.rv-in.rv-s2{transition-delay:.07s}
+html.rv-on .rv.rv-in.rv-s3{transition-delay:.14s}
+html.rv-on .rv.rv-in.rv-s4{transition-delay:.21s}
+html.rv-on .rv.rv-in.rv-s5{transition-delay:.28s}
+html.rv-on .rv.rv-in.rv-s6{transition-delay:.35s}
+@media (prefers-reduced-motion: reduce){
+  html.rv-on .rv, html.rv-on .rv.rv-in{opacity:1; transform:none;
+    transition:none; transition-delay:0s}
+}
+
+/* The sectors grid borrows the home page's tinted cards: same radius, same
+   spacing, same photograph bleeding off the bottom edge. It cannot borrow the
+   class names -- the built pages redefine .card for their own grids, and that
+   rule wins -- so the look is restated here under names of its own. */
+.sx-em{font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+  font-weight:400; letter-spacing:-.01em}
+.sx-grid{display:grid; gap:var(--s4); margin-top:var(--s8)}
+@media(min-width:860px){ .sx-grid{grid-template-columns:1fr 1fr} }
+.sx-card{display:flex; flex-direction:column; overflow:hidden;
+  border-radius:var(--r-card); padding:var(--s8); border:0}
+.sx-card h3{font-size:clamp(21px,2.1vw,26px); line-height:1.15;
+  margin:0 0 var(--s3); letter-spacing:-.01em}
+.sx-card p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2);
+  max-width:46ch}
+.sx-card .sx-more{margin-top:var(--s3)}
+.sx-shot{margin:var(--s6) calc(-1 * var(--s8)) calc(-1 * var(--s8));
+  margin-top:auto; padding-top:var(--s6); overflow:hidden}
+.sx-shot img{width:100%; display:block;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
+.sx-cyan{background:var(--f-cyan)} .sx-blue{background:var(--f-blue)}
+.sx-wb{background:var(--f-wb)}     .sx-sand{background:var(--f-sand)}
+.sx-warm{background:var(--f-warm)}
+.sx-ink{background:#11234B; color:#fff}
+.sx-ink p{color:#C3D0E4}
+.sx-ink .sx-more a{color:#fff}
+.vc-clinic-note{margin:var(--s4) 0 0; text-align:center}
+.vc-clinic-note a{display:inline-flex; align-items:center;
+  padding:6px var(--s3); border-radius:999px;
+  border:1px solid var(--line); background:var(--bg-soft);
+  color:var(--ink-2); font-size:13px; font-weight:600; line-height:1.3;
+  text-decoration:none}
+.vc-clinic-note a:hover{border-color:var(--blue); color:var(--blue)}
+.vc-clinic-note a:focus-visible{outline:3px solid var(--blue);
+  outline-offset:2px}
+
+/* ---- buttons: pills, one blue primary, no shadows ---- */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
+  font-family:inherit; font-size:16px; font-weight:700; line-height:1;
+  padding:16px 28px; min-height:52px; border-radius:var(--r-pill);
+  border:2px solid transparent; text-decoration:none; cursor:pointer;
+  transition:background .18s ease, color .18s ease, border-color .18s ease}
+.btn-primary{background:var(--blue); color:#fff}
+.btn-primary:hover{background:var(--blue-dk)}
+.btn-ghost{background:transparent; color:var(--blue); border-color:var(--blue)}
+.btn-ghost:hover{background:var(--f-blue)}
+.btn-dark{background:#11234B; color:#fff}
+.btn-dark:hover{background:#0D1729}
+.btn-sm{font-size:15px; padding:13px 22px; min-height:46px; white-space:nowrap}
+.beta{font-style:normal; font-weight:700; font-size:.78em; opacity:.72; margin-left:3px}
+/* The beta tag. A corner pill rather than a parenthetical, so it never changes
+   the button's width or pushes its label off centre: it is positioned out of
+   flow, and the ring is the page background so it reads as a tag sitting on
+   the edge. The button keeps the full wording in its aria-label, so screen
+   readers still hear "beta"; the tag itself is decorative. */
+.btn{position:relative}
+.beta-tag{position:absolute; top:-7px; right:-5px; z-index:1;
+  padding:2px 6px; border-radius:var(--r-pill);
+  background:rgba(13,23,41,.92); color:#fff;
+  font-size:10px; font-weight:800; line-height:1.1; letter-spacing:.06em;
+  text-transform:uppercase; white-space:nowrap; pointer-events:none;
+  box-shadow:0 1px 3px rgba(13,23,41,.28)}
+
+/* ---- nav ---- */
+header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px solid var(--line)}
+.bar{max-width:1280px; margin:0 auto; padding:var(--s3) var(--s6);
+  display:flex; align-items:center; gap:var(--s3)}
+.brand{display:flex; align-items:center; gap:10px; text-decoration:none;
+  font-weight:800; font-size:19px; white-space:nowrap; flex:0 0 auto}
+.brand img{height:32px; width:auto; flex:0 0 auto}
+.nav{display:none; align-items:center; gap:var(--s1); margin-left:var(--s4)}
+.nav-a{display:inline-flex; align-items:center; gap:6px; font-family:inherit;
+  font-size:15px; font-weight:600; color:var(--ink); text-decoration:none;
+  background:none; border:0; cursor:pointer; padding:10px 12px; min-height:44px;
+  border-radius:8px; white-space:nowrap}
+.nav-a:hover{color:var(--blue); background:var(--f-blue)}
+.nav-a[aria-expanded="true"]{color:var(--blue); background:var(--f-blue)}
+.car{width:11px; height:11px; transition:transform .18s ease}
+.nav-a[aria-expanded="true"] .car{transform:rotate(180deg)}
+
+.bar-end{margin-left:auto; display:flex; align-items:center; gap:var(--s3)}
+.sales{display:none; align-items:center; gap:7px; font-size:14.5px; font-weight:700;
+  color:var(--ink); text-decoration:none; white-space:nowrap; padding:10px 4px; min-height:44px}
+.sales:hover{color:var(--blue)}
+.bar-end .login{display:none; font-size:15px; font-weight:600; text-decoration:none;
+  color:var(--ink); padding:10px 4px; min-height:44px; align-items:center; white-space:nowrap}
+.bar-end .login:hover{color:var(--blue)}
+.sales svg{width:15px; height:15px; color:var(--blue)}
+
+/* ---- what a missed call costs ------------------------------------------
+   Written in this system rather than carried over: three sliders, one
+   number. The arithmetic is deliberately visible underneath, because a
+   figure nobody can check is a figure nobody believes. */
+.calc{max-width:560px; margin:var(--s12) auto 0; background:#fff;
+  border:1px solid var(--line); border-radius:var(--r-card); padding:var(--s8)}
+.cfield{margin-bottom:var(--s6)}
+.cfield-h{display:flex; justify-content:space-between; align-items:baseline;
+  gap:var(--s3); margin-bottom:var(--s2)}
+.cfield-n{font-size:12px; font-weight:800; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted)}
+.cfield-v{font-size:18px; font-weight:800; color:var(--ink)}
+.calc input[type=range]{-webkit-appearance:none; appearance:none; width:100%;
+  height:6px; border-radius:999px; background:var(--f-blue-2); outline:none;
+  margin:10px 0}
+.calc input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+  appearance:none; width:26px; height:26px; border-radius:50%;
+  background:var(--blue); border:3px solid #fff; cursor:pointer;
+  box-shadow:0 1px 5px rgba(13,23,41,.28)}
+.calc input[type=range]::-moz-range-thumb{width:20px; height:20px;
+  border-radius:50%; background:var(--blue); border:3px solid #fff;
+  cursor:pointer; box-shadow:0 1px 5px rgba(13,23,41,.28)}
+.calc input[type=range]:focus-visible{outline:2px solid var(--blue);
+  outline-offset:3px}
+.cresult{text-align:center; margin-top:var(--s8); padding-top:var(--s6);
+  border-top:1px solid var(--line)}
+.cresult-l{font-size:12px; font-weight:800; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:var(--s2)}
+.closs{font-size:clamp(40px,7vw,56px); line-height:1.05; font-weight:800;
+  color:var(--ink); letter-spacing:-.02em}
+.closs em{font-size:22px; font-style:normal; font-weight:700; color:var(--muted)}
+.cfigs{display:flex; justify-content:center; flex-wrap:wrap; gap:var(--s8);
+  margin-top:var(--s6)}
+.cfigs b{display:block; font-size:21px; font-weight:800; color:var(--ink)}
+.cfigs span{display:block; font-size:12px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted); margin-top:2px}
+.cnote{max-width:52ch; margin:var(--s6) auto 0; text-align:center;
+  font-size:13.5px; line-height:20px; color:var(--muted)}
+@media(max-width:520px){ .calc{padding:var(--s6) var(--s4)} .cfigs{gap:var(--s6)} }
+
+/* Search. Everything here is static, so the index is built in the page and
+   the match runs in the browser — no service, nothing to go down. */
+.srch-btn{display:none; align-items:center; justify-content:center; width:44px;
+  height:44px; border:0; background:none; cursor:pointer; color:var(--ink);
+  border-radius:var(--r-pill)}
+.srch-btn:hover{background:var(--bg-soft); color:var(--blue)}
+.srch-btn svg{width:19px; height:19px}
+@media(min-width:1200px){ .srch-btn{display:inline-flex} }
+
+/* A centred dialog over a dimmed page, the way the reference does it. */
+.srch{position:fixed; inset:0; z-index:70; display:grid; align-items:start;
+  justify-items:center; padding:var(--s12) var(--s4) var(--s4);
+  background:rgba(13,23,41,.38); overflow-y:auto}
+.srch[hidden]{display:none}
+.srch-in{width:min(680px,100%); background:#fff; border-radius:var(--r-card);
+  box-shadow:0 24px 70px rgba(13,23,41,.26); padding:var(--s6) var(--s8) var(--s6)}
+.srch-field{display:flex; align-items:center; gap:var(--s4);
+  border-bottom:1px solid var(--line); padding-bottom:var(--s4)}
+.srch-field > svg{width:22px; height:22px; color:var(--faint); flex:0 0 auto}
+.srch-field input{flex:1; min-width:0; border:0; background:none; outline:none;
+  font:inherit; font-size:22px; color:var(--ink); min-height:44px}
+.srch-field input::placeholder{color:var(--faint)}
+.srch-field input::-webkit-search-cancel-button{display:none}
+.srch-x{flex:0 0 auto; width:44px; height:44px; border:0; background:none;
+  cursor:pointer; color:var(--muted); font-size:22px; line-height:1; border-radius:10px}
+.srch-x:hover{background:var(--bg-soft); color:var(--ink)}
+
+.srch-qh{margin:var(--s6) 0 var(--s3); font-size:14px; color:var(--faint)}
+.srch-quick{display:grid; grid-template-columns:1fr; gap:var(--s2) var(--s8);
+  list-style:none; margin:0; padding:0}
+@media(min-width:560px){ .srch-quick{grid-template-columns:1fr 1fr 1fr} }
+.srch-quick a{display:flex; align-items:center; gap:8px; min-height:40px;
+  text-decoration:none; color:var(--ink-2); font-size:15.5px}
+.srch-quick a::before{content:"\203A"; color:var(--faint); font-size:18px; line-height:1}
+.srch-quick a:hover{color:var(--blue)}
+.srch-quick .all a{color:var(--blue); font-weight:700}
+
+.srch-res{list-style:none; margin:var(--s4) 0 0; padding:0; max-height:52vh;
+  overflow-y:auto}
+.srch-res a{display:flex; gap:var(--s4); align-items:flex-start; padding:12px;
+  border-radius:14px; text-decoration:none; color:var(--ink)}
+.srch-res a:hover, .srch-res .on a{background:var(--f-blue)}
+.srch-res i{flex:0 0 auto; width:62px; height:46px; border-radius:8px;
+  overflow:hidden; background:var(--f-blue-2); display:grid; place-items:center}
+.srch-res i img{width:100%; height:100%; object-fit:cover}
+.srch-res i svg{width:20px; height:20px; color:var(--blue)}
+.srch-res b{display:block; font-size:16px; font-weight:700; line-height:22px}
+.srch-res span{display:block; font-size:14px; line-height:20px; color:var(--muted);
+  margin-top:2px}
+.srch-none{margin:var(--s6) 0 0; font-size:15px; color:var(--muted)}
+
+.srch-keys{display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s4);
+  margin:var(--s6) 0 0; font-size:13.5px; color:var(--muted)}
+.srch-keys span{display:inline-flex; align-items:center; gap:7px}
+.srch-keys kbd{font:inherit; font-size:12px; color:var(--ink-2);
+  border:1px solid var(--line); border-bottom-width:2px; border-radius:6px;
+  padding:3px 7px; background:var(--bg-soft)}
+.mnav-srch{display:flex; align-items:center; gap:var(--s3); margin-bottom:var(--s4);
+  border:1px solid var(--line); border-radius:var(--r-pill); padding:0 var(--s4);
+  background:var(--bg-soft)}
+.mnav-srch svg{width:18px; height:18px; color:var(--faint); flex:0 0 auto}
+.mnav-srch input{flex:1; min-width:0; border:0; background:none; outline:none;
+  font:inherit; font-size:16px; min-height:48px}
+/* The bar's Log in link is gone — /login is one tap away as "Client
+   dashboard" in the Company menu and the mobile panel — and the rail is 1280,
+   which is what lets brand, nav, sales and the CTA sit together from 1200. */
+@media(min-width:1200px){
+  .nav{display:flex}
+  .bar-end .login{display:inline-flex}
+}
+/* The bar carried a phone number here once and fitted from 1200. An email
+   address is about 100px wider and, with Sectors added to the nav, needs
+   1540px before everything fits -- which would hide sales from most desktops.
+   So the link is always there from 1200 as an envelope and the word Sales,
+   and the address itself is spelled out only when there is room for it. The
+   route matters at every width; the characters do not. */
+@media(min-width:1240px){
+  .sales{display:inline-flex}
+}
+.sales-addr{display:none}
+/* With four items in the bar rather than six, the address fits from 1320
+   instead of 1540 -- so most laptops see it again. 1280 is 6px short. */
+@media(min-width:1320px){
+  .sales-addr{display:inline}
+}
+
+/* full-width panel under the bar, the way the reference does it */
+.mega{position:absolute; left:0; right:0; top:100%; background:#fff;
+  border-bottom:1px solid var(--line); border-top:1px solid var(--line)}
+.mega[hidden]{display:none}
+/* The beta mark sits inside the row's title rather than beside the link, so
+   it wraps with the words instead of hanging off the end. */
+.mg-beta{display:inline-block; margin-left:7px; padding:1px 6px; border-radius:999px;
+  background:var(--ink); color:#fff; font-size:10px; font-weight:800;
+  letter-spacing:.04em; text-transform:uppercase; vertical-align:2px}
+/* Win-back is a different purchase from the receptionist -- outbound, quoted
+   on a call -- so it carries the violet its own cards already use rather than
+   reading as one more feature of the same thing. */
+.mega-grid a.mg-wb i{background:var(--f-wb); color:#6D28D9}
+/* The sectors panel has no feature card: six rows and a picture of nothing
+   left a large empty tile beside them. The rows take the full width in three
+   columns instead, and the page they all belong to gets one line underneath,
+   which is what a feature card was being asked to do. */
+.mega-in-wide{grid-template-columns:1fr !important; gap:var(--s4) !important}
+@media(min-width:900px){ .mega-in-wide .mega-grid{grid-template-columns:1fr 1fr 1fr} }
+.mega-all{display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s4); margin-top:var(--s2); padding:14px var(--s4);
+  border-radius:14px; background:var(--f-blue); text-decoration:none;
+  color:var(--ink); font-size:14px; line-height:20px}
+.mega-all b{font-weight:800}
+.mega-all svg{flex:0 0 auto; width:18px; height:18px; color:var(--blue)}
+.mega-all:hover{background:var(--f-blue-2)}
+.mega-grid a.mg-wb:hover{background:var(--f-wb)}
+.mega-in{max-width:1280px; margin:0 auto; padding:var(--s8) var(--s6);
+  display:grid; gap:var(--s8); grid-template-columns:1fr}
+@media(min-width:900px){ .mega-in{grid-template-columns:1.6fr .9fr; gap:var(--s16)} }
+.mega-grid{display:grid; gap:var(--s4) var(--s8); grid-template-columns:1fr}
+@media(min-width:620px){ .mega-grid{grid-template-columns:1fr 1fr} }
+.mega-grid a{display:flex; gap:var(--s3); text-decoration:none; padding:10px;
+  border-radius:12px; align-items:flex-start}
+.mega-grid a:hover{background:var(--f-blue)}
+.mega-grid i{flex:0 0 auto; width:34px; height:34px; border-radius:9px;
+  display:grid; place-items:center; background:var(--f-cyan); color:#0A6A86}
+.mega-grid i svg{width:17px; height:17px}
+.mega-grid b{display:block; font-size:15px; font-weight:700; color:var(--ink)}
+.mega-grid em{display:block; font-style:normal; font-size:13.5px; line-height:19px;
+  color:var(--muted); margin-top:2px}
+.mega-feat{background:var(--f-blue); border-radius:var(--r-card); padding:var(--s6);
+  text-decoration:none; display:block}
+.mega-feat:hover{background:var(--f-blue-2)}
+.mega-feat b{display:block; font-size:16px; font-weight:800; color:var(--ink)}
+.mega-feat em{display:block; font-style:normal; font-size:13.5px; line-height:19px;
+  color:var(--ink-2); margin:4px 0 var(--s4)}
+.mega-feat img{width:100%; border-radius:12px; display:block}
+
+/* ---- burger + mobile panel ---- */
+.burger{display:inline-flex; flex-direction:column; justify-content:center; gap:4px;
+  width:44px; height:44px; padding:0 11px; background:none; border:1px solid var(--line);
+  border-radius:10px; cursor:pointer; flex:0 0 auto}
+.burger span{display:block; height:2px; background:var(--ink); border-radius:2px}
+@media(min-width:1200px){ .burger{display:none} }
+/* Measured at 390: the bar's end group alone wanted 223px, which with the
+   mark and the gaps ran 51px past the viewport. Below 520 the wordmark goes,
+   the label shortens and the padding tightens. The full wording is still in
+   the burger panel. */
+.cta-s{display:none}
+@media(max-width:520px){
+  .brand span{display:none}
+  .btn-sm{font-size:14px; padding:13px 14px; min-height:46px}
+  .cta-l{display:none} .cta-s{display:inline}
+  .bar{gap:var(--s2); padding-left:var(--s4); padding-right:var(--s4)}
+}
+.mnav{border-top:1px solid var(--line); background:#fff;
+  max-height:var(--mnav-max, 70vh); overflow-y:auto; overscroll-behavior:contain}
+.mnav[hidden]{display:none}
+.mnav-in{max-width:var(--rail); margin:0 auto;
+  padding:var(--s4) var(--s6) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
+.mnav-h{font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--muted); margin:var(--s6) 0 var(--s2)}
+.mnav-h:first-child{margin-top:0}
+
+/* Each destination is a row, not a word: a tinted icon tile, the name, and one
+   line saying what is behind it. A list of bare links makes the reader guess;
+   the description is the part that stops the guessing. */
+.mnav-a{display:flex; align-items:flex-start; gap:var(--s4);
+  padding:var(--s3) var(--s2); margin:0 calc(-1 * var(--s2));
+  min-height:56px; text-decoration:none; color:var(--ink);
+  border-radius:16px}
+.mnav-a:hover, .mnav-a:focus-visible{background:var(--bg-soft)}
+.mnav-a > i{flex:0 0 auto; width:44px; height:44px; border-radius:14px;
+  display:grid; place-items:center; background:var(--f-blue); color:var(--blue)}
+.mnav-a > i svg{width:21px; height:21px}
+.mnav-a b{display:block; font-size:16.5px; font-weight:700; line-height:22px}
+.mnav-a em{display:block; font-style:normal; margin-top:2px;
+  font-size:14px; line-height:20px; color:var(--muted)}
+/* One tint per group, so a section is recognisable before it is read. */
+.mnav-g2 .mnav-a > i{background:var(--f-wb); color:var(--wb)}
+.mnav-g3 .mnav-a > i{background:var(--f-cyan); color:var(--cyan)}
+.mnav-gs .mnav-a > i{background:var(--f-blue); color:var(--blue)}
+
+/* The actions stay put while the list scrolls under them. */
+.mnav-foot{position:sticky; bottom:0; z-index:1;
+  display:flex; align-items:center; gap:var(--s4); margin:var(--s6) 0 0;
+  padding:var(--s4) 0 calc(var(--s3) + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line); background:#fff}
+.mnav-act{display:flex; flex-direction:column; align-items:center; gap:3px;
+  flex:0 0 auto; text-decoration:none; color:var(--blue);
+  font-size:12.5px; font-weight:700; min-width:56px; min-height:48px;
+  justify-content:center}
+.mnav-act > i{width:auto; height:auto; background:none; border-radius:0;
+  color:inherit; display:block}
+.mnav-act svg, .mnav-act > i svg{width:22px; height:22px}
+.mnav-act:hover{color:var(--blue-dk)}
+.mnav-foot .btn{flex:1 1 auto; min-width:0; white-space:nowrap; padding:0 16px}
+/* The floating Speak sphere is fixed to the viewport, so with the menu open it
+   sat on top of these actions. It has nothing to do while the menu is up. */
+html.mnav-open .vc-bubble{display:none}
+
+/* ---- hero ---- */
+/* Sampled from the artwork: its top and side edges are #EFF4FE, so the field
+   behind it is set to the same value and the picture stops looking like a box
+   pasted onto a panel. It runs full-bleed and its foot is masked into the
+   field, which removes the hard line its darker bottom edge would otherwise
+   draw across the page. */
+.hero{background:#EFF4FE; padding-top:var(--s16); padding-bottom:0}
+/* Short laptop viewports: the hero gives back its top padding so the orb
+   and the line under it still land above the fold. */
+@media(min-width:700px) and (max-height:860px){ .hero{padding-top:var(--s8)} }
+.hero-top{text-align:center; max-width:860px; margin:0 auto}
+.hero-top .lede{margin-left:auto; margin-right:auto; text-align:center}
+/* Both buttons the same width, set by whichever label is longer, so neither
+   reads as the smaller option. A grid rather than two min-widths: the widths
+   follow the copy, so editing a label cannot leave them mismatched. */
+.hero-cta{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
+  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8)}
+.hero-cta .btn{width:100%}
+/* Stacked on a phone, where equal width means full width. */
+@media (max-width:560px){
+  .hero-cta{grid-auto-flow:row; grid-auto-columns:auto; justify-items:center}
+  .hero-cta .btn{width:auto; min-width:min(280px, 100%)}
+}
+.hero-fine{margin-top:var(--s4); text-align:center}
+/* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
+/* Centred when this notice lived under the home page's centred hero. It only
+   appears on /demo/ now, whose hero is left-aligned, so centring left it
+   floating in the middle of the column with the heading, lede, button and
+   phone number all ranged left around it. align-items stays centre: that is
+   the flag against the line of text, not the block against the page. */
+.ca-note{display:flex; align-items:center; justify-content:flex-start; gap:8px;
+  margin:var(--s3) 0 0}
+.ca-flag{flex:none; border-radius:1.5px; box-shadow:0 0 0 1px rgba(13,23,41,.18)}
+html[data-theme="dark"] .ca-flag{box-shadow:none}
+.hero-split{margin-top:var(--s16)}
+.hero-caps{display:grid; gap:var(--s8); grid-template-columns:1fr;
+  max-width:820px; margin:0 auto}
+@media(min-width:700px){ .hero-caps{grid-template-columns:1fr 1fr; gap:var(--s12)} }
+.cap{text-align:center; max-width:360px; margin:0 auto}
+.cap h3{display:flex; align-items:center; justify-content:center; gap:var(--s2);
+  color:var(--wb); margin-bottom:var(--s3)}
+.cap p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2)}
+
+
+/* Device frame. Real product screenshots go inside; the frame is CSS so it
+   stays sharp and needs no bespoke render. */
+/* The art is nearly square (1500x1165), so a full-bleed width turns into
+   height: on an 1800px laptop it rendered 1398px tall — one and a half
+   screens of phone before the next section. Capped at the content rail it
+   reads as a product shot instead of a backdrop, and the screens stay
+   legible, which is the whole point of showing them. Capping exposes the
+   image's own light background against the page tint, so the fade runs on
+   both axes now and the edges dissolve instead of ending. */
+.hero-art{display:block; width:100%; max-width:var(--rail); margin:var(--s12) auto 0;
+  border-radius:0;
+  -webkit-mask-image:linear-gradient(180deg,#000 88%,transparent 100%),
+    linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg,#000 88%,transparent 100%),
+    linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-composite:intersect}
+.phone{width:min(300px,78vw); margin:0 auto; border-radius:38px;
+  background:#0D1729; padding:10px; border:1px solid rgba(255,255,255,.14)}
+.phone-in{border-radius:29px; overflow:hidden; background:#101A2E; aspect-ratio:9/19}
+.phone-in img{width:100%;height:100%;object-fit:cover;object-position:top}
+.browser{border-radius:14px; overflow:hidden; background:#0D1729;
+  border:1px solid rgba(13,23,41,.14)}
+.browser .chrome{display:flex; gap:6px; padding:10px 12px; background:#1B2740}
+.browser .chrome i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.26)}
+.browser img{width:100%; max-height:320px; object-fit:cover; object-position:top left}
+.slot{display:flex; align-items:center; justify-content:center; text-align:center;
+  padding:var(--s6); color:var(--faint); font-size:13px; line-height:1.5;
+  border:2px dashed rgba(13,23,41,.18); border-radius:var(--r-sm);
+  background:repeating-linear-gradient(45deg,rgba(13,23,41,.03) 0 10px,transparent 10px 20px)}
+
+/* ---- field cards ---- */
+.cards{display:grid; gap:var(--s4); margin-top:var(--s12)}
+@media(min-width:860px){ .cards{grid-template-columns:1fr 1fr} .cards .span2{grid-column:1/-1} }
+.card{border-radius:var(--r-card); padding:var(--s8); overflow:hidden; border:0}
+.card h3{font-size:clamp(22px,2.2vw,28px); line-height:1.15; margin-bottom:var(--s3)}
+.card p{margin:0; font-size:15px; line-height:23px; color:var(--ink-2); max-width:46ch}
+.card{display:flex; flex-direction:column}
+.card-cta{align-self:flex-start; margin-top:var(--s6)}
+.card .shot{margin:var(--s6) calc(-1 * var(--s8)) calc(-1 * var(--s8));
+  overflow:hidden; margin-top:auto; padding-top:var(--s6)}
+.card .shot img{width:100%; display:block;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
+.c-blue{background:var(--f-blue)} .c-cyan{background:var(--f-cyan)}
+.c-wb{background:var(--f-wb)}     .c-sand{background:var(--f-sand)}
+.c-ink{background:#11234B; color:#fff}
+.c-ink p{color:#C3D0E4}
+.c-ink .shot img{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 7%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 7%)}
+.badge{display:inline-block; align-self:flex-start; font-size:11px; font-weight:800; letter-spacing:.08em;
+  text-transform:uppercase; padding:5px 11px; border-radius:var(--r-pill);
+  background:rgba(13,23,41,.08); color:var(--ink-2); margin-bottom:var(--s3)}
+.badge-live{background:rgba(14,147,184,.16); color:#0A6A86}
+.badge-soon{background:rgba(124,58,237,.14); color:#5B21B6}
+
+/* ---- 24-hour timeline ---- */
+.tl-head{text-align:center; max-width:720px; margin:0 auto var(--s16)}
+/* The timeline runs sideways while the page scrolls down. The outer section is
+   made tall; the inner panel sticks to the viewport and the track is moved on
+   the X axis in proportion to how far through that tall section you are. No
+   dragging, no horizontal wheel, and the page never traps you — once the track
+   reaches its end the section scrolls past normally. */
+.tl-pin{position:relative}
+.tl-stick{position:sticky; top:0; height:100vh; display:flex; flex-direction:column;
+  justify-content:center; overflow:hidden}
+.tl-scroll{overflow:hidden; padding-bottom:var(--s4)}
+.tl{position:relative; width:max-content; padding:var(--s16) 0 var(--s8);
+    border-bottom:2px solid var(--ink); display:flex; align-items:flex-end;
+    will-change:transform; padding-left:var(--s6); padding-right:40vw}
+.ev{position:relative; width:230px; flex:0 0 auto; padding-right:var(--s8)}
+.tl-prog{height:3px; background:rgba(13,23,41,.10); border-radius:2px;
+  max-width:var(--rail); margin:var(--s6) auto 0; width:calc(100% - var(--s12))}
+.tl-prog i{display:block; height:100%; width:0; border-radius:2px; background:var(--blue)}
+/* No JS, or someone who asked for less motion: fall back to an ordinary
+   side-scrolling strip rather than a pinned panel that never moves. */
+.no-pin .tl-stick{position:static; height:auto; overflow:visible}
+.no-pin .tl-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.no-pin .tl{transform:none !important}
+.no-pin .tl-prog{display:none}
+@media(prefers-reduced-motion:reduce){
+  .tl-stick{position:static; height:auto; overflow:visible}
+  .tl-scroll{overflow-x:auto}
+  .tl{transform:none !important}
+  .tl-prog{display:none}
+}
+.ev{position:relative; flex:1 1 0; padding-right:var(--s6)}
+.ev::after{content:""; position:absolute; left:0; bottom:calc(-1 * var(--s8));
+  width:1px; height:var(--s8); background:rgba(13,23,41,.22)}
+.ev .t{display:flex; align-items:center; gap:var(--s2); font-size:17px;
+  font-weight:700; margin-bottom:var(--s2)}
+.ev .t i{width:9px;height:9px;border-radius:50%;background:var(--wb);flex:0 0 auto}
+.ev p{margin:0; display:inline-block; font-size:14px; line-height:20px;
+  padding:10px 14px; border-radius:12px; max-width:206px}
+.ev.up{align-self:flex-start; margin-bottom:var(--s16)}
+.e1 .t i{background:#7C3AED} .e1 p{background:var(--f-wb-2)}
+.e2 .t i{background:#C79A4B} .e2 p{background:var(--f-sand)}
+.e3 .t i{background:#0E93B8} .e3 p{background:var(--f-cyan-2)}
+.e4 .t i{background:#2563EB} .e4 p{background:var(--f-blue-2)}
+.tl-foot{margin-top:var(--s6); text-align:center}
+
+/* ---- stats ---- */
+.stats{display:grid; gap:var(--s6); margin-top:var(--s12)}
+@media(min-width:800px){ .stats{grid-template-columns:repeat(3,1fr)} }
+.stat b{display:block; font-size:clamp(40px,5vw,58px); line-height:1;
+  font-weight:800; color:var(--wb); letter-spacing:normal}
+.stat span{display:block; margin-top:var(--s3); font-size:15px; line-height:22px; font-weight:600}
+.stat cite{display:block; margin-top:var(--s2); font-size:12.5px; font-style:normal; color:var(--muted)}
+
+/* ---- the collage ----
+   Below 1000 it is an ordinary two-column grid with the stats stacked under
+   it; the scattered arrangement only happens where there is room for it. */
+.collage-sec{overflow:hidden}
+/* The three figures sit under the photographs rather than inside the grid
+   with them: a free cell is only free until a photo's span changes, and
+   placing them by hand had them land on top of one. */
+/* Photo above, animation below, the two blended rather than butted: the
+   artwork's own ground continues the picture, so the seam has to disappear.
+   The SVG cannot carry the photo itself -- an <img>-loaded SVG fetches
+   nothing external -- so the card stacks them instead. */
+/* The photograph and the message panel are two objects, side by side, and the
+   card's own tint shows between them. They used to be one: the panel was laid
+   absolutely over the picture at a box measured off the file, so the picture
+   had to carry a blank area for it to land on, and the pair read as a single
+   smeared image rather than a phone screen next to a face. A grid gives each
+   its own edge, its own corner radius and, for the panel, its own shadow --
+   which is what makes it read as a thing on top rather than a thing inside.
+   The row is sized by the panel; the photograph covers whatever height that
+   comes to. */
+.card .shot .shot-over{display:grid; grid-template-columns:1fr 1fr;
+  gap:clamp(12px, 2.2vw, 22px); align-items:stretch; line-height:0}
+.card .shot .shot-over > img{display:block; width:100%; height:100%;
+  object-fit:cover; object-position:50% 28%; border-radius:16px}
+/* The panel sits in a pane rather than being sized itself. An <img> cannot
+   clip its own overflow, and object-fit cannot crop one axis only: `cover` on
+   a box taller than the artwork scales to the height and takes the crop out of
+   the SIDES, which lops the rows off left and right. The pane is the clipping
+   box -- the artwork runs to its full width, and whatever is taller than the
+   pane is cut off the bottom, which reads as a list continuing below the
+   fold. */
+.card .shot .shot-over .shot-pane{display:block; overflow:hidden;
+  border-radius:14px; background:#fff; align-self:start;
+  box-shadow:0 14px 34px rgba(13,23,41,.16), 0 2px 6px rgba(13,23,41,.08)}
+.card .shot .shot-over .shot-pane > img{display:block; width:100%; height:auto;
+  border-radius:0; box-shadow:none;
+  -webkit-mask-image:none; mask-image:none}
+/* The personal-line card is the short one of its row, so .card .shot's
+   margin-top:auto parked its picture at the bottom and left 140px of tint
+   hanging between the audio player and the photograph. Here the shot takes
+   the slack instead of the gap: it grows to fill, and both the photograph and
+   the panel grow with it. The panel is cropped from the bottom rather than
+   letterboxed, which reads as a list continuing past the fold. */
+.card.c-blue .shot{margin-top:var(--s6); flex:1; display:flex; align-items:center}
+.card.c-blue .shot .shot-over{flex:1; align-items:stretch}
+/* The two are the same size, and the row is sized by the PANEL rather than by
+   the card. The other way round cannot work: at half the card's width the
+   artwork is 311px tall against a 548px row, and the only ways to close that
+   are to scale it wider than its own column -- which crops the rows off at
+   both sides -- or to leave 237px of white inside the pane. So the panel sets
+   the height, the photograph matches it, and the pair is centred in whatever
+   room the card has, which splits the surplus instead of banking it all above
+   them. */
+.card.c-blue .shot{align-items:center}
+.card.c-blue .shot .shot-over .shot-pane{align-self:stretch}
+/* Cover re-frames this one into a tall box, which pulls the painted wall back
+   into shot; bias down and right so the table and the laptop fill it instead. */
+.card.c-blue .shot .shot-over > img:not(.shot-screen){object-position:58% 68%}
+
+/* Below 560 the two columns are too narrow to read; the panel is the point,
+   so the photograph gives way to a band above it. */
+@media (max-width:560px){
+  .card .shot .shot-over{grid-template-columns:1fr; gap:14px}
+  .card .shot .shot-over > img{height:150px}
+  .card.c-blue .shot{display:block; flex:0 1 auto}
+  /* Stacked, there is nothing to match, so the panel shows whole. */
+  .card.c-blue .shot .shot-over .shot-pane{align-self:start}
+  /* A 150px band off a near-square picture cuts the head off at the mouth if
+     it stays biased downward, so bring it back up on a phone. */
+  .card.c-blue .shot .shot-over > img:not(.shot-screen){object-position:58% 22%}
+}
+
+.shot-stack{display:block; line-height:0}
+.card .shot .shot-photo{display:block; width:100%; height:auto;
+  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
+.card .shot .shot-anim{display:block; width:100%; height:auto;
+  margin-top:-7%; position:relative; z-index:1}
+/* The dark card needs more overlap: its photo fades to the card ground,
+   which is not the artwork's ground, and the gap read as a seam. */
+.card .shot-stack.is-dark .shot-anim{margin-top:-13%}
+
+.cstats{display:grid; grid-template-columns:1fr; gap:var(--s8);
+  max-width:1060px; margin:var(--s12) auto 0; text-align:center}
+@media(min-width:760px){ .cstats{grid-template-columns:repeat(3,1fr); gap:var(--s6)} }
+.cstats .cstat{grid-column:auto; text-align:center}
+.cstats .cstat span,.cstats .cstat cite{margin-left:auto; margin-right:auto}
+.collage{display:grid; grid-template-columns:1fr 1fr; gap:var(--s4); align-items:start}
+.ph{margin:0; border-radius:18px; overflow:hidden; background:var(--bg-soft); aspect-ratio:4/5}
+.ph img{width:100%; height:100%; object-fit:cover}
+.ph .slot{height:100%; border-radius:18px; font-size:12px; font-weight:700;
+  color:var(--muted); text-align:center}
+.cstat b{display:block; font-size:clamp(38px,6vw,54px); line-height:1; font-weight:800;
+  color:var(--wb); letter-spacing:normal}
+.cstat span{display:block; margin-top:var(--s2); font-size:15px; line-height:22px; font-weight:600; max-width:30ch}
+.cstat cite{display:block; margin-top:var(--s1); font-size:12.5px; font-style:normal; color:var(--muted)}
+
+@media(min-width:1000px){
+  /* Placed on an explicit 12x10 grid rather than by percentage offsets: the
+     scatter is deliberate, but no two pieces can land on each other, which is
+     exactly what the percentage version kept doing to the centre block. */
+  .collage{grid-template-columns:repeat(12,1fr); grid-template-rows:repeat(7,1fr);
+    aspect-ratio:16/9; max-width:1060px; margin:0 auto; gap:var(--s4)}
+  .ph{aspect-ratio:auto; height:100%; width:100%}
+  /* Six photographs, scattered but interlocking. The figures used to hold the
+     middle open; with them moved below, the grid closes up to 7 rows so the
+     band is a collage rather than a ring around an empty centre. */
+  .p1{grid-column:5/9;  grid-row:1/4}
+  .p2{grid-column:1/5;  grid-row:2/5}
+  .p3{grid-column:9/13; grid-row:2/5}
+  .p4{grid-column:2/6;  grid-row:5/8}
+  .p5{grid-column:6/9;  grid-row:4/7}
+  .p6{grid-column:9/13; grid-row:5/8}
+  .cstat b{font-size:clamp(30px,3.4vw,44px)}
+  .cstat span{font-size:14px; line-height:20px}
+}
+
+/* ---- closing band ---- */
+.band{background:#11234B; color:#fff; border-radius:var(--r-card);
+  padding:var(--s16) var(--s8); text-align:center}
+.band p{color:#C3D0E4; margin:var(--s4) auto 0; max-width:520px}
+.band .btn-primary{margin-top:var(--s8)}
+
+/* ---- faq ---- */
+.faq-grid{display:grid; gap:var(--s8)}
+@media(min-width:900px){ .faq-grid{grid-template-columns:320px 1fr; gap:var(--s16)} }
+details{border-bottom:1px solid var(--line)}
+summary{display:flex; gap:var(--s4); align-items:flex-start; cursor:pointer;
+  font-size:17px; font-weight:600; line-height:26px; list-style:none;
+  padding:var(--s6) 0; min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+"; color:var(--blue); font-weight:700; font-size:22px; line-height:24px}
+details[open] summary::before{content:"–"}
+details p{margin:0 0 var(--s6) 28px; color:var(--ink-2); font-size:15px; line-height:24px}
+
+footer{background:var(--bg-soft); padding:var(--s16) 0; margin-top:0}
+.foot{display:flex; flex-wrap:wrap; gap:var(--s6); align-items:center; justify-content:space-between}
+
+/* ---- contact ---- */
+.contact{display:grid; gap:var(--s12); grid-template-columns:1fr}
+@media(min-width:940px){ .contact{grid-template-columns:1.25fr .85fr; gap:var(--s16)} }
+.form{display:grid; gap:var(--s4); grid-template-columns:1fr}
+@media(min-width:620px){ .form{grid-template-columns:1fr 1fr} .form .wide{grid-column:1/-1} }
+.form label{display:block}
+.form label span{display:block; font-size:13px; font-weight:700; margin-bottom:6px}
+.form label span em{font-style:normal; font-weight:500; color:var(--muted)}
+.form input,.form select,.form textarea{
+  width:100%; font-family:inherit; font-size:16px; color:var(--ink);
+  background:#fff; border:1px solid rgba(13,23,41,.18); border-radius:10px;
+  padding:13px 14px; min-height:48px}
+.form textarea{min-height:92px; resize:vertical}
+.form input:focus,.form select:focus,.form textarea:focus{
+  outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue)}
+.form .btn{width:100%}
+.in-msg{grid-column:1/-1; font-size:14px; min-height:20px; margin:0; color:var(--muted)}
+.in-msg.err{color:#B42318} .in-msg.ok{color:#0A6A86; font-weight:700}
+.contact{align-items:start}
+.aside{background:#fff; border-radius:var(--r-card); padding:var(--s8);
+  border:1px solid rgba(13,23,41,.07)}
+.aside h3{margin-bottom:var(--s3)}
+.aside > p{font-size:15px; line-height:23px; color:var(--ink-2); margin:0 0 var(--s6)}
+.aside .btn{width:100%; margin-bottom:var(--s3)}
+.alink{font:inherit; color:var(--blue); font-weight:700; background:none;
+  border:0; padding:0; cursor:pointer; text-align:left}
+.alink:hover{text-decoration:underline}
+.aside hr{border:0; border-top:1px solid var(--line); margin:var(--s8) 0 var(--s6)}
+/* Icon rows rather than a bare definition list, so the panel carries the same
+   language as the mega-menu and the cards. .aside a was setting colour on
+   every link in here, which was painting the dark button's label blue on
+   navy — the buttons are excluded now. */
+.arow{display:flex; gap:var(--s3); align-items:flex-start; margin-bottom:var(--s4)}
+.arow:last-child{margin-bottom:0}
+.arow i{flex:0 0 auto; width:34px; height:34px; border-radius:9px; display:grid;
+  place-items:center; background:var(--f-cyan); color:#0A6A86}
+.arow i svg{width:16px; height:16px}
+.arow b{display:block; font-size:13px; font-weight:800; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--muted); white-space:nowrap}
+.arow > div > span{display:block; font-size:15px; line-height:22px;
+  color:var(--ink-2); margin-top:2px}
+.arow a:not(.btn){color:var(--blue); font-weight:700; text-decoration:none}
+.arow a:not(.btn):hover{text-decoration:underline}
+.adot{width:7px; height:7px; border-radius:50%; background:var(--cyan);
+  display:inline-block; vertical-align:middle; position:relative; top:-1px;
+  animation:adot 1.9s ease-in-out infinite}
+@keyframes adot{0%,100%{opacity:1} 50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){ .adot{animation:none} }
+
+/* ---- footer ---- */
+footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
+/* Listen-in on the personal line. Native controls on purpose: they are
+   keyboard- and screen-reader-ready, and a custom player would be one more
+   thing to keep working for no gain in a card this small. */
+.plisten{margin:var(--s6) 0 0}
+.plisten-h{margin:0 0 var(--s3); font-size:13px; font-weight:800;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.plisten-row{display:flex; align-items:center; gap:var(--s4);
+  flex-wrap:wrap; margin-bottom:var(--s3)}
+.plisten-row > span{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--ink)}
+.plisten-row audio{flex:1 1 220px; min-width:0; height:36px; max-width:100%}
+.plisten-n{margin:var(--s2) 0 0}
+.fcols{display:grid; gap:var(--s8); grid-template-columns:1fr}
+@media(min-width:700px){ .fcols{grid-template-columns:1fr 1fr} }
+@media(min-width:1000px){ .fcols{grid-template-columns:1.4fr 1fr 1fr 1fr; gap:var(--s12)} }
+.fcol h4{font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--ink); margin:0 0 var(--s4)}
+.fcol ul{list-style:none; padding:0; margin:0}
+.fcol li{margin-bottom:var(--s3)}
+.fcol a:not(.btn){font-size:15px; color:var(--ink-2); text-decoration:none;
+  display:inline-block; min-height:28px}
+.fcol a:not(.btn):hover{color:var(--blue)}
+.fbrand p{font-size:14px; line-height:22px; color:var(--ink-2); margin:var(--s4) 0 var(--s6); max-width:34ch}
+.fbrand .btn{margin-bottom:var(--s4)}
+.fbot{display:flex; flex-wrap:wrap; gap:var(--s4); justify-content:space-between;
+  align-items:center; margin-top:var(--s12); padding-top:var(--s6);
+  border-top:1px solid var(--line); font-size:13.5px; color:var(--muted)}
+.fbot a{color:var(--muted)}
+.fmeta{margin:0; font-size:14px; line-height:22px; color:var(--ink-2)}
+.fmeta dd{margin:0}
+.fmeta a{color:var(--blue); font-weight:600}
+
+/* Social sits at the foot, above the copyright line. Icon-only, so the row
+   stays quiet; the accessible name carries the platform for screen readers. */
+.fsocial{display:flex; gap:var(--s3); margin:var(--s12) 0 0; padding:0; list-style:none}
+/* White, not --bg-soft: the footer IS --bg-soft, so a soft tile here is
+   invisible and the icons read as glyphs floating under the address. */
+.fsocial a{display:grid; place-items:center; width:40px; height:40px;
+  border-radius:12px; background:#fff; border:1px solid var(--line);
+  color:var(--ink-2); transition:background .15s, color .15s, border-color .15s}
+.fsocial a:hover, .fsocial a:focus-visible{background:var(--f-blue);
+  border-color:transparent; color:var(--blue)}
+.fsocial svg{width:19px; height:19px; display:block}
+.f-h2{margin-top:var(--s8)}
+
+.note{background:#FEF3C7; border-bottom:1px solid #FCD34D; color:#78350F;
+  font-size:13px; font-weight:600; text-align:center; padding:10px var(--s4)}
+
+/* First-visit card. Two ways in: book a call for a business too big or too
+   tangled to self-serve, or build the assistant now. It sits above the Speak
+   orb rather than over the page, so it never covers what the visitor came
+   for, and the markup is in the page (not injected) so attr.js decorates both
+   links with whatever campaign brought them here. Hidden by default: the
+   script shows it, so no-JS and repeat visitors see nothing.
+   The link rules carry two classes on purpose. This stylesheet is lifted into
+   every built page, where `.ported a` sets a link colour and would otherwise
+   outrank a single class — which is how the build label once shipped blue on
+   blue. */
+.vc-meet[hidden]{display:none}
+.vc-meet{position:fixed; right:18px; bottom:120px; z-index:61;
+  width:min(330px, calc(100vw - 36px)); box-sizing:border-box;
+  padding:var(--s6) var(--s6) var(--s4);
+  background:#fff; color:var(--ink);
+  border:1px solid var(--line); border-radius:14px;
+  box-shadow:0 18px 44px rgba(13,23,41,.17), 0 2px 6px rgba(13,23,41,.07);
+  font-family:var(--body);
+  animation:vc-meet-in .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes vc-meet-in{
+  from{opacity:0; transform:translateY(10px) scale(.98)}
+  to{opacity:1; transform:none}
+}
+.vc-meet h2{margin:0 0 6px; font-size:17px; line-height:24px; font-weight:800;
+  letter-spacing:-.01em; padding-right:22px; font-family:var(--body)}
+.vc-meet p{margin:0 0 var(--s4); font-size:14px; line-height:21px;
+  color:var(--ink-2)}
+.vc-meet-acts{display:grid; gap:8px}
+.vc-meet a.vc-meet-build, .vc-meet a.vc-meet-book{display:block;
+  text-align:center; text-decoration:none; padding:11px var(--s4);
+  border-radius:var(--r-pill); font-size:14px; font-weight:800; line-height:1.2}
+/* The one button that starts the self-serve path: on the card, on /demo/ and
+   on the plan we steer people to. Blue throughout -- a slow lift to a lighter
+   blue and back, rather than a change of colour, so it reads as the live
+   thing on the page and still reads as our button. The violet belongs to the
+   "Most popular" badge; two different shiny things beside each other is one
+   too many. */
+.btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
+  background:linear-gradient(100deg,
+    var(--blue) 0%, #5B9BFF 48%, var(--blue) 100%);
+  background-size:220% 100%; background-position:0% 50%;
+  border:1px solid transparent; color:#fff;
+  animation:vc-shine 6s ease-in-out infinite}
+@keyframes vc-shine{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+/* and a glare passing over it, which is the part that reads as "shiny" at a
+   glance. Its own element so the label is never washed out: the sweep sits
+   above the gradient and below the text. */
+.btn.btn-shine, .vc-meet a.vc-meet-build{position:relative; overflow:hidden}
+/* The glare passes over the label rather than behind it: behind the button's
+   own background is where a negative z-index would put it, which is to say
+   nowhere. Kept light enough that the label stays readable through it. */
+.btn.btn-shine::after, .vc-meet a.vc-meet-build::after{
+  content:""; position:absolute; top:0; bottom:0; left:-60%; width:45%;
+  pointer-events:none; transform:skewX(-18deg);
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%, rgba(255,255,255,.3) 50%, rgba(255,255,255,0) 100%);
+  animation:vc-glare 4.6s ease-in-out infinite}
+@keyframes vc-glare{
+  0%{left:-60%}
+  55%,100%{left:115%}
+}
+@media (prefers-reduced-motion: reduce){
+  .btn.btn-shine, .ported .btn.btn-shine, .vc-meet a.vc-meet-build{
+    animation:none; background-position:18% 50%}
+  .btn.btn-shine::after, .vc-meet a.vc-meet-build::after{display:none}
+}
+.vc-meet a.vc-meet-book{background:#fff; color:var(--ink);
+  border:1px solid var(--line)}
+.vc-meet a:hover{filter:brightness(.96)}
+.vc-meet a:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+.vc-meet-x{position:absolute; top:8px; right:8px; width:30px; height:30px;
+  display:grid; place-items:center; padding:0; cursor:pointer;
+  background:none; border:0; border-radius:50%;
+  color:var(--muted); font-size:19px; line-height:1}
+.vc-meet-x:hover{background:var(--bg-soft); color:var(--ink)}
+.vc-meet-x:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  .vc-meet{animation:none}
+}
+/* The "Hear it" button (#vc-bubble) takes the bottom 104px of the right-hand
+   corner, so the card sits above it with a gap of 16px (bottom:120px)
+   instead of overlapping its top edge. On a phone the orb and this card cannot
+   share the corner, so the card spans the width above it. */
+@media (max-width:460px){
+  .vc-meet{right:12px; left:12px; width:auto; bottom:120px}
+}
+
+
+.vc-stage{position:relative; width:230px; height:230px; margin:0 auto var(--s2);
+  display:grid; place-items:center}
+.vc-field-slot{position:absolute; inset:0;
+  transform:scale(var(--field,1)); transition:transform .12s ease-out}
+.vc-field{position:absolute; inset:0; width:100%; height:100%;
+  transform-origin:50% 50%; animation:vcspin 46s linear infinite, vcbreathe 13s ease-in-out infinite}
+.vc-field.b{animation:vcspin-r 71s linear infinite, vcbreathe 17s ease-in-out infinite -6s;
+  opacity:.6}
+.vc-stage.is-live .vc-field{animation-name:vcspin,vcswell}
+.vc-stage.is-live .vc-field.b{animation-name:vcspin-r,vcswell}
+@media(prefers-reduced-motion:reduce){ .vc-field{animation:none} }
+.vc-orb{position:relative; width:112px; height:112px; margin:0;
+  transform:scale(var(--orb,1)); transition:transform .09s ease-out;
+  border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 34% 30%, #BFE3F5 0%, #9EC4F7 42%, #A89BF2 100%)}
+.vc-orb::before{content:""; position:absolute; inset:-14px; border-radius:50%;
+  background:radial-gradient(circle, color-mix(in srgb,var(--blue) 26%,transparent) 0%, transparent 68%);
+  transform:scale(var(--beat,1)); transition:transform .09s ease-out}
+.vc-orb svg{position:relative; width:34px; height:34px; color:#10224A}
+.vc-orb.is-live::before{animation:vcbeat 1.5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){ .vc-orb.is-live::before{animation:none} }
+
+.vc-meter[hidden]{display:none}
+/* Block, because the hero's meter is a <span>: an inline box ignores both
+   max-width and vertical margin, so it ran the full width of the hero. */
+.vc-meter{display:block; margin:0 0 var(--s4)}
+/* display:block because the track is a <span>: inline boxes ignore height,
+   so the bar rendered as nothing while its label showed fine. */
+.vc-meter-track{display:block; height:5px; border-radius:999px;
+  background:var(--f-blue-2); overflow:hidden}
+.vc-meter-fill{display:block; height:100%; width:100%; border-radius:999px;
+  background:var(--blue); transition:width .9s linear}
+.vc-meter-fill.is-low{background:#DC2626}
+.vc-meter-t{display:block; margin-top:6px; font-size:12.5px; font-weight:700;
+  color:var(--muted)}
+@media(prefers-reduced-motion:reduce){ .vc-meter-fill{transition:none} }
+.vc-hero{display:block; margin:var(--s4) auto 0; padding:0; border:0;
+  background:none; cursor:pointer; font-family:inherit; text-align:center}
+.vc-hero .vc-stage{width:min(300px,62vw); height:min(300px,62vw); margin:0 auto}
+@media(min-width:700px){ .vc-hero{margin-top:var(--s6)} .vc-hero .vc-stage{width:284px; height:284px} }
+/* A short laptop viewport would cut the line under the orb, so the orb gives
+   back what the viewport is missing. */
+@media(min-width:700px) and (max-height:860px){
+  .vc-hero{margin-top:var(--s3)}
+  .vc-hero .vc-stage{width:208px; height:208px}
+}
+.vc-hero .vc-orb{width:38%; height:38%}
+.vc-hero .vc-orb svg{width:32%; height:32%; min-width:26px; min-height:26px}
+.vc-hero-can{display:block; max-width:46ch; margin:6px auto 0; font-size:13.5px;
+  line-height:19px; color:var(--muted)}
+/* The demo-line number is the one thing in here worth tapping. */
+.vc-hero-can a{color:var(--blue); font-weight:600; text-decoration:none;
+  white-space:nowrap}
+.vc-hero-can a:hover{text-decoration:underline}
+.vc-hero-lbl{display:inline-flex; align-items:center; gap:8px; margin-top:var(--s2);
+  font-size:15px; font-weight:700; color:var(--blue)}
+.vc-hero-lbl::before{content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--cyan); animation:adot 1.9s ease-in-out infinite}
+.vc-hero:hover .vc-orb{filter:brightness(1.05)}
+.vc-hero:hover .vc-hero-lbl{color:var(--blue-dk)}
+.vc-hero:focus-visible{outline:2px solid var(--blue); outline-offset:6px; border-radius:20px}
+/* While the call runs the hero says what is happening where the prompt was —
+   the page does not grow a dialog around it. */
+.vc-hero-live{display:none}
+.vc-hero.is-calling .vc-hero-lbl, .vc-hero.is-calling .vc-hero-can{display:none}
+.vc-hero.is-calling .vc-hero-live{display:block}
+.vc-hero-state{display:inline-flex; align-items:center; gap:8px; font-size:15px;
+  font-weight:700; color:var(--blue); min-height:22px}
+.vc-hero-state::before{content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--cyan); animation:adot 1.9s ease-in-out infinite}
+/* One line at a time, and it goes on its own. A transcript that piles up turns
+   the hero into a log; this is just proof it heard you. */
+.vc-hero-line{display:block; max-width:40ch; margin:6px auto 0; min-height:38px;
+  font-size:14.5px; line-height:19px; color:var(--muted);
+  opacity:0; transition:opacity .5s ease}
+.vc-hero-line.in{opacity:1}
+.vc-hero .vc-meter{max-width:260px; margin:var(--s3) auto 0}
+.vc-hero .vc-meter-t{text-align:center}
+.vc-hero-line b{color:var(--ink-2); font-weight:700}
+@media(prefers-reduced-motion:reduce){
+  .vc-hero-state::before{animation:none}
+  .vc-hero-line{transition:none}
+}
+@media(prefers-reduced-motion:reduce){ .vc-hero-lbl::before{animation:none} }
+
+/* ---- the first-visit nudge ----
+   The orb is the strongest thing on this site and the quietest: a stranger on
+   /pricing sees a small sphere and no reason to press it. One line, once, then
+   never again. Not on the home page, where the hero already says "Tap to talk
+   to it now" and offers both buttons -- a third invitation there would be
+   noise, not help. */
+@keyframes vcspin{to{rotate:360deg}}
+@keyframes vcspin-r{to{rotate:-360deg}}
+@keyframes vcbreathe{0%,100%{scale:1} 50%{scale:1.045}}
+.vc-stage.is-live .vc-field{animation-name:vcspin,vcswell}
+.vc-stage.is-live .vc-field.b{animation-name:vcspin-r,vcswell}
+@keyframes vcswell{0%,100%{opacity:.75} 30%{opacity:1} 60%{opacity:.85}}
+@media(prefers-reduced-motion:reduce){ .vc-field{animation:none} }
+.vc-orb{position:relative; width:112px; height:112px; margin:0;
+  transform:scale(var(--orb,1)); transition:transform .09s ease-out;
+  border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 34% 30%, #BFE3F5 0%, #9EC4F7 42%, #A89BF2 100%)}
+.vc-orb::before{content:""; position:absolute; inset:-14px; border-radius:50%;
+  background:radial-gradient(circle, color-mix(in srgb,var(--blue) 26%,transparent) 0%, transparent 68%);
+  transform:scale(var(--beat,1)); transition:transform .09s ease-out}
+.vc-orb svg{position:relative; width:34px; height:34px; color:#10224A}
+.vc-orb.is-live::before{animation:vcbeat 1.5s ease-in-out infinite}
+@keyframes vcbeat{0%,100%{transform:scale(1);opacity:.55} 28%{transform:scale(1.22);opacity:.95}
+  46%{transform:scale(1.06);opacity:.7} 70%{transform:scale(1.16);opacity:.85}}
+@media(prefers-reduced-motion:reduce){ .vc-orb.is-live::before{animation:none} }
+
+.vc-state{font-size:14px; font-weight:700; color:var(--ink); min-height:20px}
+/* How much of the visit's 90 seconds is left. Shown as a bar rather than a
+   number alone, because a bar is read at a glance mid-conversation. */
+.vc-meter[hidden]{display:none}
+/* Block, because the hero's meter is a <span>: an inline box ignores both
+   max-width and vertical margin, so it ran the full width of the hero. */
+.vc-meter{display:block; margin:0 0 var(--s4)}
+/* display:block because the track is a <span>: inline boxes ignore height,
+   so the bar rendered as nothing while its label showed fine. */
+.vc-meter-track{display:block; height:5px; border-radius:999px;
+  background:var(--f-blue-2); overflow:hidden}
+.vc-meter-fill{display:block; height:100%; width:100%; border-radius:999px;
+  background:var(--blue); transition:width .9s linear}
+.vc-meter-fill.is-low{background:#DC2626}
+.vc-meter-t{display:block; margin-top:6px; font-size:12.5px; font-weight:700;
+  color:var(--muted)}
+@media(prefers-reduced-motion:reduce){ .vc-meter-fill{transition:none} }
+.vc-sub{font-size:13px; line-height:19px; color:var(--muted); margin:6px 0 var(--s4)}
+  font-size:13.5px; line-height:19px}
+.vc-body .btn{width:100%}
+
+/* The same orb, sitting in the hero so it is the first thing on the page.
+   Clicking it opens the panel and starts the call in that one gesture. */
+.vc-hero{display:block; margin:var(--s4) auto 0; padding:0; border:0;
+  background:none; cursor:pointer; font-family:inherit; text-align:center}
+.vc-hero .vc-stage{width:min(300px,62vw); height:min(300px,62vw); margin:0 auto}
+@media(min-width:700px){ .vc-hero{margin-top:var(--s6)} .vc-hero .vc-stage{width:284px; height:284px} }
+/* A short laptop viewport would cut the line under the orb, so the orb gives
+   back what the viewport is missing. */
+@media(min-width:700px) and (max-height:860px){
+  .vc-hero{margin-top:var(--s3)}
+  .vc-hero .vc-stage{width:208px; height:208px}
+}
+.vc-hero .vc-orb{width:38%; height:38%}
+.vc-hero .vc-orb svg{width:32%; height:32%; min-width:26px; min-height:26px}
+.vc-hero-can{display:block; max-width:46ch; margin:6px auto 0; font-size:13.5px;
+  line-height:19px; color:var(--muted)}
+/* The demo-line number is the one thing in here worth tapping. */
+.vc-hero-can a{color:var(--blue); font-weight:600; text-decoration:none;
+  white-space:nowrap}
+.vc-hero-can a:hover{text-decoration:underline}
+.vc-hero-lbl{display:inline-flex; align-items:center; gap:8px; margin-top:var(--s2);
+  font-size:15px; font-weight:700; color:var(--blue)}
+.vc-hero-lbl::before{content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--cyan); animation:adot 1.9s ease-in-out infinite}
+.vc-hero:hover .vc-orb{filter:brightness(1.05)}
+.vc-hero:hover .vc-hero-lbl{color:var(--blue-dk)}
+.vc-hero:focus-visible{outline:2px solid var(--blue); outline-offset:6px; border-radius:20px}
+/* While the call runs the hero says what is happening where the prompt was —
+   the page does not grow a dialog around it. */
+.vc-hero-live{display:none}
+.vc-hero.is-calling .vc-hero-lbl, .vc-hero.is-calling .vc-hero-can{display:none}
+.vc-hero.is-calling .vc-hero-live{display:block}
+.vc-hero-state{display:inline-flex; align-items:center; gap:8px; font-size:15px;
+  font-weight:700; color:var(--blue); min-height:22px}
+.vc-hero-state::before{content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--cyan); animation:adot 1.9s ease-in-out infinite}
+/* One line at a time, and it goes on its own. A transcript that piles up turns
+   the hero into a log; this is just proof it heard you. */
+.vc-hero-line{display:block; max-width:40ch; margin:6px auto 0; min-height:38px;
+  font-size:14.5px; line-height:19px; color:var(--muted);
+  opacity:0; transition:opacity .5s ease}
+.vc-hero-line.in{opacity:1}
+.vc-hero .vc-meter{max-width:260px; margin:var(--s3) auto 0}
+.vc-hero .vc-meter-t{text-align:center}
+.vc-hero-line b{color:var(--ink-2); font-weight:700}
+@media(prefers-reduced-motion:reduce){
+  .vc-hero-state::before{animation:none}
+  .vc-hero-line{transition:none}
+}
+@media(prefers-reduced-motion:reduce){ .vc-hero-lbl::before{animation:none} }
+
+/* ---- the first-visit nudge ----
+   The orb is the strongest thing on this site and the quietest: a stranger on
+   /pricing sees a small sphere and no reason to press it. One line, once, then
+   never again. Not on the home page, where the hero already says "Tap to talk
+   to it now" and offers both buttons -- a third invitation there would be
+   noise, not help. */
+.vc-nudge{position:fixed; right:100px; bottom:34px; z-index:62;
+  display:flex; align-items:center; gap:10px; max-width:calc(100vw - 130px);
+  background:#fff; color:var(--ink); font-size:14.5px; font-weight:600;
+  line-height:1.3; padding:11px 13px 11px 15px; border-radius:12px;
+  border:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow:0 8px 30px rgba(16,34,74,.18);
+  animation:vcnudge .34s cubic-bezier(.2,.9,.3,1.2) both}
+.vc-nudge::after{content:""; position:absolute; right:-6px; bottom:20px;
+  width:12px; height:12px; background:#fff;
+  border-right:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-top:1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  transform:rotate(45deg)}
+.vc-nudge button{border:0; background:none; cursor:pointer; padding:0 2px;
+  font:inherit; font-size:18px; line-height:1; color:#8295B8}
+
+/* =====================================================================
+   RIGHT-TO-LEFT LAYER
+   Everything above this line is the home page's stylesheet, unchanged.
+   Below is only what a direction flip actually breaks.
+   ===================================================================== */
+html{direction:rtl}
+body{direction:rtl;
+  font-family:'Vazirmatn','Noto Naskh Arabic',Tahoma,system-ui,sans-serif;
+  line-height:1.85}
+/* Persian never takes negative tracking: the letters join, and tightening
+   them collapses the joins until the word stops being a word. The home
+   page sets -.02em and tighter on its headings. */
+h1,h2,h3,h4,.lede,.eyebrow,.btn{letter-spacing:normal}
+h1,h2,h3{line-height:1.5}
+/* .pay is the home page's accent: Instrument Serif, italic. That face has
+   no Persian glyphs at all, so the browser fell back to whatever it had
+   and synthesised the slant -- the accent line came out in a different,
+   wrong-looking typeface.
+
+   Selector matched to the home page's own (h1 .pay, h2 .pay, h3 .pay,
+   0-1-1) rather than a bare .pay, which loses to it and silently does
+   nothing. Here the accent carries colour and keeps the body face. */
+h1 .pay, h2 .pay, h3 .pay{font-family:inherit; font-style:normal;
+  font-weight:inherit; letter-spacing:normal; color:var(--blue)}
+/* English copy inside an rtl container puts its own full stops and
+   brackets on the wrong side, so the footer goes back the other way. */
+footer{direction:ltr; text-align:left;
+  font-family:'Manrope',system-ui,sans-serif; line-height:1.7}
+footer .beta-tag{display:none}
+/* Latin runs inside Persian sentences (a product name, an English
+   question) need their own direction or bidi reorders their punctuation. */
+.ltr{direction:ltr; unicode-bidi:isolate; display:inline-block}
+
+/* The page's own few pieces, in the home page's tokens.
+
+   Every class here is prefixed fa-. The first pass used .bar for the top
+   strip and it collided with the site's own nav bar, which is also .bar:
+   the site rule won and the strip stopped laying out. Anything new on
+   this page takes the prefix so that cannot happen again. (.fine, .wrap,
+   .lede, .pay, .btn and the rest are the home page's classes, reused
+   deliberately -- that is the whole point of the lift.) */
+.fa-bar{border-bottom:1px solid var(--line); padding:14px 0}
+.fa-bar .wrap{display:flex; align-items:center; justify-content:space-between;
+  gap:16px}
+.fa-brand{display:flex; align-items:center; gap:10px; text-decoration:none;
+  color:var(--ink); font-weight:800; font-size:18px}
+.fa-brand img{width:38px; height:auto; display:block}
+.fa-en{font-size:14px; font-weight:700; text-decoration:none; color:var(--muted)}
+.fa-en:hover{color:var(--blue-dk)}
+
+.fa-steps{list-style:none; margin:0; padding:0; display:grid;
+  grid-template-columns:repeat(3,1fr); gap:var(--s6); counter-reset:s}
+.fa-steps li{background:#fff; border-radius:var(--r-card); overflow:hidden;
+  counter-increment:s;
+  box-shadow:0 10px 26px rgba(13,23,41,.06), 0 1px 3px rgba(13,23,41,.04)}
+.fa-steps img{display:block; width:100%; height:152px; object-fit:cover}
+.fa-steps .fa-step-in{padding:clamp(20px,2.6vw,26px)}
+/* The counter moved onto the inner box when the photo went in: on the li it
+   would have been the first child and pushed the photo down the card. */
+.fa-steps .fa-step-in::before{content:counter(s); display:grid;
+  place-items:center; width:34px; height:34px; border-radius:50%;
+  background:var(--blue); color:#fff; font-weight:800; font-size:15px;
+  margin-bottom:var(--s3); font-family:'Manrope',sans-serif}
+.fa-steps p{margin:0}
+
+/* The differentiator list, with a photograph alongside it. */
+.fa-diff{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,400px);
+  gap:clamp(24px,4vw,52px); align-items:center}
+.fa-diff .fa-ticks{grid-template-columns:1fr}
+.fa-diff-ph{width:100%; height:auto; display:block; border-radius:var(--r-card);
+  box-shadow:0 18px 40px rgba(13,23,41,.10), 0 2px 6px rgba(13,23,41,.05)}
+
+.fa-band{display:block; width:100%; height:clamp(200px,32vw,360px);
+  object-fit:cover; object-position:50% 34%; border-radius:var(--r-card);
+  box-shadow:0 18px 40px rgba(13,23,41,.10)}
+
+.fa-ticks{list-style:none; margin:0; padding:0; display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:var(--s4)}
+.fa-ticks li{background:#fff; border-radius:18px; padding:18px 22px;
+  display:flex; align-items:flex-start; gap:12px; font-weight:600;
+  color:var(--ink); line-height:1.7;
+  box-shadow:0 8px 22px rgba(13,23,41,.06), 0 1px 3px rgba(13,23,41,.04)}
+.fa-ticks svg{width:21px; height:21px; color:var(--blue); flex:none;
+  margin-top:5px}
+
+.fa-vs{display:grid; grid-template-columns:1fr 1fr; gap:var(--s4);
+  margin-top:var(--s8)}
+.fa-vs > div{border-radius:var(--r-card); padding:clamp(20px,2.6vw,28px)}
+.fa-vs h3{margin-bottom:var(--s6)}
+.fa-vs ul{list-style:none; margin:0; padding:0; display:flex;
+  flex-direction:column; gap:14px}
+.fa-vs li{display:flex; align-items:flex-start; gap:10px; line-height:1.75}
+.fa-vs li svg{width:19px; height:19px; flex:none; margin-top:6px}
+.fa-them{background:var(--bg-soft); color:var(--ink-2)}
+.fa-them h3{color:var(--muted)}
+.fa-them li svg{color:#94A3B8}
+.fa-us{background:var(--f-blue)}
+.fa-us li svg{color:var(--blue)}
+
+.fa-who{list-style:none; margin:var(--s8) 0 0; padding:0; display:grid;
+  grid-template-columns:repeat(4,1fr); gap:var(--s4)}
+.fa-who li{border-radius:18px; overflow:hidden; background:#fff;
+  box-shadow:0 10px 26px rgba(13,23,41,.07)}
+.fa-who img{display:block; width:100%; height:180px; object-fit:cover}
+.fa-who b{display:block; padding:14px 16px 16px; font-size:15.5px}
+
+.fa-chips{list-style:none; margin:var(--s6) auto 0; padding:0; display:flex;
+  flex-wrap:wrap; gap:9px; justify-content:center; max-width:640px}
+.fa-chips li{background:#fff; border-radius:var(--r-pill); padding:8px 16px;
+  font-size:14.5px; color:var(--ink-2);
+  box-shadow:0 4px 14px rgba(13,23,41,.06), inset 0 0 0 1px var(--line)}
+
+@media (max-width:900px){ .fa-steps{grid-template-columns:1fr}
+  .fa-steps img{height:190px}
+  .fa-who{grid-template-columns:repeat(2,1fr)}
+  .fa-diff{grid-template-columns:1fr}
+  .fa-diff .fa-ticks{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))} }
+@media (max-width:640px){ .fa-vs{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div class="fa-bar">
+  <div class="wrap">
+    <a class="fa-brand" href="/persian/">
+      <img src="/logo-mark.png" width="390" height="174" alt=""><span>ویس‌کپچرز</span>
+    </a>
+    <a class="fa-en ltr" href="/" hreflang="en" lang="en">English</a>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>منشی تلفنی هوش مصنوعی</p>
+      <h1>به هر تماسی پاسخ داده می‌شود.<br>به فارسی.<br><span class="pay">خلاصه‌اش برایتان پیامک می‌شود.</span></h1>
+      <p class="lede">تلفن کسب‌وکارتان را شبانه‌روز پاسخ می‌دهد، به فارسی و انگلیسی، و وسط صحبت هم به‌راحتی زبان عوض می‌کند.</p>
+
+      <button type="button" class="vc-hero" id="go"
+              aria-label="همین حالا با منشی صحبت کنید">
+        <div class="vc-stage" id="stage">
+          <div class="vc-field-slot" id="field-slot"></div>
+          <div class="vc-orb" id="orb">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 15zm6-3.5a6 6 0 01-5 5.92V21h-2v-3.58a6 6 0 01-5-5.92h2a4 4 0 008 0z"/></svg>
+          </div>
+        </div>
+        <span class="vc-hero-lbl">بزنید و همین حالا با آن صحبت کنید</span>
+        <span class="vc-hero-can">پاسخ می‌دهد، سؤال می‌پرسد و قرار می‌گذارد، درست مثل روی خط خودتان. هر تماس حداکثر ۴ دقیقه است.</span>
+        <span class="vc-hero-live">
+          <span class="vc-hero-state" id="st">در حال اتصال…</span>
+          <span class="vc-hero-line" id="line" aria-live="polite"></span>
+          <span class="vc-meter" id="meter" hidden><span class="vc-meter-track"><span class="vc-meter-fill" id="fill"></span></span><span class="vc-meter-t" id="meter-t"></span></span>
+        </span>
+      </button>
+
+      <ul class="fa-chips" aria-hidden="true">
+        <li>ساعت کاریتون چطوریه؟</li>
+        <li>مشاوره‌ی اولتون رایگانه؟</li>
+        <li>پِی‌رول هم انجام می‌دین؟</li>
+        <li>یه نامه از سی‌آر‌ای برام اومده</li>
+        <li><span class="ltr">Can we switch to English?</span></li>
+      </ul>
+
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://calendly.com/hello-voicecaptures" target="_blank" rel="noopener">رزرو یک جلسه‌ی ۳۰ دقیقه‌ای</a>
+        <a class="btn btn-ghost" href="https://wa.me/amir_vc" target="_blank" rel="noopener">پیام در واتس‌اپ</a>
+      </div>
+      <p class="fine" style="max-width:54ch; margin-top:var(--s6); color:var(--faint)">این تماس برای بهبود کیفیت ضبط می‌شود. لطفاً اطلاعات شخصی یا مالی نگویید. <a href="/privacy/">حریم خصوصی</a></p>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg-soft)">
+  <div class="wrap">
+    <div class="tl-head" style="margin-bottom:var(--s8)">
+      <h2>سه قدم، <span class="pay">همین.</span></h2>
+    </div>
+    <ol class="fa-steps">
+      <li><img src="/img/sx-pro.webp" width="1000" height="667" loading="lazy" decoding="async" alt="تلفنی که در یک دفتر کاری زنگ می‌زند"><div class="fa-step-in"><p>تماس‌هایی که فرصت پاسخ دادن به آن‌ها را ندارید، به منشی ویس‌کپچرز وصل می‌شود.</p></div></li>
+      <li><img src="/img/sx-clinic.webp" width="1000" height="666" loading="lazy" decoding="async" alt="پذیرش یک کلینیک"><div class="fa-step-in"><p>منشی به فارسی یا انگلیسی پاسخ می‌دهد، به پرسش‌ها جواب می‌دهد و پیام می‌گیرد.</p></div></li>
+      <li><img src="/img/sx-food.webp" width="1000" height="666" loading="lazy" decoding="async" alt="صاحب یک کسب‌وکار پشت پیشخوان"><div class="fa-step-in"><p>خلاصه‌ی تماس همان لحظه با پیامک برایتان می‌آید.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="tl-head" style="margin-bottom:var(--s8)">
+      <h2>کارهایی که یک منشی انگلیسی‌زبان <span class="pay">نمی‌تواند انجام دهد.</span></h2>
+    </div>
+    <div class="fa-diff">
+    <ul class="fa-ticks">
+      <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>فارسی محاوره‌ای، نه کتابی</li>
+      <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>جابه‌جایی راحت بین فارسی و انگلیسی</li>
+      <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>اسم‌ها را با حروف انگلیسی هجی و تأیید می‌کند</li>
+      <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>شماره‌ها را به سبک ایرانی می‌فهمد و همان‌طور تکرار می‌کند</li>
+      <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>تماس‌های فوری را جداگانه علامت می‌زند</li>
+    </ul>
+    <img class="fa-diff-ph" src="/img/p-pro-in.webp" width="1400" height="787" loading="lazy" decoding="async" alt="کارمند یک دفتر در حال صحبت با تلفن">
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg-soft)">
+  <div class="wrap">
+    <div class="tl-head" style="margin-bottom:var(--s4)">
+      <h2>چرا چت‌جی‌پی‌تی و کلاد <span class="pay">جای این را نمی‌گیرند؟</span></h2>
+    </div>
+    <p class="lede">آن‌ها دستیارهای عمومی و خوبی هستند، اما برای کار دیگری ساخته شده‌اند: شما یک برنامه را باز می‌کنید و تایپ می‌کنید. این یکی یک خط تلفن است که به جای شما پاسخ می‌دهد.</p>
+    <div class="fa-vs">
+      <div class="fa-them">
+        <h3>یک دستیار چت عمومی</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg>شماره تلفن ندارد. مشتری نمی‌تواند به آن زنگ بزند.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg>مشتری باید برنامه داشته باشد، حساب بسازد و تایپ کند.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg>فقط وقتی پاسخ می‌دهد که خودتان از آن بپرسید.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg>قرار را در تقویم شما نمی‌گذارد.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg>بعد از تماس خلاصه‌ای برای شما نمی‌فرستد.</li>
+        </ul>
+      </div>
+      <div class="fa-us">
+        <h3>ویس‌کپچرز</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>روی همان شماره‌ی فعلی کسب‌وکارتان پاسخ می‌دهد.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>مشتری فقط زنگ می‌زند. چیزی نصب نمی‌کند و حساب نمی‌سازد.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>برای تلفن ساخته شده: نوبت صحبت، میان کلام پریدن، سر و صدای پس‌زمینه.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>قرار را مستقیم در تقویم خودتان می‌گذارد.</li>
+          <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>خلاصه‌ی هر تماس را همان موقع برایتان پیامک می‌کند.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine" style="margin-top:var(--s8); max-width:74ch; color:var(--muted)">بسیاری از همین مدل‌ها زیر کار صدای ما هم هستند. تفاوت اصلی در مدل نیست، در چیزی است که دور آن ساخته شده: شماره، تقویم، پیامک و یک مکالمه‌ی واقعی تلفنی به فارسی.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="tl-head" style="margin-bottom:0">
+      <h2>برای حسابدارها، کلینیک‌ها، مشاوران املاک و <span class="pay">هر کسب‌وکاری که مشتری فارسی‌زبان دارد.</span></h2>
+    </div>
+    <ul class="fa-who">
+      <li><img src="/img/sec-pro.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="میز کار یک دفتر حسابداری"><b>حسابدارها و دفترهای مالی</b></li>
+      <li><img src="/img/sec-clinic.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="اتاق درمان یک کلینیک"><b>دندان‌پزشک‌ها و کلینیک‌ها</b></li>
+      <li><img src="/img/sec-cafe.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="پیشخوان یک رستوران"><b>رستوران‌ها و کافه‌ها</b></li>
+      <li><img src="/img/sec-salon.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="صندلی یک سالن زیبایی"><b>سالن‌ها و خدمات زیبایی</b></li>
+    </ul>
+  </div>
+</section>
+
+<section class="fa-band-sec" style="padding-top:0">
+  <div class="wrap">
+    <img class="fa-band" src="/img/wb-photo.webp" width="1400" height="511" loading="lazy" decoding="async" alt="دو صاحب کسب‌وکار پشت پیشخوان مغازه‌شان">
+  </div>
+</section>
+
+<section id="contact" style="background:var(--f-cyan)">
+  <div class="wrap" style="text-align:center">
+    <h2>می‌خواهید روی خط خودتان امتحانش کنید؟</h2>
+    <p class="lede" style="margin-inline:auto">یک جلسه‌ی کوتاه بگذارید تا با هم ببینیم روی تلفن کسب‌وکار شما چطور پاسخ می‌دهد.</p>
+    <div class="hero-cta" style="justify-content:center; margin-top:var(--s8)">
+      <a class="btn btn-primary" href="https://calendly.com/hello-voicecaptures" target="_blank" rel="noopener">رزرو یک جلسه‌ی ۳۰ دقیقه‌ای</a>
+      <a class="btn btn-ghost" href="https://wa.me/amir_vc" target="_blank" rel="noopener">پیام در واتس‌اپ</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fcol fbrand">
+        <a class="brand" href="/" aria-label="VoiceCaptures home"><img src="/logo-mark.png" width="390" height="174" alt=""><span>VoiceCaptures</span></a>
+        <p>An AI receptionist that answers on your existing number, books into your
+        calendar and texts you the details.</p>
+        <a class="btn btn-primary btn-sm" href="/demo/?src=preview">Build your assistant</a>
+        <dl class="fmeta">
+          <dd><a href="tel:+16476921081">(647)&nbsp;692-1081</a> &middot; demo line</dd>
+          <dd><a href="mailto:hello@voicecaptures.com">hello@voicecaptures.com</a></dd>
+          <dd>Toronto, Ontario, Canada</dd>
+        </dl>
+      </div>
+      <div class="fcol">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/#how">How it answers</a></li>
+          <li><a href="/pricing/">Plans &amp; pricing</a></li>
+          <li><a href="/faq/">Common questions</a></li>
+          <li><a href="/sectors/">Sectors</a></li>
+          <li><a href="/win-back/">Win-back campaigns</a></li>
+        </ul>
+      </div>
+      <div class="fcol">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/careers/">Careers</a></li>
+          <li><a href="/#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="fcol">
+        <h4>Get started</h4>
+        <ul>
+          <li><a href="/demo/?src=preview">Build a demo assistant</a></li>
+          <li><a href="/playground/">Playground</a></li>
+          <li><a href="/persian/" hreflang="fa" lang="fa">فارسی</a></li>
+          <li><a href="/login">Client dashboard</a></li>
+        </ul>
+        <h4 class="f-h2">Legal</h4>
+        <ul>
+          <li><a href="/privacy/">Privacy Policy</a></li>
+          <li><a href="/caller-texts/">Caller texts</a></li>
+          <li><a href="/terms/">Terms of Service</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="fbot">
+      <span>&copy; 2026 VoiceCaptures</span>
+      <span>Answers &middot; Qualifies &middot; Books</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* The orb's field drawing, lifted from talk.js by build-persian.py so the
+   sphere here is the same object as the one on the home page. */
+(function(){
+  var slot = document.getElementById("field-slot");
+  if (!slot) return;
+  var F = '<g stroke="#5B7CC4" stroke-width="0.6" fill="none"><line x1="188.5" y1="128.6" x2="201.6" y2="130.9" opacity="0.16"/><line x1="188.5" y1="128.6" x2="186.9" y2="113.2" opacity="0.17"/><line x1="188.8" y1="144.8" x2="186.0" y2="154.9" opacity="0.23"/><line x1="188.8" y1="144.8" x2="203.3" y2="144.2" opacity="0.16"/><line x1="188.8" y1="144.8" x2="198.6" y2="160.7" opacity="0.10"/><line x1="186.0" y1="154.9" x2="198.6" y2="160.7" opacity="0.14"/><line x1="186.0" y1="154.9" x2="179.3" y2="172.8" opacity="0.13"/><line x1="186.0" y1="154.9" x2="203.3" y2="144.2" opacity="0.10"/><line x1="179.3" y1="172.8" x2="189.5" y2="178.5" opacity="0.19"/><line x1="179.3" y1="172.8" x2="166.8" y2="185.4" opacity="0.15"/><line x1="166.8" y1="185.4" x2="168.5" y2="188.1" opacity="0.24"/><line x1="166.8" y1="185.4" x2="153.0" y2="195.6" opacity="0.11"/><line x1="146.8" y1="185.0" x2="139.9" y2="187.3" opacity="0.28"/><line x1="139.9" y1="187.3" x2="141.6" y2="201.7" opacity="0.17"/><line x1="139.9" y1="187.3" x2="153.0" y2="195.6" opacity="0.13"/><line x1="139.9" y1="187.3" x2="125.2" y2="192.6" opacity="0.18"/><line x1="125.2" y1="192.6" x2="121.5" y2="200.0" opacity="0.20"/><line x1="125.2" y1="192.6" x2="109.6" y2="197.2" opacity="0.15"/><line x1="125.2" y1="192.6" x2="109.2" y2="183.7" opacity="0.14"/><line x1="109.2" y1="183.7" x2="109.6" y2="197.2" opacity="0.18"/><line x1="109.2" y1="183.7" x2="93.9" y2="179.5" opacity="0.17"/><line x1="109.2" y1="183.7" x2="93.4" y2="194.1" opacity="0.09"/><line x1="93.9" y1="179.5" x2="83.2" y2="184.3" opacity="0.16"/><line x1="93.9" y1="179.5" x2="85.4" y2="170.1" opacity="0.23"/><line x1="85.4" y1="170.1" x2="75.5" y2="161.1" opacity="0.22"/><line x1="85.4" y1="170.1" x2="83.2" y2="184.3" opacity="0.14"/><line x1="85.4" y1="170.1" x2="69.7" y2="180.3" opacity="0.10"/><line x1="75.5" y1="161.1" x2="66.5" y2="157.8" opacity="0.23"/><line x1="75.5" y1="161.1" x2="71.4" y2="142.5" opacity="0.13"/><line x1="75.5" y1="161.1" x2="69.7" y2="180.3" opacity="0.08"/><line x1="65.4" y1="130.7" x2="67.3" y2="118.8" opacity="0.23"/><line x1="65.4" y1="130.7" x2="53.4" y2="133.6" opacity="0.19"/><line x1="65.4" y1="130.7" x2="60.0" y2="116.9" opacity="0.17"/><line x1="67.3" y1="118.8" x2="60.0" y2="116.9" opacity="0.25"/><line x1="67.3" y1="118.8" x2="53.4" y2="133.6" opacity="0.10"/><line x1="78.3" y1="99.3" x2="84.4" y2="88.7" opacity="0.23"/><line x1="78.3" y1="99.3" x2="61.2" y2="95.2" opacity="0.13"/><line x1="84.4" y1="88.7" x2="68.4" y2="88.7" opacity="0.12"/><line x1="93.7" y1="77.8" x2="97.4" y2="64.2" opacity="0.18"/><line x1="93.7" y1="77.8" x2="107.6" y2="66.9" opacity="0.15"/><line x1="107.6" y1="66.9" x2="97.4" y2="64.2" opacity="0.21"/><line x1="107.6" y1="66.9" x2="121.3" y2="66.9" opacity="0.20"/><line x1="121.3" y1="66.9" x2="119.6" y2="59.7" opacity="0.24"/><line x1="121.3" y1="66.9" x2="134.3" y2="72.0" opacity="0.20"/><line x1="134.3" y1="72.0" x2="148.2" y2="73.4" opacity="0.22"/><line x1="134.3" y1="72.0" x2="141.2" y2="57.1" opacity="0.14"/><line x1="148.2" y1="73.4" x2="149.1" y2="56.9" opacity="0.14"/><line x1="148.2" y1="73.4" x2="141.2" y2="57.1" opacity="0.13"/><line x1="161.9" y1="77.4" x2="169.1" y2="67.4" opacity="0.19"/><line x1="161.9" y1="77.4" x2="180.2" y2="71.6" opacity="0.10"/><line x1="181.0" y1="88.7" x2="187.7" y2="98.3" opacity="0.22"/><line x1="181.0" y1="88.7" x2="192.8" y2="83.0" opacity="0.15"/><line x1="181.0" y1="88.7" x2="192.8" y2="98.0" opacity="0.16"/><line x1="187.7" y1="98.3" x2="192.8" y2="98.0" opacity="0.26"/><line x1="187.7" y1="98.3" x2="192.8" y2="83.0" opacity="0.12"/><line x1="186.9" y1="113.2" x2="192.8" y2="98.0" opacity="0.14"/><line x1="186.9" y1="113.2" x2="204.7" y2="110.2" opacity="0.12"/><line x1="186.9" y1="113.2" x2="201.6" y2="130.9" opacity="0.07"/><line x1="201.6" y1="130.9" x2="203.3" y2="144.2" opacity="0.16"/><line x1="201.6" y1="130.9" x2="218.5" y2="128.1" opacity="0.07"/><line x1="203.3" y1="144.2" x2="198.6" y2="160.7" opacity="0.11"/><line x1="198.6" y1="160.7" x2="214.1" y2="166.5" opacity="0.08"/><line x1="198.6" y1="160.7" x2="201.2" y2="178.1" opacity="0.09"/><line x1="189.5" y1="178.5" x2="179.7" y2="183.5" opacity="0.19"/><line x1="189.5" y1="178.5" x2="201.2" y2="178.1" opacity="0.13"/><line x1="179.7" y1="183.5" x2="168.5" y2="188.1" opacity="0.16"/><line x1="179.7" y1="183.5" x2="190.5" y2="192.8" opacity="0.12"/><line x1="168.5" y1="188.1" x2="153.0" y2="195.6" opacity="0.11"/><line x1="168.5" y1="188.1" x2="175.3" y2="204.9" opacity="0.09"/><line x1="168.5" y1="188.1" x2="190.5" y2="192.8" opacity="0.06"/><line x1="153.0" y1="195.6" x2="141.6" y2="201.7" opacity="0.15"/><line x1="153.0" y1="195.6" x2="138.4" y2="212.8" opacity="0.04"/><line x1="153.0" y1="195.6" x2="159.5" y2="217.3" opacity="0.05"/><line x1="141.6" y1="201.7" x2="138.4" y2="212.8" opacity="0.11"/><line x1="141.6" y1="201.7" x2="121.5" y2="200.0" opacity="0.09"/><line x1="141.6" y1="201.7" x2="159.5" y2="217.3" opacity="0.04"/><line x1="121.5" y1="200.0" x2="138.4" y2="212.8" opacity="0.05"/><line x1="121.5" y1="200.0" x2="126.8" y2="220.9" opacity="0.06"/><line x1="109.6" y1="197.2" x2="100.0" y2="213.3" opacity="0.08"/><line x1="93.4" y1="194.1" x2="74.9" y2="195.7" opacity="0.08"/><line x1="83.2" y1="184.3" x2="69.7" y2="180.3" opacity="0.14"/><line x1="69.7" y1="180.3" x2="56.2" y2="182.6" opacity="0.11"/><line x1="66.5" y1="157.8" x2="49.0" y2="164.5" opacity="0.08"/><line x1="66.5" y1="157.8" x2="55.0" y2="142.0" opacity="0.10"/><line x1="66.5" y1="157.8" x2="43.7" y2="148.9" opacity="0.04"/><line x1="55.0" y1="142.0" x2="53.4" y2="133.6" opacity="0.20"/><line x1="55.0" y1="142.0" x2="38.3" y2="127.4" opacity="0.05"/><line x1="53.4" y1="133.6" x2="38.3" y2="127.4" opacity="0.09"/><line x1="53.4" y1="133.6" x2="60.0" y2="116.9" opacity="0.13"/><line x1="60.0" y1="116.9" x2="39.8" y2="110.0" opacity="0.05"/><line x1="60.0" y1="116.9" x2="48.4" y2="98.7" opacity="0.05"/><line x1="60.0" y1="116.9" x2="61.2" y2="95.2" opacity="0.08"/><line x1="61.2" y1="95.2" x2="48.4" y2="98.7" opacity="0.10"/><line x1="61.2" y1="95.2" x2="54.4" y2="81.7" opacity="0.12"/><line x1="68.4" y1="88.7" x2="78.5" y2="79.9" opacity="0.14"/><line x1="68.4" y1="88.7" x2="48.4" y2="98.7" opacity="0.05"/><line x1="78.5" y1="79.9" x2="66.5" y2="66.0" opacity="0.07"/><line x1="78.5" y1="79.9" x2="97.4" y2="64.2" opacity="0.06"/><line x1="97.4" y1="64.2" x2="112.0" y2="59.6" opacity="0.13"/><line x1="97.4" y1="64.2" x2="101.7" y2="46.8" opacity="0.09"/><line x1="97.4" y1="64.2" x2="88.0" y2="47.4" opacity="0.09"/><line x1="112.0" y1="59.6" x2="119.6" y2="59.7" opacity="0.20"/><line x1="112.0" y1="59.6" x2="101.7" y2="46.8" opacity="0.10"/><line x1="112.0" y1="59.6" x2="116.8" y2="43.7" opacity="0.08"/><line x1="119.6" y1="59.7" x2="116.8" y2="43.7" opacity="0.09"/><line x1="119.6" y1="59.7" x2="141.2" y2="57.1" opacity="0.09"/><line x1="119.6" y1="59.7" x2="101.7" y2="46.8" opacity="0.06"/><line x1="141.2" y1="57.1" x2="157.6" y2="47.1" opacity="0.07"/><line x1="149.1" y1="56.9" x2="157.6" y2="47.1" opacity="0.11"/><line x1="149.1" y1="56.9" x2="135.4" y2="44.0" opacity="0.06"/><line x1="149.1" y1="56.9" x2="169.1" y2="67.4" opacity="0.08"/><line x1="169.1" y1="67.4" x2="180.2" y2="71.6" opacity="0.17"/><line x1="169.1" y1="67.4" x2="175.4" y2="54.5" opacity="0.13"/><line x1="180.2" y1="71.6" x2="194.8" y2="63.7" opacity="0.08"/><line x1="180.2" y1="71.6" x2="175.4" y2="54.5" opacity="0.10"/><line x1="192.8" y1="83.0" x2="199.9" y2="72.0" opacity="0.10"/><line x1="192.8" y1="83.0" x2="192.8" y2="98.0" opacity="0.13"/><line x1="192.8" y1="98.0" x2="204.7" y2="110.2" opacity="0.13"/><line x1="204.7" y1="110.2" x2="219.1" y2="106.4" opacity="0.11"/><line x1="218.5" y1="128.1" x2="227.0" y2="113.0" opacity="0.06"/><line x1="216.1" y1="154.3" x2="234.6" y2="149.2" opacity="0.06"/><line x1="216.1" y1="154.3" x2="226.2" y2="173.5" opacity="0.05"/><line x1="201.2" y1="178.1" x2="226.2" y2="173.5" opacity="0.03"/><line x1="190.5" y1="192.8" x2="205.6" y2="196.1" opacity="0.08"/><line x1="190.5" y1="192.8" x2="188.4" y2="209.0" opacity="0.05"/><line x1="190.5" y1="192.8" x2="175.3" y2="204.9" opacity="0.08"/><line x1="175.3" y1="204.9" x2="188.4" y2="209.0" opacity="0.06"/><line x1="175.3" y1="204.9" x2="170.0" y2="220.2" opacity="0.05"/><line x1="175.3" y1="204.9" x2="159.5" y2="217.3" opacity="0.07"/><line x1="138.4" y1="212.8" x2="126.8" y2="220.9" opacity="0.09"/><line x1="126.8" y1="220.9" x2="118.1" y2="228.1" opacity="0.06"/><line x1="100.0" y1="213.3" x2="84.0" y2="208.3" opacity="0.09"/><line x1="84.0" y1="208.3" x2="75.9" y2="216.2" opacity="0.06"/><line x1="84.0" y1="208.3" x2="74.9" y2="195.7" opacity="0.10"/><line x1="84.0" y1="208.3" x2="98.7" y2="222.0" opacity="0.05"/><line x1="74.9" y1="195.7" x2="75.9" y2="216.2" opacity="0.03"/><line x1="74.9" y1="195.7" x2="56.2" y2="182.6" opacity="0.05"/><line x1="56.2" y1="182.6" x2="51.2" y2="193.7" opacity="0.10"/><line x1="56.2" y1="182.6" x2="40.3" y2="178.8" opacity="0.08"/><line x1="56.2" y1="182.6" x2="49.0" y2="164.5" opacity="0.07"/><line x1="49.0" y1="164.5" x2="43.7" y2="148.9" opacity="0.10"/><line x1="49.0" y1="164.5" x2="40.3" y2="178.8" opacity="0.08"/><line x1="49.0" y1="164.5" x2="28.3" y2="157.5" opacity="0.04"/><line x1="43.7" y1="148.9" x2="38.3" y2="127.4" opacity="0.05"/><line x1="43.7" y1="148.9" x2="29.5" y2="131.3" opacity="0.03"/><line x1="38.3" y1="127.4" x2="39.8" y2="110.0" opacity="0.07"/><line x1="38.3" y1="127.4" x2="27.3" y2="111.1" opacity="0.04"/><line x1="39.8" y1="110.0" x2="27.3" y2="111.1" opacity="0.06"/><line x1="39.8" y1="110.0" x2="48.4" y2="98.7" opacity="0.09"/><line x1="54.4" y1="81.7" x2="53.6" y2="66.4" opacity="0.07"/><line x1="54.4" y1="81.7" x2="66.5" y2="66.0" opacity="0.06"/><line x1="54.4" y1="81.7" x2="34.0" y2="86.5" opacity="0.05"/><line x1="66.5" y1="66.0" x2="53.6" y2="66.4" opacity="0.08"/><line x1="88.0" y1="47.4" x2="101.7" y2="46.8" opacity="0.12"/><line x1="88.0" y1="47.4" x2="68.4" y2="49.4" opacity="0.06"/><line x1="101.7" y1="46.8" x2="100.1" y2="32.0" opacity="0.09"/><line x1="101.7" y1="46.8" x2="116.8" y2="43.7" opacity="0.09"/><line x1="101.7" y1="46.8" x2="115.2" y2="30.5" opacity="0.04"/><line x1="116.8" y1="43.7" x2="115.2" y2="30.5" opacity="0.07"/><line x1="116.8" y1="43.7" x2="135.4" y2="44.0" opacity="0.06"/><line x1="116.8" y1="43.7" x2="100.1" y2="32.0" opacity="0.06"/><line x1="135.4" y1="44.0" x2="141.9" y2="28.7" opacity="0.06"/><line x1="135.4" y1="44.0" x2="157.6" y2="47.1" opacity="0.04"/><line x1="157.6" y1="47.1" x2="175.4" y2="54.5" opacity="0.07"/><line x1="157.6" y1="47.1" x2="180.0" y2="46.6" opacity="0.03"/><line x1="175.4" y1="54.5" x2="180.0" y2="46.6" opacity="0.08"/><line x1="194.8" y1="63.7" x2="199.9" y2="72.0" opacity="0.11"/><line x1="194.8" y1="63.7" x2="207.4" y2="63.1" opacity="0.09"/><line x1="194.8" y1="63.7" x2="180.0" y2="46.6" opacity="0.03"/><line x1="199.9" y1="72.0" x2="213.7" y2="91.6" opacity="0.03"/><line x1="213.7" y1="91.6" x2="225.1" y2="83.7" opacity="0.06"/><line x1="213.7" y1="91.6" x2="219.1" y2="106.4" opacity="0.09"/><line x1="219.1" y1="106.4" x2="227.0" y2="113.0" opacity="0.09"/><line x1="219.1" y1="106.4" x2="227.4" y2="124.4" opacity="0.04"/><line x1="219.1" y1="106.4" x2="225.1" y2="83.7" opacity="0.03"/><line x1="227.4" y1="124.4" x2="227.0" y2="113.0" opacity="0.08"/><line x1="205.6" y1="196.1" x2="188.4" y2="209.0" opacity="0.03"/><line x1="205.6" y1="196.1" x2="228.1" y2="201.4" opacity="0.03"/><line x1="188.4" y1="209.0" x2="170.0" y2="220.2" opacity="0.03"/><line x1="170.0" y1="220.2" x2="169.1" y2="236.4" opacity="0.04"/><line x1="118.1" y1="228.1" x2="98.7" y2="222.0" opacity="0.03"/><line x1="40.3" y1="178.8" x2="36.6" y2="194.7" opacity="0.03"/><line x1="28.3" y1="157.5" x2="22.3" y2="172.2" opacity="0.03"/><line x1="29.5" y1="131.3" x2="27.3" y2="111.1" opacity="0.03"/><line x1="27.3" y1="111.1" x2="15.9" y2="93.3" opacity="0.03"/><line x1="53.6" y1="66.4" x2="39.3" y2="61.3" opacity="0.03"/><line x1="53.6" y1="66.4" x2="68.4" y2="49.4" opacity="0.03"/><line x1="100.1" y1="32.0" x2="87.6" y2="22.4" opacity="0.05"/><line x1="225.1" y1="83.7" x2="244.8" y2="87.5" opacity="0.03"/></g><g fill="#5B7CC4"><circle cx="188.5" cy="128.6" r="1.8" opacity="0.41"/><circle cx="188.8" cy="144.8" r="1.1" opacity="0.45"/><circle cx="186.0" cy="154.9" r="1.1" opacity="0.41"/><circle cx="179.3" cy="172.8" r="1.1" opacity="0.42"/><circle cx="166.8" cy="185.4" r="1.7" opacity="0.44"/><circle cx="146.8" cy="185.0" r="2.0" opacity="0.43"/><circle cx="139.9" cy="187.3" r="1.4" opacity="0.48"/><circle cx="125.2" cy="192.6" r="1.8" opacity="0.44"/><circle cx="109.2" cy="183.7" r="1.1" opacity="0.42"/><circle cx="93.9" cy="179.5" r="1.4" opacity="0.46"/><circle cx="85.4" cy="170.1" r="2.0" opacity="0.47"/><circle cx="75.5" cy="161.1" r="1.6" opacity="0.49"/><circle cx="71.4" cy="142.5" r="2.2" opacity="0.41"/><circle cx="65.4" cy="130.7" r="1.2" opacity="0.45"/><circle cx="67.3" cy="118.8" r="1.9" opacity="0.46"/><circle cx="78.3" cy="99.3" r="1.8" opacity="0.46"/><circle cx="84.4" cy="88.7" r="2.0" opacity="0.49"/><circle cx="93.7" cy="77.8" r="1.1" opacity="0.47"/><circle cx="107.6" cy="66.9" r="2.0" opacity="0.43"/><circle cx="121.3" cy="66.9" r="1.0" opacity="0.45"/><circle cx="134.3" cy="72.0" r="1.1" opacity="0.48"/><circle cx="148.2" cy="73.4" r="1.5" opacity="0.49"/><circle cx="161.9" cy="77.4" r="1.7" opacity="0.49"/><circle cx="181.0" cy="88.7" r="1.3" opacity="0.44"/><circle cx="187.7" cy="98.3" r="2.1" opacity="0.42"/><circle cx="186.9" cy="113.2" r="1.3" opacity="0.45"/><circle cx="201.6" cy="130.9" r="1.0" opacity="0.33"/><circle cx="203.3" cy="144.2" r="2.1" opacity="0.36"/><circle cx="198.6" cy="160.7" r="1.8" opacity="0.30"/><circle cx="189.5" cy="178.5" r="2.0" opacity="0.37"/><circle cx="179.7" cy="183.5" r="1.1" opacity="0.35"/><circle cx="168.5" cy="188.1" r="1.3" opacity="0.31"/><circle cx="153.0" cy="195.6" r="1.0" opacity="0.31"/><circle cx="141.6" cy="201.7" r="1.0" opacity="0.38"/><circle cx="121.5" cy="200.0" r="1.3" opacity="0.32"/><circle cx="109.6" cy="197.2" r="2.0" opacity="0.39"/><circle cx="93.4" cy="194.1" r="1.1" opacity="0.30"/><circle cx="83.2" cy="184.3" r="2.0" opacity="0.31"/><circle cx="69.7" cy="180.3" r="1.6" opacity="0.30"/><circle cx="66.5" cy="157.8" r="1.6" opacity="0.39"/><circle cx="55.0" cy="142.0" r="1.3" opacity="0.33"/><circle cx="53.4" cy="133.6" r="1.6" opacity="0.37"/><circle cx="60.0" cy="116.9" r="2.0" opacity="0.39"/><circle cx="61.2" cy="95.2" r="2.0" opacity="0.36"/><circle cx="68.4" cy="88.7" r="1.4" opacity="0.29"/><circle cx="78.5" cy="79.9" r="1.3" opacity="0.36"/><circle cx="97.4" cy="64.2" r="2.1" opacity="0.39"/><circle cx="112.0" cy="59.6" r="1.3" opacity="0.31"/><circle cx="119.6" cy="59.7" r="1.7" opacity="0.38"/><circle cx="141.2" cy="57.1" r="1.8" opacity="0.37"/><circle cx="149.1" cy="56.9" r="2.1" opacity="0.37"/><circle cx="169.1" cy="67.4" r="1.2" opacity="0.37"/><circle cx="180.2" cy="71.6" r="2.2" opacity="0.33"/><circle cx="192.8" cy="83.0" r="1.9" opacity="0.31"/><circle cx="192.8" cy="98.0" r="2.1" opacity="0.37"/><circle cx="204.7" cy="110.2" r="2.2" opacity="0.36"/><circle cx="218.5" cy="128.1" r="1.2" opacity="0.19"/><circle cx="216.1" cy="154.3" r="1.6" opacity="0.28"/><circle cx="214.1" cy="166.5" r="2.0" opacity="0.21"/><circle cx="201.2" cy="178.1" r="1.3" opacity="0.25"/><circle cx="190.5" cy="192.8" r="1.2" opacity="0.28"/><circle cx="175.3" cy="204.9" r="1.7" opacity="0.28"/><circle cx="159.5" cy="217.3" r="1.6" opacity="0.24"/><circle cx="138.4" cy="212.8" r="1.5" opacity="0.21"/><circle cx="126.8" cy="220.9" r="1.2" opacity="0.24"/><circle cx="100.0" cy="213.3" r="1.4" opacity="0.24"/><circle cx="84.0" cy="208.3" r="1.1" opacity="0.25"/><circle cx="74.9" cy="195.7" r="1.9" opacity="0.24"/><circle cx="56.2" cy="182.6" r="2.1" opacity="0.23"/><circle cx="49.0" cy="164.5" r="1.6" opacity="0.26"/><circle cx="43.7" cy="148.9" r="1.6" opacity="0.28"/><circle cx="38.3" cy="127.4" r="2.1" opacity="0.22"/><circle cx="39.8" cy="110.0" r="2.0" opacity="0.20"/><circle cx="48.4" cy="98.7" r="1.1" opacity="0.21"/><circle cx="54.4" cy="81.7" r="1.9" opacity="0.28"/><circle cx="66.5" cy="66.0" r="1.8" opacity="0.20"/><circle cx="88.0" cy="47.4" r="1.3" opacity="0.29"/><circle cx="101.7" cy="46.8" r="2.2" opacity="0.27"/><circle cx="116.8" cy="43.7" r="1.6" opacity="0.22"/><circle cx="135.4" cy="44.0" r="1.9" opacity="0.19"/><circle cx="157.6" cy="47.1" r="1.0" opacity="0.22"/><circle cx="175.4" cy="54.5" r="1.1" opacity="0.29"/><circle cx="194.8" cy="63.7" r="1.1" opacity="0.22"/><circle cx="199.9" cy="72.0" r="1.3" opacity="0.20"/><circle cx="213.7" cy="91.6" r="2.0" opacity="0.22"/><circle cx="219.1" cy="106.4" r="1.7" opacity="0.26"/><circle cx="227.4" cy="124.4" r="1.8" opacity="0.15"/><circle cx="234.6" cy="149.2" r="1.8" opacity="0.19"/><circle cx="226.2" cy="173.5" r="1.1" opacity="0.20"/><circle cx="205.6" cy="196.1" r="1.7" opacity="0.20"/><circle cx="188.4" cy="209.0" r="1.6" opacity="0.13"/><circle cx="170.0" cy="220.2" r="1.1" opacity="0.13"/><circle cx="144.7" cy="229.0" r="1.9" opacity="0.14"/><circle cx="118.1" cy="228.1" r="1.4" opacity="0.11"/><circle cx="98.7" cy="222.0" r="1.9" opacity="0.17"/><circle cx="75.9" cy="216.2" r="2.1" opacity="0.12"/><circle cx="51.2" cy="193.7" r="1.6" opacity="0.19"/><circle cx="40.3" cy="178.8" r="1.8" opacity="0.21"/><circle cx="28.3" cy="157.5" r="1.8" opacity="0.17"/><circle cx="29.5" cy="131.3" r="1.1" opacity="0.12"/><circle cx="27.3" cy="111.1" r="1.3" opacity="0.13"/><circle cx="34.0" cy="86.5" r="2.0" opacity="0.18"/><circle cx="53.6" cy="66.4" r="1.4" opacity="0.16"/><circle cx="68.4" cy="49.4" r="1.3" opacity="0.21"/><circle cx="100.1" cy="32.0" r="1.3" opacity="0.21"/><circle cx="115.2" cy="30.5" r="1.0" opacity="0.15"/><circle cx="141.9" cy="28.7" r="1.2" opacity="0.16"/><circle cx="158.8" cy="34.6" r="1.1" opacity="0.15"/><circle cx="180.0" cy="46.6" r="1.4" opacity="0.13"/><circle cx="207.4" cy="63.1" r="1.9" opacity="0.18"/><circle cx="225.1" cy="83.7" r="1.5" opacity="0.14"/><circle cx="227.0" cy="113.0" r="1.9" opacity="0.17"/><circle cx="251.1" cy="122.3" r="2.1" opacity="0.11"/><circle cx="243.9" cy="171.2" r="1.2" opacity="0.10"/><circle cx="228.1" cy="201.4" r="2.0" opacity="0.13"/><circle cx="200.5" cy="229.5" r="1.8" opacity="0.12"/><circle cx="169.1" cy="236.4" r="1.2" opacity="0.09"/><circle cx="136.7" cy="251.2" r="1.7" opacity="0.11"/><circle cx="91.0" cy="243.3" r="1.6" opacity="0.05"/><circle cx="55.2" cy="224.4" r="1.6" opacity="0.10"/><circle cx="36.6" cy="194.7" r="1.9" opacity="0.08"/><circle cx="22.3" cy="172.2" r="1.9" opacity="0.07"/><circle cx="7.3" cy="125.9" r="1.6" opacity="0.09"/><circle cx="15.9" cy="93.3" r="1.9" opacity="0.11"/><circle cx="39.3" cy="61.3" r="1.2" opacity="0.08"/><circle cx="65.0" cy="33.9" r="1.7" opacity="0.05"/><circle cx="87.6" cy="22.4" r="1.8" opacity="0.12"/><circle cx="132.9" cy="14.1" r="1.6" opacity="0.10"/><circle cx="164.8" cy="21.2" r="2.1" opacity="0.07"/><circle cx="208.4" cy="36.0" r="1.0" opacity="0.10"/><circle cx="232.4" cy="62.4" r="1.5" opacity="0.08"/><circle cx="244.8" cy="87.5" r="1.3" opacity="0.11"/></g>';
+  slot.innerHTML =
+    '<svg class="vc-field" viewBox="0 0 260 260" aria-hidden="true">' + F + '</svg>' +
+    '<svg class="vc-field b" viewBox="0 0 260 260" aria-hidden="true">' + F + '</svg>';
+})();
+</script>
+
+<script type="module">
+/* =====================================================================
+   The call, in Persian, driving the home page's orb.
+
+   /talk.js is not reused wholesale: it is wired to the English assistant
+   and every string in it is English. What is reused is the orb itself,
+   its CSS and its field, lifted from that file at build time so the two
+   cannot drift apart.
+
+   The public key is the one already published in /talk.js. It is a
+   PUBLIC key, meant to be readable in page source.
+
+   >> BEFORE THIS GOES LIVE: add ASSISTANT_ID to this key's "Allowed
+   >> Assistants" list in the Vapi dashboard. The key is scoped to the
+   >> English assistant, and a key that does not allow an assistant
+   >> refuses to start the call.
+   ===================================================================== */
+const VAPI_PUBLIC_KEY = "e321c752-3efd-401d-97f8-6f41eded6660";
+const ASSISTANT_ID    = "cc681dac-5ae6-44e5-92e2-79a9a4a5706d";
+
+const CALL_SECONDS = 240;
+/* Friction, not security: the site is static, so the count lives in the
+   visitor's own localStorage and a private window resets it. What bounds
+   the bill is on the Vapi key. Same numbers as /talk.js. */
+const MAX_CALLS = 5, WINDOW_MINUTES = 15;
+
+const $ = (id) => document.getElementById(id);
+const go = $("go"), stage = $("stage"), orb = $("orb"), st = $("st"),
+      lineEl = $("line"), meter = $("meter"), fill = $("fill"), meterT = $("meter-t");
+
+let vapi = null, live = false, starting = false, tick = null, left = CALL_SECONDS;
+
+/* Persian digits. A Latin "3:48" inside a right-to-left line reads as a
+   foreign object, and bidi can park it on the wrong side of the words. */
+const FA = "۰۱۲۳۴۵۶۷۸۹";
+const fa = (n) => String(n).replace(/[0-9]/g, (d) => FA[+d]);
+
+function level(v){
+  const n = Math.max(0, Math.min(1, Number(v) || 0));
+  orb.style.setProperty("--orb", (1 + n * 0.17).toFixed(3));
+  orb.style.setProperty("--beat", (1 + n * 0.30).toFixed(3));
+  stage.style.setProperty("--field", (1 + n * 0.05).toFixed(3));
+}
+function say(t){ st.textContent = t; }
+
+/* One line at a time, as on the home page. A transcript that piles up
+   turns the hero into a log; this is only proof that it heard you. */
+function line(text){
+  if (!text) return;
+  lineEl.classList.remove("in");
+  window.setTimeout(() => { lineEl.textContent = text; lineEl.classList.add("in"); }, 90);
+}
+function clock(){
+  const m = Math.floor(left / 60), s = left % 60;
+  meterT.textContent = fa(m) + ":" + fa(String(s).padStart(2, "0")) + " باقی مانده";
+  fill.style.width = (left / CALL_SECONDS * 100).toFixed(1) + "%";
+  fill.classList.toggle("is-low", left <= 30);
+}
+
+function recent(){
+  let raw = [];
+  try { raw = JSON.parse(localStorage.getItem("vc-fa-starts") || "[]"); } catch (e) { raw = []; }
+  if (!Array.isArray(raw)) raw = [];
+  return raw.filter((t) => typeof t === "number" && t > Date.now() - WINDOW_MINUTES * 60000);
+}
+
+async function load(){
+  for (const src of ["https://esm.sh/@vapi-ai/web@3.0.1",
+                     "https://cdn.jsdelivr.net/npm/@vapi-ai/web@3.0.1/+esm"]){
+    try { const m = await import(src); if (m && m.default) return m.default; } catch (e) {}
+  }
+  return null;
+}
+
+function reset(msg){
+  live = false; starting = false;
+  if (tick) { clearInterval(tick); tick = null; }
+  left = CALL_SECONDS;
+  level(0);
+  stage.classList.remove("is-live"); orb.classList.remove("is-live");
+  meter.hidden = true;
+  lineEl.classList.remove("in"); lineEl.textContent = "";
+  go.classList.remove("is-calling");
+  go.disabled = false;
+  if (msg) say(msg);
+}
+
+async function start(){
+  if (live || starting) return;
+  if (recent().length >= MAX_CALLS){
+    go.classList.add("is-calling");
+    say("فعلاً کافی است. چند دقیقه‌ی دیگر دوباره امتحان کنید.");
+    return;
+  }
+  starting = true;
+  go.disabled = true;
+  go.classList.add("is-calling");
+  say("در حال اتصال…");
+
+  const Vapi = await load();
+  if (!Vapi){ reset("مشکلی پیش آمد. لطفاً دوباره امتحان کنید."); go.classList.add("is-calling"); return; }
+
+  try {
+    if (!vapi){
+      vapi = new Vapi(VAPI_PUBLIC_KEY);
+
+      vapi.on("call-start", () => {
+        live = true; starting = false;
+        const r = recent(); r.push(Date.now());
+        try { localStorage.setItem("vc-fa-starts", JSON.stringify(r)); } catch (e) {}
+        go.disabled = false;
+        stage.classList.add("is-live"); orb.classList.add("is-live");
+        say("در حال شنیدن، بفرمایید");
+        left = CALL_SECONDS; meter.hidden = false; clock();
+        tick = setInterval(() => { left -= 1; clock(); if (left <= 0) stop(); }, 1000);
+      });
+
+      vapi.on("speech-start", () => { if (live) say("در حال صحبت"); });
+      vapi.on("speech-end", () => { if (live) { level(0); say("در حال شنیدن، بفرمایید"); } });
+      vapi.on("volume-level", (v) => { if (live) level(v); });
+
+      /* Display only: never posted anywhere, never put in storage. */
+      vapi.on("message", (m) => {
+        if (!m || m.type !== "transcript" || m.transcriptType !== "final") return;
+        line(m.transcript);
+      });
+
+      vapi.on("call-end", () => {
+        reset("ممنون که صحبت کردید.");
+        go.classList.add("is-calling");
+      });
+      vapi.on("error", () => {
+        reset("مشکلی پیش آمد. لطفاً دوباره امتحان کنید.");
+        go.classList.add("is-calling");
+      });
+    }
+    await vapi.start(ASSISTANT_ID);
+  } catch (err){
+    /* A refused microphone is the one failure the visitor can act on, so
+       it gets its own sentence rather than the generic one. */
+    const what = ((err && (err.name || err.message)) || "") + "";
+    reset(/NotAllowed|Permission|denied/i.test(what)
+      ? "برای صحبت باید اجازه‌ی میکروفون را بدهید."
+      : "مشکلی پیش آمد. لطفاً دوباره امتحان کنید.");
+    go.classList.add("is-calling");
+  }
+}
+
+function stop(){
+  try { if (vapi) vapi.stop(); } catch (e) {}
+  reset("ممنون که صحبت کردید.");
+  go.classList.add("is-calling");
+}
+
+go.addEventListener("click", () => (live ? stop() : start()));
+/* Never auto-start. The button is the only way in. */
+</script>
+
+</body>
+
+</html>

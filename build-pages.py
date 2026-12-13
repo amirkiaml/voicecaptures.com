@@ -4793,6 +4793,15 @@ def main():
         )
         (folder / "index.html").write_text(fix_img_sizes(html), encoding="utf-8")
         print(f"  {slug}/index.html")
+
+    # The Persian page is not built from this shell -- it is right to left
+    # and the shell is hardcoded to lang="en" -- but it DOES lift
+    # index.html's stylesheet, so it goes stale for exactly the same
+    # reasons these pages would. Regenerating it here means nobody has to
+    # remember a second command after editing the home page's styles.
+    import build_persian
+    build_persian.write()
+
     print(f"\n{len(PAGES)} pages built.")
 
 
