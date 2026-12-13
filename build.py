@@ -83,7 +83,8 @@ def sitemap(slugs) -> str:
                         ("home-services/", "0.9"), ("restaurants/", "0.9"),
                         ("salons/", "0.9"), ("professional-services/", "0.9"),
                         ("personal-line/", "0.9"),
-                        ("demo/", "0.9"), ("playground/", "0.8"), ("faq/", "0.8"),
+                        ("demo/", "0.9"), ("persian/", "0.9"),
+                        ("playground/", "0.8"), ("faq/", "0.8"),
                         ("win-back/", "0.8"), ("contact/", "0.8"), ("about/", "0.7"), ("careers/", "0.7"),
                         ("privacy/", "0.3"), ("terms/", "0.3"),
                         ("caller-texts/", "0.3")]
@@ -176,7 +177,7 @@ BANNED = ["lawyer", "legal review", "draft", "pending", "TODO", "TBD",
           "placeholder", "to be confirmed", "coming shortly", "under review"]
 BANNED_PAGES = ["terms", "privacy", "pricing", "caller-texts", "waitlist",
                 "win-back", "faq", "home", "demo", "about", "careers",
-                "contact", "playground", "install"]
+                "contact", "playground", "install", "persian"]
 
 
 def _visible_text(html: str) -> str:
