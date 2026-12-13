@@ -104,14 +104,29 @@ footer .beta-tag{display:none}
 
 .fa-steps{list-style:none; margin:0; padding:0; display:grid;
   grid-template-columns:repeat(3,1fr); gap:var(--s6); counter-reset:s}
-.fa-steps li{background:#fff; border-radius:var(--r-card);
-  padding:clamp(20px,2.6vw,28px); counter-increment:s;
+.fa-steps li{background:#fff; border-radius:var(--r-card); overflow:hidden;
+  counter-increment:s;
   box-shadow:0 10px 26px rgba(13,23,41,.06), 0 1px 3px rgba(13,23,41,.04)}
-.fa-steps li::before{content:counter(s); display:grid; place-items:center;
-  width:36px; height:36px; border-radius:50%; background:var(--blue);
-  color:#fff; font-weight:800; font-size:16px; margin-bottom:var(--s4);
-  font-family:'Manrope',sans-serif}
+.fa-steps img{display:block; width:100%; height:152px; object-fit:cover}
+.fa-steps .fa-step-in{padding:clamp(20px,2.6vw,26px)}
+/* The counter moved onto the inner box when the photo went in: on the li it
+   would have been the first child and pushed the photo down the card. */
+.fa-steps .fa-step-in::before{content:counter(s); display:grid;
+  place-items:center; width:34px; height:34px; border-radius:50%;
+  background:var(--blue); color:#fff; font-weight:800; font-size:15px;
+  margin-bottom:var(--s3); font-family:'Manrope',sans-serif}
 .fa-steps p{margin:0}
+
+/* The differentiator list, with a photograph alongside it. */
+.fa-diff{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,400px);
+  gap:clamp(24px,4vw,52px); align-items:center}
+.fa-diff .fa-ticks{grid-template-columns:1fr}
+.fa-diff-ph{width:100%; height:auto; display:block; border-radius:var(--r-card);
+  box-shadow:0 18px 40px rgba(13,23,41,.10), 0 2px 6px rgba(13,23,41,.05)}
+
+.fa-band{display:block; width:100%; height:clamp(200px,32vw,360px);
+  object-fit:cover; object-position:50% 34%; border-radius:var(--r-card);
+  box-shadow:0 18px 40px rgba(13,23,41,.10)}
 
 .fa-ticks{list-style:none; margin:0; padding:0; display:grid;
   grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:var(--s4)}
@@ -150,7 +165,10 @@ footer .beta-tag{display:none}
   box-shadow:0 4px 14px rgba(13,23,41,.06), inset 0 0 0 1px var(--line)}
 
 @media (max-width:900px){ .fa-steps{grid-template-columns:1fr}
-  .fa-who{grid-template-columns:repeat(2,1fr)} }
+  .fa-steps img{height:190px}
+  .fa-who{grid-template-columns:repeat(2,1fr)}
+  .fa-diff{grid-template-columns:1fr}
+  .fa-diff .fa-ticks{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))} }
 @media (max-width:640px){ .fa-vs{grid-template-columns:1fr} }
 """
 
