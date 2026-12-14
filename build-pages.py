@@ -4522,8 +4522,8 @@ PAGES = [
 
     ("home-services", "AI receptionist for plumbers, HVAC and trades | VoiceCaptures",
      "An AI receptionist for home services and trades. Answers while you are "
-     "on a job, takes the address and the problem, flags emergencies by your "
-     "own rules, and books the visit.", TRADES_BODY, REVEAL_SCRIPT),
+     "on a job, takes the address and the problem, flags emergencies, and "
+     "books the visit.", TRADES_BODY, REVEAL_SCRIPT),
 
     ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
      "An AI receptionist for restaurants, cafes and bars. Takes reservations, "
@@ -4549,8 +4549,8 @@ PAGES = [
     ("clinics-and-dental",
      "AI receptionist for clinics and dental offices | VoiceCaptures",
      "An AI receptionist for Ontario clinics and dental practices. Answers "
-     "overflow and after-hours calls, books patients in, and runs under a "
-     "signed data processing agreement, with records stored in Canada.",
+     "overflow and after-hours calls, books patients in, and keeps every "
+     "record in Canada.",
      CLINICS_BODY, REVEAL_SCRIPT),
 
     ("faq", "Common questions | VoiceCaptures",
@@ -4559,14 +4559,12 @@ PAGES = [
      FAQ_BODY, ""),
 
     ("pricing", "Pricing | VoiceCaptures",
-     f"AI receptionist pricing for any business. "
-     f"{pricing_data.PLANS['personal']['name']} "
-     f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo, "
-     f"{pricing_data.PLANS['business_lite']['name']} "
-     f"{pricing_data.money(pricing_data.PLANS['business_lite']['monthly'])}/mo, "
-     f"{pricing_data.PLANS['business_pro']['name']} "
-     f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo, "
-     f"Enterprise quoted. Minutes, add-ons and annual, with no quote needed.",
+     f"AI receptionist pricing, from "
+     f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
+     f"personal line to "
+     f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo for a "
+     f"business, Enterprise quoted. Minutes, add-ons and annual terms, no quote "
+     f"needed.",
      PRICING_BODY, PRICING_SCRIPT + (WAITLIST_SCRIPT if WAITLIST["enabled"] else "")),
 
     ("playground", "Playground \u2014 call the demo line | VoiceCaptures",
@@ -4744,12 +4742,93 @@ def _clinic_faq_ld():
                 for q, a in CLINIC_QA]}
 
 
+# Breadcrumbs: the one piece of structured data every page here can carry and
+# none of them did. It is what lets a result show "voicecaptures.com > Sectors
+# > Restaurants" instead of a bare URL, and it is the cheap half of earning
+# sitelinks. Names are short on purpose: the <title> is written for search, a
+# breadcrumb is written to be read.
+BREADCRUMB_NAME = {
+    "sectors": "Sectors",
+    "clinics-and-dental": "Clinics and dental",
+    "home-services": "Home services",
+    "restaurants": "Restaurants",
+    "salons": "Salons",
+    "professional-services": "Professional services",
+    "personal-line": "Personal line",
+    "win-back": "Win-back campaigns",
+    "caller-texts": "Caller texts",
+    "faq": "Common questions",
+    "demo": "Build a demo",
+    "playground": "Playground",
+    "pricing": "Pricing",
+    "about": "About",
+    "careers": "Careers",
+    "contact": "Contact",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+}
+
+# These five sit under /sectors/, so their trail has a middle step.
+UNDER_SECTORS = ("clinics-and-dental", "home-services", "restaurants",
+                 "salons", "professional-services", "personal-line")
+
+
+def _crumb_ld(slug):
+    items, pos = [], 1
+    def add(name, url):
+        nonlocal pos
+        items.append({"@type": "ListItem", "position": pos, "name": name,
+                      "item": url})
+        pos += 1
+    add("Home", "https://voicecaptures.com/")
+    if slug in UNDER_SECTORS:
+        add("Sectors", "https://voicecaptures.com/sectors/")
+    add(BREADCRUMB_NAME.get(slug, slug.replace("-", " ").capitalize()),
+        f"https://voicecaptures.com/{slug}/")
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": items}
+
+
+def _sector_ld(slug, name):
+    """A Service for each trade page. areaServed is Canada, not the US: the
+    footer sends people outside Canada to a waitlist, so claiming service
+    there would be a schema that disagrees with the site."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "name": f"AI receptionist for {name}",
+        "serviceType": "AI answering service",
+        "provider": {"@id": "https://voicecaptures.com/#org"},
+        "areaServed": {"@type": "Country", "name": "Canada"},
+        "url": f"https://voicecaptures.com/{slug}/",
+    }
+
+
+SECTOR_SERVICE = {
+    "home-services": "plumbers, HVAC and trades",
+    "restaurants": "restaurants and cafes",
+    "salons": "salons and clinics",
+    "professional-services": "lawyers, accountants and advisers",
+    "personal-line": "one person",
+}
+
+
 JSONLD_BY_SLUG = {
     "faq": lambda: _ld(_faq_ld()),
     "clinics-and-dental": lambda: _ld(_clinic_faq_ld()),
     "pricing": lambda: _ld(_pricing_ld()),
     "careers": lambda: _ld(_job_ld()),
 }
+
+
+def jsonld_for(slug):
+    """Breadcrumb on every page, plus whatever else that page declares."""
+    extra = JSONLD_BY_SLUG.get(slug)
+    objs = [_crumb_ld(slug)]
+    if slug in SECTOR_SERVICE:
+        objs.append(_sector_ld(slug, SECTOR_SERVICE[slug]))
+    blocks = _ld(*objs)
+    return blocks + ("\n" + extra() if extra else "")
 
 _IMG_TAG = re.compile(
     r'(<img\b[^>]*?\bsrc="/img/([^"./]+)\.webp")([^>]*?)\bwidth="\d+"\s+height="\d+"')
@@ -4772,9 +4851,8 @@ def main():
         folder = ROOT / slug
         folder.mkdir(exist_ok=True)
         og_img, og_alt = OG_BY_SLUG.get(slug, OG_DEFAULT)
-        make_ld = JSONLD_BY_SLUG.get(slug)
         html = SHELL.format(
-            jsonld=make_ld() if make_ld else "",
+            jsonld=jsonld_for(slug),
             title=title, desc=desc, slug=slug, body=body, script=script,
             og_img=og_img, og_alt=og_alt,
             email=EMAIL, demo=DEMO_PAGE,
