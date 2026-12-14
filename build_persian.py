@@ -205,6 +205,11 @@ HEAD = """<!DOCTYPE html>
 <meta name="twitter:image" content="https://voicecaptures.com/og-image-2.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+{"@type":"ListItem","position":1,"name":"VoiceCaptures","item":"https://voicecaptures.com/"},
+{"@type":"ListItem","position":2,"name":"\u0641\u0627\u0631\u0633\u06cc","item":"https://voicecaptures.com/persian/"}]}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
 """
