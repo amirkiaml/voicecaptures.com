@@ -127,10 +127,21 @@ console.log("\nthe careers page");
      "the unlisted role is absent from the page and the markup");
 }
 
-console.log("\nthe pages without markup");
+console.log("\nthe pages that declare no entity of their own");
 {
+  /* This used to assert these pages carried NO markup at all. The thing it
+     was guarding is narrower than that: a second copy of the home page's
+     Organization, duplicated onto every page, which is how a site ends up
+     with twenty competing declarations of itself. A BreadcrumbList is not
+     that -- it describes where the page sits, not who the company is, and
+     every page should have one. So the guard is now on the entity types
+     rather than on the count. */
   for (const f of ["about/index.html", "terms/index.html", "privacy/index.html"]) {
-    eq(blocks(f).length, 0, `${f} carries none, rather than a copy of the home page's`);
+    const types = blocks(f).map(o => o["@type"]);
+    eq(types, ["BreadcrumbList"],
+       `${f} carries its breadcrumb and nothing else`);
+    ok(!types.includes("Organization") && !types.includes("WebSite"),
+       `${f} does not restate the home page's Organization`);
   }
 }
 
