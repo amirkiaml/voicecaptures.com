@@ -286,6 +286,11 @@ def main():
     (ROOT / "sitemap.xml").write_text(
         sitemap([m["slug"] for m in PAGES.values()]), encoding="utf-8")
     print("  sitemap.xml")
+
+    # The ChatGPT product feed, from the same pricing_data the pages render
+    # from, so a price change cannot leave the feed disagreeing with /pricing/.
+    import build_feed
+    build_feed.write()
     # Last, so every page just written gets the current hash.
     stamp_assets()
     print(f"\n{len(PAGES)} pages built from index.html.")
