@@ -45,7 +45,7 @@ try {
   ok(text(block).includes(COPY_OFF), "it shows the short copy");
   ok(!/<form[^>]*wl-form/.test(html), "there is no form");
   ok(!html.includes(CONSENT), "the consent text is not rendered");
-  ok(!html.includes("demo.voicecaptures.com/waitlist"), "the endpoint is not in the page");
+  ok(!html.includes("build.voicecaptures.com/waitlist"), "the endpoint is not in the page");
   ok(!text(block).includes("Join the waitlist"),
      "it does not invite anyone to join a list that cannot take them");
 
@@ -84,9 +84,9 @@ try {
      `no third-party script (${srcs.length} script srcs, all first-party)`);
 
   console.log("\n  Without JavaScript");
-  ok(/<noscript>[\s\S]*demo\.voicecaptures\.com\/waitlist[\s\S]*<\/noscript>/.test(html),
+  ok(/<noscript>[\s\S]*build\.voicecaptures\.com\/waitlist[\s\S]*<\/noscript>/.test(html),
      "noscript offers the hosted waitlist page");
-  ok(/<form[^>]*action="https:\/\/demo\.voicecaptures\.com\/waitlist"/.test(html),
+  ok(/<form[^>]*action="https:\/\/build\.voicecaptures\.com\/waitlist"/.test(html),
      "the form has a real action to fall back to");
   ok(/<form[^>]*hidden/.test(html), "the form ships hidden and is shown by script");
 
@@ -97,7 +97,7 @@ try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const sent = [];
     // Stub the endpoint: this suite never touches the network.
-    await p.route("https://demo.voicecaptures.com/waitlist", async (route, req) => {
+    await p.route("https://build.voicecaptures.com/waitlist", async (route, req) => {
       sent.push(JSON.parse(req.postData() || "{}"));
       const mode = await p.evaluate(() => window.__mode || 200);
       const named = await p.evaluate(() => window.__body || null);
@@ -263,7 +263,7 @@ try {
     await p.locator("#wl-send").click();
     await p.waitForTimeout(250);
     const leaked = urls.filter(u => !u.startsWith("file://") &&
-      !u.startsWith("https://demo.voicecaptures.com/waitlist"));
+      !u.startsWith("https://build.voicecaptures.com/waitlist"));
     eq(leaked.length, 0, `no request anywhere but the endpoint (${urls.length} seen)`);
     ok(!urls.some(u => u.includes("private@example.com") || u.includes("private%40")),
        "the address never appears in a URL or query string");

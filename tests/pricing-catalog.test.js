@@ -205,7 +205,7 @@ ok(checked > 20, `scanned ${checked} dollar figures across ${pages.length} pages
  * checkout_enabled=false must never link to checkout. */
 console.log("\nGet Started links");
 const pricing = page("pricing/index.html");
-const links = [...pricing.matchAll(/href="(https:\/\/demo\.voicecaptures\.com\/\?plan=[^"]+)"/g)]
+const links = [...pricing.matchAll(/href="(https:\/\/build\.voicecaptures\.com\/\?plan=[^"]+)"/g)]
   .map(m => m[1].replace(/&amp;/g, "&"));
 /* Two since #126 turned Business Pro's checkout off: Personal and Business
    Lite. Pro and Enterprise must not link to checkout at all. */
