@@ -14,6 +14,8 @@ Replaces the older build-legal.py. Delete that file; deploy.ps1 calls this one.
 
 import json
 import os
+
+import demo_gate
 import pathlib
 import re
 
@@ -1768,6 +1770,17 @@ WINBACK_SCRIPT = ""
 
 # ------------------------------------------------------------ legal text ----
 
+# The demo gate's own retention sentence, Amir's wording, Dec 15. Behind the
+# same flag as the gate: with the gate off nothing is collected from the demo,
+# and a privacy page that describes collection that is not happening is wrong
+# in its own way. It appears when the thing it describes does.
+_DEMO_GATE_PRIVACY = (
+    "\n<p><strong>If you try our demo</strong>, we keep your email, optional "
+    "phone number and a summary of the demo conversation for 12 months, then "
+    "delete them. If you ticked to receive updates, we keep your email until "
+    "you unsubscribe.</p>"
+) if demo_gate.enabled() else ""
+
 PRIVACY_BODY = f"""<main class="wrap doc">
 <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Legal</p>
 <h1>Privacy <span class="pay">policy.</span></h1>
@@ -1873,7 +1886,7 @@ along with anything recorded during the trial. Win-back lists are used only for 
 deleted when the business asks, or when they stop working with us. To have your
 own record deleted sooner, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 <p>Job applications are kept while we consider them and for future opportunities,
-until you ask us to delete them.</p>
+until you ask us to delete them.</p>{_DEMO_GATE_PRIVACY}
 
 <h2>Where your information is stored and processed</h2>
 <p>The call records we keep &mdash; recordings, transcripts and call details
