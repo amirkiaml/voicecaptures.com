@@ -518,7 +518,15 @@ const WINDOW_MINUTES = 15;
           console.error("vapi error event:", e);
         });
       }
-      await vapi.start(VAPI_ASSISTANT_ID);
+      /* When the demo gate is on it has just collected an email and been
+         given a session id; passing it as call metadata is what lets the
+         end-of-call report be tied back to that person on the server. With
+         the gate off window.vcGateMeta does not exist and this is the same
+         single-argument call it has always been -- not start(id, undefined),
+         which is not quite the same thing to the SDK. */
+      var gateMeta = window.vcGateMeta && window.vcGateMeta();
+      await (gateMeta ? vapi.start(VAPI_ASSISTANT_ID, gateMeta)
+                      : vapi.start(VAPI_ASSISTANT_ID));
     } catch (err) {
       go.disabled = false;
       const denied = err && /permission|denied|NotAllowed/i.test(err.name + " " + err.message);

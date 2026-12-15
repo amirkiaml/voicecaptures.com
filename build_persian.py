@@ -21,6 +21,18 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 
 
+import re as _re
+
+import demo_gate
+
+# One place names the self-serve host: build-pages.py. Read it rather than
+# repeat it.
+DEMO_HOST = _re.search(
+    r'^DEMO = "([^"]+)"',
+    ROOT.joinpath("build-pages.py").read_text(encoding="utf-8"),
+    _re.M).group(1)
+
+
 def _between(src: str, a: str, b: str) -> str:
     i = src.index(a) + len(a)
     return src[i:src.index(b, i)]
@@ -215,10 +227,47 @@ HEAD = """<!DOCTYPE html>
 """
 
 
+# How the gate reaches this page. Both substitutions are exact and assert
+# they matched once, so a reworded handler fails the build rather than
+# quietly leaving the Persian demo ungated while the English one is gated.
+GATE_PATCHES = [
+    # route the start button through the gate
+    ('go.addEventListener("click", () => (live ? stop() : start()));',
+     'go.addEventListener("click", () => (live ? stop()\n'
+     '  : (window.vcGate ? window.vcGate(start) : start())));'),
+    # and hand Vapi the session id, so the end-of-call report can be tied
+    # back to whoever filled in the form
+    ('    await vapi.start(ASSISTANT_ID);',
+     '    const gateMeta = window.vcGateMeta && window.vcGateMeta();\n'
+     '    await (gateMeta ? vapi.start(ASSISTANT_ID, gateMeta)\n'
+     '                    : vapi.start(ASSISTANT_ID));'),
+]
+
+
+def _gate(body: str) -> str:
+    """Add the gate to the Persian page. Flag-on only."""
+    for old, new in GATE_PATCHES:
+        if body.count(old) != 1:
+            raise SystemExit(
+                f"DEMO_GATE: expected exactly one {old!r} in "
+                f"persian/_body.html, found {body.count(old)}. The demo "
+                "script was reworded; update GATE_PATCHES in "
+                "build_persian.py to match.")
+        body = body.replace(old, new)
+    marker = "</body>"
+    if body.count(marker) != 1:
+        raise SystemExit(f"DEMO_GATE: expected one {marker} in the Persian body.")
+    return body.replace(
+        marker,
+        demo_gate.block("fa", DEMO_HOST, "/persian", wrap_vctalk=False) + marker)
+
+
 def write() -> None:
     orb_css, field = orb()
     body = ROOT.joinpath("persian/_body.html").read_text(encoding="utf-8")
     body = body.replace("@@FIELD@@", field)
+    if demo_gate.enabled():
+        body = _gate(body)
     html = (HEAD + theme() + "\n" + orb_css + "\n" + RTL + "</style>\n</head>\n"
             + body + "\n</html>\n")
     out = ROOT / "persian/index.html"

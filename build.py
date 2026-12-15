@@ -281,6 +281,15 @@ def stamp_assets() -> None:
 # reformats that JSON-LD, this fails loudly at build time rather than
 # silently leaving the home page saying Canada while the pricing page, the
 # sector pages and the waitlist all say Canada and the United States.
+import demo_gate
+
+# The self-serve origin, the same one build-pages.py writes into links. Read
+# from there rather than repeated, so there is still one place it is written.
+DEMO_HOST = re.search(
+    r'^DEMO = "([^"]+)"',
+    (ROOT / "build-pages.py").read_text(encoding="utf-8"),
+    re.M).group(1)
+
 MODULAR_PRICING_ON = os.environ.get("MODULAR_PRICING", "").strip().lower() in (
     "1", "true", "yes", "on")
 
@@ -335,6 +344,24 @@ def main():
         src = apply_modular_schema(src)
         SRC.write_text(src, encoding="utf-8")
         print("  index.html  (areaServed widened: MODULAR_PRICING on)")
+
+    # The demo gate, same arrangement: index.html is hand-maintained, so the
+    # block goes in at build time and only with the flag on. Idempotent, for
+    # the same reason the schema swap is -- a preview branch carries the
+    # patched file and gets rebuilt.
+    if demo_gate.enabled():
+        # Strip first: the block is replaced on every build, never appended
+        # to and never skipped because an older one is already sitting there.
+        src = demo_gate.strip(src)
+        marker = "</body>"
+        if src.count(marker) != 1:
+            sys.exit(f"DEMO_GATE: expected exactly one {marker} in "
+                     f"index.html, found {src.count(marker)}.")
+        src = src.replace(
+            marker,
+            demo_gate.block("en", DEMO_HOST, "home", wrap_vctalk=True) + marker)
+        SRC.write_text(src, encoding="utf-8")
+        print("  index.html  (demo gate written: DEMO_GATE on)")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]
