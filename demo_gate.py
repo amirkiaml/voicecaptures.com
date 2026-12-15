@@ -345,14 +345,7 @@ SCRIPT = """
     if (disposable(v))      { say(CFG.copy.err_disposable); email.focus(); return; }
     if (p && !looksLikePhone(p)) { say(CFG.copy.err_phone); phone.focus(); return; }
 
-    var body = {
-      email: v,
-      consent: !!consent.checked,
-      consent_version: CFG.consent_version,
-      page: CFG.page,
-      lang: CFG.lang,
-      source: "website"
-    };
+    var body = { email: v, consent: !!consent.checked };
     if (p) body.phone = p;
     /* Campaign attribution from attr.js, under the same keys the links
        carry. Absent when nothing brought them in, rather than an empty
@@ -363,9 +356,23 @@ SCRIPT = """
     say("");
     go.disabled = true;
     go.textContent = CFG.copy.sending;
+    submit(body, fail);
+  });
+
+  /* The one place that talks to the endpoint. Both the form and the silent
+     returning-visitor path go through it, so they cannot drift apart in
+     what they send or in how they read an answer back. */
+  function submit(extra, onFail){
+    var body = {
+      consent_version: CFG.consent_version,
+      page: CFG.page,
+      lang: CFG.lang,
+      source: "website"
+    };
+    for (var k in extra) if (extra.hasOwnProperty(k)) body[k] = extra[k];
 
     var done = false;
-    var timer = setTimeout(function(){ if (!done) fail("net"); }, 12000);
+    var timer = setTimeout(function(){ if (!done) onFail("net"); }, 12000);
 
     fetch(CFG.endpoint, {
       method: "POST",
@@ -380,7 +387,7 @@ SCRIPT = """
       done = true; clearTimeout(timer);
       if (res.status >= 200 && res.status < 300){
         session = (res.body && res.body.session_id) || null;
-        remember({ email: v, at: Date.now() });
+        if (body.email) remember({ email: body.email, at: Date.now() });
         var run = pending;
         close();
         if (run) run();
@@ -388,16 +395,16 @@ SCRIPT = """
       }
       // The server is the one that knows about everyone, so its reasons win.
       var reason = (res.body && res.body.reason) || "";
-      if (res.status === 429 && reason === "active_session") return fail("busy");
-      if (res.status === 429) return fail("cap");
-      if (res.status === 400 && reason === "disposable_email") return fail("disposable");
-      if (res.status === 400) return fail("email");
-      fail("net");
+      if (res.status === 429 && reason === "active_session") return onFail("busy");
+      if (res.status === 429) return onFail("cap");
+      if (res.status === 400 && reason === "disposable_email") return onFail("disposable");
+      if (res.status === 400) return onFail("email");
+      onFail("net");
     }).catch(function(){
       done = true; clearTimeout(timer);
-      fail("net");
+      onFail("net");
     });
-  });
+  }
 
   function fail(kind){
     go.disabled = false;
@@ -413,13 +420,36 @@ SCRIPT = """
     say(CFG.copy["err_" + kind] || CFG.copy.err_net);
   }
 
-  /* The interface both pages use. Known visitor: straight through, and no
-     session id, because there is no new form submission to tie a call to --
-     the server ties returning visitors to their email instead, which the
-     brief covers. */
+  /* The interface both pages use.
+
+     A visitor this browser already knows is not asked again, but a session
+     id is still fetched for them -- silently, before the call starts -- so
+     that every demo is attributable and the one-at-a-time limit stays
+     honest. Without it a returning visitor's call reaches the server with
+     no way back to a person except a timestamp.
+
+     If that silent fetch is refused, the form opens carrying the reason,
+     with the email filled in. The form appears only when there is something
+     to say, which is the only time it is worth the interruption. */
   window.vcGate = function(run){
-    if (known()) { run(); return; }
-    open(run);
+    var who = known();
+    if (!who) { open(run); return; }
+    pending = run;
+    submit({ email: who.email, returning: true }, function(reason){
+      if (reason === "net" && CFG.fail_open){
+        // Configured to let people through when our end is unreachable.
+        // Interrupting a returning visitor with a form would be the worst
+        // of both: no lead captured and a demo they did not get.
+        pending = null;
+        run();
+        return;
+      }
+      // Refused, or unreachable and failing closed: say so, with the email
+      // already in place so the only thing left to do is press the button.
+      open(run);
+      email.value = who.email;
+      say(CFG.copy["err_" + reason] || CFG.copy.err_net);
+    });
   };
 
   /* The home page's start button goes through window.vcTalk, so the gate

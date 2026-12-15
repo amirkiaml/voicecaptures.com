@@ -36,6 +36,12 @@ for (const f of ["index.html", "persian/index.html"]) {
 ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
    "the consent text is versioned, so a reword is a new version");
 
+/* The privacy page describes the gate only when the gate exists. A policy
+   that promises to keep data nobody is collecting is wrong the other way. */
+ok(!fs.readFileSync(path.join(root, "privacy/index.html"), "utf8")
+     .includes("If you try our demo"),
+   "the committed privacy page says nothing about the demo gate");
+
 /* ------------------------------------------------- build with it on --
  * Both builders write over committed files, so snapshot and restore the
  * lot. Restoring one file is how the modular test left flag-on content in
@@ -237,6 +243,50 @@ const server = http.createServer((req, res) => {
     await p2.click(".vc-hero"); await p2.waitForTimeout(250);
     eq(await p2.$eval("#dg", e => e.open), false,
        "a returning visitor is not asked a second time");
+    await ctx.close();
+  }
+
+  console.log("Returning visitors");
+  {
+    /* They are not asked again, but a session id is still fetched for them,
+       so every demo stays attributable and the one-at-a-time limit holds. */
+    const { ctx, p } = await open("/");
+    reply = { status: 200, body: { session_id: "s-first" } };
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "amir@realco.com");
+    await p.click("#dg-go"); await p.waitForTimeout(400);
+    await p.close();
+
+    sent = null;
+    reply = { status: 200, body: { session_id: "s-second" } };
+    const p2 = await ctx.newPage();
+    await p2.goto(H + "/"); await p2.waitForTimeout(400);
+    await p2.click(".vc-hero"); await p2.waitForTimeout(500);
+    eq(await p2.$eval("#dg", e => e.open), false, "no form the second time");
+    ok(sent !== null, "but the endpoint is still called");
+    eq(sent.email, "amir@realco.com", "with the remembered email");
+    eq(sent.returning, true, "flagged as a returning visitor");
+    eq(sent.page, "home", "and still tagged with the page");
+    ok(!("consent" in sent),
+       "and no consent field, because they are not being asked again");
+    eq(await p2.evaluate(() => window.vcGateMeta()),
+       { metadata: { gate_session: "s-second", gate_page: "home" } },
+       "the call carries the NEW session id, not the first one");
+    await p2.close();
+
+    /* Refused on the silent path: the form has to appear, or the visitor is
+       left with a demo that silently did not start. */
+    reply = { status: 429, body: { reason: "daily_cap" } };
+    const p3 = await ctx.newPage();
+    await p3.goto(H + "/"); await p3.waitForTimeout(400);
+    await p3.click(".vc-hero"); await p3.waitForTimeout(500);
+    eq(await p3.$eval("#dg", e => e.open), true,
+       "a refusal opens the form, so the reason can be read");
+    ok(/demos for today/.test((await p3.textContent("#dg-err")).trim()),
+       "carrying the reason the server gave");
+    eq(await p3.$eval("#dg-email", e => e.value), "amir@realco.com",
+       "with the email already filled in");
+    await p3.close();
     await ctx.close();
   }
 
