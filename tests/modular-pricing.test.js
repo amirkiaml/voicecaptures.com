@@ -503,6 +503,52 @@ fs.writeFileSync(page_path, built);
     await ctx.close();
   }
 
+  /* Remembered between visits -- but only an explicit tap is stored, never
+     the guess, so someone who never touches the switch keeps getting the
+     browser's answer if they move or travel. */
+  const memCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  let mem = await memCtx.newPage();
+  await mem.goto("file://" + page_path);
+  await mem.waitForTimeout(200);
+  eq(await total(mem), "CA$" + CONTRACT.base.price_cad, "a Canadian opens in CAD");
+  eq(await mem.evaluate(() => localStorage.getItem("vc-currency")), null,
+     "and nothing is stored, because they have not chosen anything");
+  await mem.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(mem), "$" + CONTRACT.base.price, "they tap USD and get USD");
+  eq(await mem.evaluate(() => localStorage.getItem("vc-currency")), "USD",
+     "now the choice is stored");
+  await mem.close();
+  mem = await memCtx.newPage();                     // a second visit
+  await mem.goto("file://" + page_path);
+  await mem.waitForTimeout(200);
+  eq(await total(mem), "$" + CONTRACT.base.price,
+     "and on the next visit they are still on USD, guess overridden");
+  await mem.close();
+  await memCtx.close();
+
+  /* localStorage throws outright in Safari's private mode and wherever site
+     data is blocked. A pricing page that cannot price itself because of a
+     storage preference would be a silly way to lose a sale. */
+  const blockedCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  await blockedCtx.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() { throw new DOMException("blocked", "SecurityError"); },
+    });
+  });
+  const blocked = await blockedCtx.newPage();
+  const blockedErrors = [];
+  blocked.on("pageerror", e => blockedErrors.push(String(e)));
+  await blocked.goto("file://" + page_path);
+  await blocked.waitForTimeout(200);
+  eq(await total(blocked), "CA$" + CONTRACT.base.price_cad,
+     "with storage blocked the page still opens in the guessed currency");
+  await blocked.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(blocked), "$" + CONTRACT.base.price,
+     "and the switch still works");
+  eq(blockedErrors, [], "with no errors thrown at the visitor");
+  await blocked.close();
+  await blockedCtx.close();
+
   /* A guess, not a decision: the switch still wins. */
   const caCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
   const caPage = await caCtx.newPage();

@@ -3772,10 +3772,32 @@ MODULAR_SCRIPT = """
 
   [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
     btn.addEventListener("click", function(){
-      setCurrency(btn.getAttribute("data-cur"));
+      var picked = btn.getAttribute("data-cur");
+      setCurrency(picked);
+      remember(picked);          // an explicit choice, so keep it
       render();
     });
   });
+
+  /* A choice, once made, should survive the visit. Only an explicit tap is
+     stored -- never the guess -- so someone who has never touched the switch
+     keeps getting the browser's answer, which is the right one if they move
+     or travel.
+
+     Every call is wrapped: localStorage throws outright in Safari's private
+     mode and when a browser is set to block site data, and a pricing page
+     that cannot price itself because of a storage preference would be a
+     silly way to lose a sale. */
+  var STORE_KEY = "vc-currency";
+  function remembered(){
+    try {
+      var v = window.localStorage.getItem(STORE_KEY);
+      return (v === "USD" || v === "CAD") ? v : null;
+    } catch (e) { return null; }
+  }
+  function remember(v){
+    try { window.localStorage.setItem(STORE_KEY, v); } catch (e) {}
+  }
 
   function setCurrency(next){
     cur = next;
@@ -3788,9 +3810,10 @@ MODULAR_SCRIPT = """
 
   fold();
   // The page ships rendered in USD, so a visitor without JavaScript sees the
-  // base currency and the note under it. With script, Canadians open on CAD
-  // and never go looking for the switch.
-  setCurrency(guessCurrency());
+  // base currency and the note under it. With script: whatever they chose
+  // last time, or failing that the browser's own answer, so Canadians never
+  // go looking for the switch.
+  setCurrency(remembered() || guessCurrency());
   render();
 })();
 </script>
