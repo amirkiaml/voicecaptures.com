@@ -110,6 +110,10 @@
   function carries(href) {
     if (!href) return false;
     return href.indexOf("/demo/") === 0 ||
+           href.indexOf("https://build.voicecaptures.com") === 0 ||
+           // demo. redirects to build. now and no page here still links to
+           // it, but an old link in an email or a post might, and a campaign
+           // tag is no use to us if it is dropped on the way in.
            href.indexOf("https://demo.voicecaptures.com") === 0 ||
            href.indexOf("https://calendly.com/hello-voicecaptures") === 0;
   }

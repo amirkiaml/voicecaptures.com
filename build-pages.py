@@ -173,10 +173,12 @@ API = "https://api.voicecaptures.com"
 CAL = "https://calendly.com/hello-voicecaptures"
 # The 30-minute event, for pages that should skip the chooser.
 CAL30 = CAL + "/30min"
-# The self-serve builder's real host. This is the ONE place it is written;
-# /demo/ is the only page that links to it directly, and switches to
-# https://demo.voicecaptures.com when that DNS record goes live.
-DEMO = "https://demo.voicecaptures.com"
+# The self-serve builder's real host. This is the ONE place it is written.
+# It was demo.voicecaptures.com until build.voicecaptures.com went live on
+# Dec 15; demo now redirects there, but the site points at the real host so
+# that nothing depends on a redirect -- a form POST through one is not
+# reliably still a POST on the other side.
+DEMO = "https://build.voicecaptures.com"
 # Every other link on the site goes through our own page, which forwards the
 # query string on to DEMO. Keeps ?src= tags working and the host swappable.
 DEMO_PAGE = "/demo/"
@@ -2596,9 +2598,9 @@ DEMO_SCRIPT = f"""
 <script>
 (function(){{
   "use strict";
-  // The builder's host, written once. Switch this to
-  // https://demo.voicecaptures.com once that DNS record is live; the href in
-  // the markup is the no-JS fallback and should be changed with it.
+  // The builder's host, written once, from the DEMO constant in
+  // build-pages.py. The href in the markup is the no-JS fallback and comes
+  // from the same constant, so the two cannot drift apart.
   var DEMO_URL = "{DEMO}";
   var a = document.getElementById("demo-go");
   if (!a) return;
@@ -3828,8 +3830,8 @@ MODULAR_SCRIPT = MODULAR_SCRIPT.replace("@@BASE_MIN@@",
 # posts into the void.
 WAITLIST = {
     "enabled": True,           # the self-serve /waitlist route is live (Nov 17)
-    "endpoint": "https://demo.voicecaptures.com/waitlist",
-    "hosted": "https://demo.voicecaptures.com/waitlist",
+    "endpoint": f"{DEMO}/waitlist",
+    "hosted": f"{DEMO}/waitlist",
     "consent_version": "waitlist-2026-11-17",
     # Exact, and unticked by default. Changing a character means a new version
     # string: the record of what someone agreed to has to match what they saw.

@@ -2279,7 +2279,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     assistant it builds &mdash; in your browser, on this page, about thirty
     seconds from now. No call, no signup, no card.</p>
     <p class="demo-cta-row">
-      <a class="btn btn-primary btn-shine demo-go" id="demo-go" href="https://demo.voicecaptures.com">Build your assistant</a>
+      <a class="btn btn-primary btn-shine demo-go" id="demo-go" href="https://build.voicecaptures.com">Build your assistant</a>
     </p>
     <!-- Canada-only notice, same wording as the self-serve start screen. Static copy:
          remove or change this line when self-serve opens in a new country. -->
@@ -2709,10 +2709,10 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <script>
 (function(){
   "use strict";
-  // The builder's host, written once. Switch this to
-  // https://demo.voicecaptures.com once that DNS record is live; the href in
-  // the markup is the no-JS fallback and should be changed with it.
-  var DEMO_URL = "https://demo.voicecaptures.com";
+  // The builder's host, written once, from the DEMO constant in
+  // build-pages.py. The href in the markup is the no-JS fallback and comes
+  // from the same constant, so the two cannot drift apart.
+  var DEMO_URL = "https://build.voicecaptures.com";
   var a = document.getElementById("demo-go");
   if (!a) return;
   // Forward whatever brought the visitor here, so /demo/?src=tradeshow hands
@@ -2765,7 +2765,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   }, 4000);
 })();
 </script>
-<script src="/attr.js?v=d3ac269c" defer></script>
+<script src="/attr.js?v=be2472c6" defer></script>
 <script type="module" src="/talk.js?v=2bd2c643"></script>
 </body>
 </html>

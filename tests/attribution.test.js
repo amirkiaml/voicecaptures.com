@@ -91,7 +91,7 @@ const hrefs = p => p.evaluate(() =>
   await p.goto(`${base}/pricing/?${ALL}`);
   const links = await hrefs(p);
   const carrying = h => FIELDS.every(f => h.includes(f + "="));
-  const demo = links.filter(h => /^https:\/\/demo\.voicecaptures\.com/.test(h));
+  const demo = links.filter(h => /^https:\/\/build\.voicecaptures\.com/.test(h));
   const build = links.filter(h => /^\/demo\//.test(h));
   const cal = links.filter(h => /^https:\/\/calendly\.com\/hello-voicecaptures/.test(h));
   ok(demo.length >= 2, `${demo.length} Get Started links`);
@@ -117,13 +117,13 @@ const hrefs = p => p.evaluate(() =>
   ok([...cleanSet].some(h => /src=preview/.test(h)), "?src= is among the originals being preserved");
   /* And a link going anywhere else is left alone. */
   const elsewhere = links.filter(h => /^https?:\/\//.test(h) &&
-    !/demo\.voicecaptures\.com|calendly\.com\/hello-voicecaptures/.test(h));
+    !/build\.voicecaptures\.com|calendly\.com\/hello-voicecaptures/.test(h));
   ok(elsewhere.length > 0, `${elsewhere.length} links point elsewhere`);
   eq(elsewhere.filter(h => FIELDS.some(f => h.includes(f + "="))), [],
      "no third-party link is given the campaign parameters");
   /* The billing switch rewrites these hrefs; the parameters must survive it. */
   await p.locator('.pr-sw[data-billing="year"]').first().click();
-  const after = (await hrefs(p)).filter(h => /^https:\/\/demo\.voicecaptures\.com/.test(h));
+  const after = (await hrefs(p)).filter(h => /^https:\/\/build\.voicecaptures\.com/.test(h));
   ok(after.every(h => carrying(h) && /billing=year/.test(h)),
      "the parameters survive the billing switch");
 
@@ -143,7 +143,7 @@ const hrefs = p => p.evaluate(() =>
     ok(v.length <= 64 && /^[A-Za-z0-9._~-]*$/.test(v), `${k} is bounded and clean`);
   }
   /* The real risk of a dirty value is a smuggled parameter, so count them. */
-  const one = (await hrefs(p)).find(h => /^https:\/\/demo\.voicecaptures\.com/.test(h));
+  const one = (await hrefs(p)).find(h => /^https:\/\/build\.voicecaptures\.com/.test(h));
   const u = new URL(one);
   eq([...u.searchParams.keys()].filter(k => k === "utm_campaign").length, 1,
      "a crafted value cannot smuggle a second parameter into a link");
@@ -206,7 +206,7 @@ const hrefs = p => p.evaluate(() =>
   ctx = await browser.newContext();
   p = await ctx.newPage();
   let sent = null;
-  await p.route("https://demo.voicecaptures.com/waitlist", route => {
+  await p.route("https://build.voicecaptures.com/waitlist", route => {
     sent = JSON.parse(route.request().postData() || "{}");
     route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
   });
@@ -234,7 +234,7 @@ const hrefs = p => p.evaluate(() =>
   ctx = await browser.newContext();
   p = await ctx.newPage();
   sent = null;
-  await p.route("https://demo.voicecaptures.com/waitlist", route => {
+  await p.route("https://build.voicecaptures.com/waitlist", route => {
     sent = JSON.parse(route.request().postData() || "{}");
     route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
   });
@@ -257,11 +257,11 @@ const hrefs = p => p.evaluate(() =>
   ok(off.length > 10, `${off.length} links are still on the page`);
   eq(off.filter(h => FIELDS.some(f => h.includes(f + "="))), [],
      "no link carries parameters, which is the intended degradation");
-  ok(off.some(h => /^https:\/\/demo\.voicecaptures\.com\/\?plan=/.test(h)),
+  ok(off.some(h => /^https:\/\/build\.voicecaptures\.com\/\?plan=/.test(h)),
      "Get Started still points at a real signup URL");
   ok(off.some(h => /^https:\/\/calendly\.com\/hello-voicecaptures/.test(h)),
      "Book a Call still points at the booking link");
-  ok(await p.locator("#wl-form").getAttribute("action") === "https://demo.voicecaptures.com/waitlist",
+  ok(await p.locator("#wl-form").getAttribute("action") === "https://build.voicecaptures.com/waitlist",
      "the waitlist form still posts to its endpoint without JavaScript");
 
   await ctx.close();
