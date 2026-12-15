@@ -290,13 +290,24 @@ AREA_SWAPS = [
 
 
 def apply_modular_schema(src: str) -> str:
-    """Widen the home page's areaServed to both countries. Flag-on only."""
+    """Widen the home page's areaServed to both countries. Flag-on only.
+
+    Idempotent: building twice with the flag on is an ordinary thing to do
+    (a preview branch carries the widened index.html and gets rebuilt), so a
+    value that is already widened is a success, not a failure. What stays an
+    error is finding neither form -- that means the JSON-LD was reformatted
+    and the swap would quietly do nothing, leaving the home page saying
+    Canada while every other surface says both countries.
+    """
     for old, new in AREA_SWAPS:
+        if src.count(new) and not src.count(old):
+            continue                       # already widened by an earlier run
         n = src.count(old)
         if n != 1:
             sys.exit(f"MODULAR_PRICING: expected exactly one {old!r} in "
-                     f"index.html, found {n}. The schema was reformatted; "
-                     "update AREA_SWAPS in build.py to match.")
+                     f"index.html, found {n}, and no widened form either. "
+                     "The schema was reformatted; update AREA_SWAPS in "
+                     "build.py to match.")
         src = src.replace(old, new)
     return src
 

@@ -2995,9 +2995,9 @@ MODULAR_CSS = """
 .mp-hero h1{max-width:22ch;margin-inline:auto}
 
 /* ---- the base, always in ---- */
-.mp-base{margin:28px auto 0;background:var(--bg);border:1px solid var(--blue);
-  border-radius:var(--r-card);padding:26px;max-width:460px;text-align:left;
-  box-shadow:0 10px 34px rgba(37,99,235,.14)}
+.mp-base{margin:var(--s8) auto 0;background:var(--f-blue);border:0;
+  border-radius:var(--r-card);padding:var(--s8);max-width:460px;
+  text-align:left}
 .mp-base .mp-base-price{font-weight:800;font-size:46px;letter-spacing:-.03em;
   line-height:1;margin:0;color:var(--ink)}
 .mp-base .mp-base-price small{font-size:15px;font-weight:600;
@@ -3009,9 +3009,9 @@ MODULAR_CSS = """
 .mp-base .mp-does li::before{content:"";position:absolute;left:0;top:7px;
   width:12px;height:7px;border-left:2px solid var(--blue);
   border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
-.mp-base .mp-in{display:inline-block;margin-top:10px;font-size:11px;
-  font-weight:700;letter-spacing:.07em;text-transform:uppercase;
-  color:var(--blue);background:var(--f-blue);border-radius:var(--r-pill);
+.mp-base .mp-in{display:inline-block;margin-top:var(--s3);font-size:11px;
+  font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:#0A6A86;background:rgba(14,147,184,.16);border-radius:var(--r-pill);
   padding:5px 11px}
 
 .ported .mp-sec{padding:56px 0}
@@ -3023,8 +3023,15 @@ MODULAR_CSS = """
    put 178px of nothing between one group and the next. Spacing here is
    the margin and only the margin. */
 .ported .mp-group{margin-top:36px;padding:0}
-.mp-group h3{margin:0 0 4px;font-size:13px;font-weight:700;
-  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+/* The site labels a block with a pill, not a grey uppercase line. Same shape
+   and weight as .badge on the home page. */
+.mp-group h3{display:inline-block;margin:0 0 var(--s2);font-size:11px;
+  font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 11px;border-radius:var(--r-pill);
+  background:rgba(13,23,41,.08);color:var(--ink-2)}
+.mp-group-cyan h3{background:rgba(14,147,184,.16);color:#0A6A86}
+.mp-group-blue h3{background:rgba(37,99,235,.14);color:var(--blue-dk)}
+.mp-group-wb h3{background:rgba(124,58,237,.14);color:#5B21B6}
 .mp-grid{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;
   grid-template-columns:1fr}
 
@@ -3035,34 +3042,44 @@ MODULAR_CSS = """
    slack, so the prices sit on one line across a row however long the blurbs
    and the footnote run. */
 .mp-grid>li{display:flex}
+/* The home page's tinted card: var(--r-card) corners, generous padding, no
+   border. The tint comes from the group, the way the sector cards take theirs
+   from the subject, so the three rows read as three kinds of thing before a
+   word is read. */
 .mp-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;
-  font:inherit;color:var(--ink);cursor:pointer;position:relative;
-  background:var(--bg);border:1px solid var(--line);
-  border-radius:var(--r-sm);padding:16px 48px 16px 18px;
+  font:inherit;color:var(--ink);cursor:pointer;position:relative;border:0;
+  border-radius:var(--r-card);padding:var(--s6) 56px var(--s6) var(--s6);
   display:flex;flex-direction:column;flex:1;
-  transition:border-color .12s,background .12s,box-shadow .12s}
-.mp-card:hover{border-color:var(--blue);background:var(--bg-soft)}
-.mp-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.mp-card[aria-pressed="true"]{border-color:var(--blue);background:var(--f-blue);
-  box-shadow:inset 0 0 0 1px var(--blue)}
-.mp-card .mp-name{display:block;font-size:16px;font-weight:700;
-  letter-spacing:-.01em;line-height:1.3}
-.mp-card .mp-ben{display:block;margin-top:5px;font-size:14px;line-height:1.5;
-  color:var(--ink-2)}
+  transition:box-shadow .14s,transform .14s}
+.mp-tint-cyan{background:var(--f-cyan)}
+.mp-tint-blue{background:var(--f-blue)}
+.mp-tint-wb{background:var(--f-wb)}
+.mp-card:hover{box-shadow:0 6px 20px rgba(13,23,41,.09);
+  transform:translateY(-2px)}
+/* A press you can feel. 60ms, so it reads as the button going down rather
+   than as an animation playing. */
+.mp-card:active{transform:translateY(0) scale(.988);transition-duration:.06s}
+.mp-card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+/* Chosen: a ring, not a colour change. The tint already belongs to the group,
+   so re-tinting on select would say two things with one signal. */
+.mp-card[aria-pressed="true"]{box-shadow:0 0 0 2px var(--blue),
+  0 8px 24px rgba(37,99,235,.18)}
+.mp-card .mp-name{display:block;font-size:19px;font-weight:700;
+  letter-spacing:-.015em;line-height:1.2}
+.mp-card .mp-ben{display:block;margin-top:var(--s2);font-size:15px;
+  line-height:23px;color:var(--ink-2)}
 /* Last in the card and pushed to the bottom: the price is the thing people
    compare across a row, so it must not drift with the length of the blurb. */
 .mp-card .mp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   margin-top:auto;padding-top:10px}
-.mp-card .mp-p{font-size:15px;font-weight:800;letter-spacing:-.01em;
-  color:var(--blue)}
-.mp-card .mp-bonus,.mp-card .mp-only{font-size:10.5px;font-weight:700;
+.mp-card .mp-p{font-size:17px;font-weight:800;letter-spacing:-.02em;
+  color:var(--ink)}
+.mp-card .mp-bonus,.mp-card .mp-only,.mp-card .mp-soon{font-size:10.5px;font-weight:700;
   letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;
   border-radius:var(--r-pill);white-space:nowrap}
-.mp-card .mp-bonus{background:var(--f-blue);color:var(--blue-dk)}
-.mp-card[aria-pressed="true"] .mp-bonus{background:var(--bg)}
-.mp-card .mp-only{background:var(--f-wb);color:var(--wb)}
-.mp-card .mp-soon{background:var(--bg-soft);color:var(--muted);
-  box-shadow:inset 0 0 0 1px var(--line)}
+.mp-card .mp-bonus{background:rgba(255,255,255,.72);color:var(--blue-dk)}
+.mp-card .mp-only{background:rgba(255,255,255,.72);color:#5B21B6}
+.mp-card .mp-soon{background:rgba(124,58,237,.14);color:#5B21B6}
 /* Priced and readable, but plainly not on offer yet. Still focusable. */
 .mp-card[aria-disabled="true"]{cursor:default}
 .mp-card[aria-disabled="true"] .mp-name,
@@ -3071,23 +3088,57 @@ MODULAR_CSS = """
 .mp-card[aria-disabled="true"]:hover{border-color:var(--line);
   background:var(--bg)}
 .mp-card[aria-disabled="true"] .mp-box{opacity:.4}
-.mp-card .mp-foot{display:block;margin-top:10px;font-size:12.5px;
-  line-height:1.5;color:var(--muted)}
+.mp-card .mp-foot{display:block;margin-top:var(--s3);font-size:13px;
+  line-height:1.5;color:var(--ink-2);opacity:.85}
 /* The box on the right. Empty until chosen, a blue tick once it is -- the
    state is never colour alone. */
-.mp-card .mp-box{position:absolute;top:16px;right:16px;width:22px;height:22px;
-  border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+.mp-card .mp-box{position:absolute;top:var(--s6);right:var(--s6);
+  width:26px;height:26px;border:1.5px solid rgba(13,23,41,.18);
+  border-radius:50%;background:rgba(255,255,255,.75)}
 .mp-card[aria-pressed="true"] .mp-box{border-color:var(--blue);
   background:var(--blue)}
+.mp-card .mp-box{transition:background .14s,border-color .14s}
 .mp-card[aria-pressed="true"] .mp-box::after{content:"";position:absolute;
-  left:5px;top:6px;width:10px;height:5px;border-left:2px solid #fff;
-  border-bottom:2px solid #fff;transform:rotate(-45deg)}
+  left:7px;top:8px;width:11px;height:6px;border-left:2px solid #fff;
+  border-bottom:2px solid #fff;transform:rotate(-45deg);
+  animation:mp-tick .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes mp-tick{
+  from{transform:rotate(-45deg) scale(.1);opacity:0}
+  to{transform:rotate(-45deg) scale(1);opacity:1}
+}
+
+/* A line sliding into the summary is the feedback that the tap landed, for
+   anyone whose eyes were on the card rather than on the panel. */
+@keyframes mp-line-in{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:none}
+}
+.mp-lines .mp-l-mod{animation:mp-line-in .22s ease-out}
+/* The total is the number people are watching, so it gets a beat when it
+   moves, and the digits are tabular so it does not jitter on the way. */
+@keyframes mp-bump{
+  0%{transform:scale(1)} 42%{transform:scale(1.06)} 100%{transform:scale(1)}
+}
+.mp-total b{display:inline-block;transform-origin:right center;
+  font-variant-numeric:tabular-nums}
+.mp-total b.is-bump{animation:mp-bump .26s ease-out}
+.mp-step-n{transition:transform .12s ease-out}
+.mp-step-n.is-bump{transform:scale(1.22)}
+
+/* All of the above is motion, and some people have asked their system not
+   to move. The reveal has its own reduced-motion rule in index.html. */
+@media (prefers-reduced-motion:reduce){
+  .mp-card,.mp-card:hover,.mp-card:active{transform:none;transition:none}
+  .mp-card[aria-pressed="true"] .mp-box::after,
+  .mp-lines .mp-l-mod,.mp-total b.is-bump{animation:none}
+  .mp-step-n,.mp-step-n.is-bump{transition:none;transform:none}
+}
 
 /* ---- summary ---- */
 .mp-sum{margin-top:34px}
-.mp-sum-in{background:var(--bg);border:1px solid var(--blue);
-  border-radius:var(--r-card);padding:20px;
-  box-shadow:0 10px 34px rgba(37,99,235,.14)}
+.mp-sum-in{background:var(--bg);border:1px solid var(--line);
+  border-radius:var(--r-card);padding:var(--s6);
+  box-shadow:0 10px 34px rgba(13,23,41,.08)}
 .mp-cur{display:inline-flex;gap:0;border:1px solid var(--line);
   border-radius:var(--r-pill);padding:3px;margin-bottom:14px}
 .mp-cur-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;
@@ -3109,7 +3160,13 @@ MODULAR_CSS = """
   letter-spacing:-.03em;line-height:1;color:var(--ink)}
 .mp-total small{font-size:13px;font-weight:600;color:var(--muted)}
 .mp-mins{margin:0 0 16px;font-size:13.5px;color:var(--muted)}
+/* Only shown once a pack is in the total, which is the moment the
+   carry-over rule starts to matter to what they are about to pay. */
+.mp-packnote{margin:-10px 0 14px;font-size:12.5px;line-height:1.5;
+  color:var(--muted)}
+.mp-packnote[hidden]{display:none}
 .mp-sum .mp-go{width:100%;justify-content:center}
+.mp-go-short{display:none}
 .mp-sum .mp-trial{margin:12px 0 0;font-size:13px;line-height:1.55;
   color:var(--muted)}
 /* Only ever shown on the mobile bar, where the list is folded away. */
@@ -3117,15 +3174,33 @@ MODULAR_CSS = """
 .mp-spacer{display:none}
 
 /* ---- minute packs ---- */
-.mp-packs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+.mp-packs-lede{margin:0 0 4px;font-size:14px;line-height:1.6;
+  color:var(--ink-2);max-width:62ch}
+.mp-packs{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;
   grid-template-columns:1fr}
-.mp-pack{background:var(--bg-soft);border:1px solid var(--line);
-  border-radius:var(--r-sm);padding:18px 20px;display:flex;
-  align-items:baseline;gap:10px;flex-wrap:wrap}
-.mp-pack b{font-size:16px}
-.mp-pack .mp-pack-p{font-weight:800;font-size:24px;letter-spacing:-.03em;
-  margin-left:auto;color:var(--ink)}
-.mp-pack .mp-pack-u{color:var(--muted);font-size:13.5px;width:100%}
+.mp-pack{background:var(--f-sand);border:0;border-radius:var(--r-card);
+  padding:var(--s4) var(--s6);display:flex;align-items:center;gap:var(--s3)}
+.mp-pack .mp-pack-n{display:flex;flex-direction:column;gap:2px}
+.mp-pack b{font-size:15.5px;letter-spacing:-.01em}
+.mp-pack .mp-pack-u{color:var(--muted);font-size:12.5px}
+.mp-pack .mp-pack-p{font-weight:800;font-size:17px;letter-spacing:-.02em;
+  margin-left:auto;color:var(--blue);white-space:nowrap}
+/* A stepper, not a toggle: packs are bought by the number, not the yes/no.
+   Two buttons and an <output>, so both ends work from the keyboard and the
+   count is announced when it changes. */
+.mp-step{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  background:rgba(255,255,255,.8);border-radius:var(--r-pill);padding:3px}
+.mp-step-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:17px;
+  font-weight:700;line-height:1;width:30px;height:30px;cursor:pointer;
+  border:0;border-radius:50%;background:none;color:var(--blue)}
+.mp-step-b:hover:not(:disabled){background:var(--f-blue)}
+.mp-step-b:disabled{color:var(--line);cursor:default}
+.mp-step-b:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.mp-step-n{min-width:20px;text-align:center;font-size:15px;font-weight:700;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.mp-step[data-count="0"] .mp-step-n{color:var(--muted)}
+.ported .mp-packs-group{margin-top:36px;padding:0;
+  border-top:1px solid var(--line);padding-top:28px}
 
 .mp-ent{background:var(--bg-soft);border:1px solid var(--line);
   border-radius:var(--r-card);padding:26px;text-align:center}
@@ -3158,11 +3233,41 @@ MODULAR_CSS = """
    the last of the page. */
 @media (max-width:979px){
   .mp-sum{position:fixed;left:0;right:0;bottom:0;z-index:35;margin:0}
-  .mp-sum-in{border-radius:0;border-left:0;border-right:0;border-bottom:0;
-    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  .mp-sum-in{border-radius:var(--r-card) var(--r-card) 0 0;border-left:0;
+    border-right:0;border-bottom:0;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
     box-shadow:0 -8px 28px rgba(13,23,41,.14)}
+  /* Collapsed, the bar is ONE row: the total on the left, the button on the
+     right. It was taking a third of a phone screen before anything had been
+     chosen, which is a lot of screen to spend saying $19. Everything else --
+     the itemised lines, the currency switch, the trial sentence -- lives
+     behind the toggle. */
+  .mp-sum .mp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .mp-cur{margin-bottom:0;order:2}
-  .mp-sum .mp-head{display:flex;align-items:center;gap:10px}
+  .mp-sum[data-open="false"] .mp-cur{display:none}
+  .mp-sum[data-open="false"] .mp-sum-in{display:flex;align-items:center;
+    gap:12px}
+  .mp-sum[data-open="false"] .mp-head{order:1;flex:0 0 auto}
+  /* Collapsed, the toggle is the chevron alone -- the label costs ~70px of a
+     390px row that also has to hold the total and the button. Its accessible
+     name comes from aria-label on the button, so nothing is lost to a screen
+     reader. */
+  .mp-sum[data-open="false"] .mp-peek{gap:0}
+  .mp-sum[data-open="false"] .mp-peek #mp-peek-t{position:absolute;
+    width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .mp-sum[data-open="false"] .mp-total{order:2;margin:0;padding:0;border:0;
+    flex:1 1 auto;justify-content:flex-start;gap:4px}
+  .mp-sum[data-open="false"] .mp-total span{display:none}
+  .mp-sum[data-open="false"] .mp-total b{margin-left:0;font-size:24px}
+  .mp-sum[data-open="false"] .mp-mins{display:none}
+  .mp-sum[data-open="false"] .mp-packnote{display:none}
+  .mp-sum[data-open="false"] .mp-go{order:3;flex:0 0 auto;width:auto;
+    margin:0;padding:11px 18px;font-size:14.5px;white-space:nowrap}
+  /* The full wording is in the hero and in the opened panel; the collapsed
+     row cannot hold it next to the total at 390px. */
+  .mp-sum[data-open="false"] .mp-go-long{display:none}
+  .mp-sum[data-open="false"] .mp-go-short{display:inline}
+  .mp-sum[data-open="false"] .mp-trial{display:none}
   .mp-peek{display:inline-flex;align-items:center;gap:6px;appearance:none;
     -webkit-appearance:none;font:inherit;font-size:13px;font-weight:700;
     color:var(--blue);background:none;border:0;padding:4px 0;cursor:pointer}
@@ -3171,13 +3276,18 @@ MODULAR_CSS = """
     currentColor;border-bottom:2px solid currentColor;transform:rotate(-135deg);
     margin-top:3px}
   .mp-peek[aria-expanded="true"]::after{transform:rotate(45deg);margin-top:-2px}
-  .mp-lines{margin:0;max-height:34vh;overflow:auto}
+  .mp-lines{margin:0;max-height:32vh;overflow:auto}
   .mp-lines[hidden]{display:none}
   .mp-total{margin:8px 0 0;padding-top:8px}
   .mp-total b{font-size:26px}
   .mp-mins{margin:2px 0 10px}
   .mp-sum .mp-trial{display:none}
-  .mp-spacer{display:block;height:150px}
+  .mp-spacer{display:block;height:96px}
+
+  /* The "Hear it" bubble sits bottom-right and landed on top of the trial
+     button. On this page the bar IS the call to action, so the bubble moves
+     up and out of its way rather than competing with it. */
+  #vc-bubble{bottom:calc(84px + env(safe-area-inset-bottom)) !important}
 }
 """
 
@@ -3200,8 +3310,15 @@ def _per_minute(pack, cur="USD") -> str:
 
 MODULES_BY_KEY = {m["key"]: m for m in MODULES["modules"]}
 
+# The canonical sentence about packages, read from presentation.json rather
+# than written again here. catalog.json sets packages_carry_over to false and
+# the plan grid has said so since it shipped; an earlier draft of this page
+# said packs "do not expire at the end of the month", which is the opposite of
+# what the customer is actually billed. One source, one sentence.
+_NO_CARRY_OVER = pricing_data.PRESENTATION["rules"]["no_carry_over"]
 
-def _module_card(m) -> str:
+
+def _module_card(m, tint="blue", rv="") -> str:
     """One toggle. The prices ride on the element as data-usd/data-cad so the
     currency switch reads them off the DOM; the rendered text is USD, which is
     what a visitor without JavaScript keeps."""
@@ -3220,8 +3337,9 @@ def _module_card(m) -> str:
     # order, so a keyboard user would never learn the module is coming. This
     # one stays reachable and readable, and the script refuses the click.
     soon = ' aria-disabled="true"' if m.get("coming_soon") else ""
-    return (f'<li>'
-            f'<button type="button" class="mp-card" aria-pressed="false"{soon}'
+    return (f'<li class="{rv}">'
+            f'<button type="button" class="mp-card mp-tint-{tint}"'
+            f' aria-pressed="false"{soon}'
             f' data-key="{m["key"]}" data-usd="{m["price"]}"'
             f' data-cad="{m["price_cad"]}"'
             f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'
@@ -3234,11 +3352,49 @@ def _module_card(m) -> str:
             f'</li>')
 
 
+def _pack_card(p) -> str:
+    """A minute pack, with a stepper rather than a toggle: packages are bought
+    per month and more than one can be, so the question is how many, not
+    whether. Two buttons and a read-only count -- a number input on a phone
+    opens a keypad for a value that only ever moves by one."""
+    key = f'pack{p["minutes"]}'
+    return (f'<li class="mp-pack rv">'
+            f'<span class="mp-pack-n"><b>{p["minutes"]} minutes</b>'
+            f'<span class="mp-pack-u" data-role="pack-unit"'
+            f' data-usd="{_per_minute(p)}" data-cad="{_per_minute(p, "CAD")}">'
+            f'{_per_minute(p)} a minute</span></span>'
+            f'<span class="mp-pack-p" data-role="pack" data-usd="{p["price"]}"'
+            f' data-cad="{p["price_cad"]}">{_money(p["price"])}</span>'
+            f'<span class="mp-step" data-pack="{key}"'
+            f' data-min="{p["minutes"]}" data-usd="{p["price"]}"'
+            f' data-cad="{p["price_cad"]}" data-count="0">'
+            f'<button type="button" class="mp-step-b" data-step="-1"'
+            f' aria-label="One fewer {p["minutes"]}-minute pack"'
+            f' disabled>&minus;</button>'
+            f'<output class="mp-step-n" aria-live="polite"'
+            f' aria-label="{p["minutes"]}-minute packs">0</output>'
+            f'<button type="button" class="mp-step-b" data-step="1"'
+            f' aria-label="One more {p["minutes"]}-minute pack">+</button>'
+            f'</span></li>')
+
+
+# Each group takes one of the site's own field tints, the way the sector
+# cards do. Order matches MODULES["groups"].
+GROUP_TINT = {"talk": "cyan", "organize": "blue", "keep": "wb"}
+
+
 def _module_groups() -> str:
     out = []
     for g in MODULES["groups"]:
-        cards = "".join(_module_card(MODULES_BY_KEY[k]) for k in g["members"])
-        out.append(f'<section class="mp-group"><h3>{g["name"]}</h3>'
+        tint = GROUP_TINT.get(g["key"], "blue")
+        # rv/rv-sN is index.html's own reveal: the cards rise in a beat
+        # apart as the row comes up, the same motion the sector cards use.
+        # REVEAL_SCRIPT, appended to this page, is what drives it.
+        cards = "".join(
+            _module_card(MODULES_BY_KEY[k], tint, f"rv rv-s{min(i + 2, 6)}")
+            for i, k in enumerate(g["members"]))
+        out.append(f'<section class="mp-group mp-group-{tint}">'
+                   f'<h3 class="rv">{g["name"]}</h3>'
                    f'<ul class="mp-grid">{cards}</ul></section>')
     return "".join(out)
 
@@ -3248,14 +3404,7 @@ def _modular_body():
     d = MODULES
     b = d["base"]
     does = "".join(f"<li>{x}</li>" for x in b["does"])
-    packs = "".join(
-        f'<li class="mp-pack"><b>{p["minutes"]} minutes</b>'
-        f'<span class="mp-pack-p" data-role="pack" data-usd="{p["price"]}"'
-        f' data-cad="{p["price_cad"]}">{_money(p["price"])}</span>'
-        f'<span class="mp-pack-u" data-role="pack-unit"'
-        f' data-usd="{_per_minute(p)}" data-cad="{_per_minute(p, "CAD")}">'
-        f'{_per_minute(p)} a minute</span></li>'
-        for p in d["packs"])
+    packs = "".join(_pack_card(p) for p in d["packs"])
     notes = "".join(f"<li>{n}</li>" for n in d["notes"])
     e = d["enterprise"]
     # The styles ride with the page rather than going into the shared sheet.
@@ -3266,7 +3415,8 @@ def _modular_body():
 
 <section class="pr-hero mp-hero">
   <div class="wrap">
-    <h1>One assistant, {_money(b["price"])}.<br>Add what you need.</h1>
+    <h1>One assistant, {_money(b["price"])}.<br>
+    <span class="pay">Add what you need.</span></h1>
     <p class="lede">{b["name"]}: {b["minutes"]} minutes a month.
     {b["trial_line"].capitalize()}. Start with the assistant, turn on a module
     the day you need it, turn it off the day you do not.</p>
@@ -3285,18 +3435,27 @@ def _modular_body():
   <div class="wrap">
     <div class="mp-calc-grid">
       <div class="mp-cols">
-        <h2 class="mp-h">Add what you need</h2>
+        <h2 class="mp-h">Start here, <span class="pay">add as you go.</span></h2>
         <p class="lede">Each one is a monthly price on top of the
         {_money(b["price"])}. Tap to add it, tap again to take it off. You can
         turn them on and off from your dashboard later, too.</p>
         {_module_groups()}
+
+        <section class="mp-group mp-packs-group">
+          <h3>More minutes</h3>
+          <p class="mp-packs-lede">{b["minutes"]} minutes a month come with
+          the line, and some modules add their own. When you need more,
+          minutes come in packs. {_NO_CARRY_OVER}</p>
+          <ul class="mp-packs">{packs}</ul>
+        </section>
       </div>
 
       <aside class="mp-sum" id="mp-sum" aria-label="Your line">
         <div class="mp-sum-in">
           <div class="mp-head">
             <button type="button" class="mp-peek" id="mp-peek" hidden
-                    aria-expanded="false" aria-controls="mp-lines">
+                    aria-expanded="false" aria-controls="mp-lines"
+                    aria-label="Show what is in your line">
               <span id="mp-peek-t">Your line</span></button>
             <div class="mp-cur" id="mp-cur" role="group" aria-label="Currency"
                  hidden>
@@ -3314,8 +3473,10 @@ def _modular_body():
           <p class="mp-total"><span>Total</span>
             <b id="mp-total">{_money(b["price"])}</b><small>/mo</small></p>
           <p class="mp-mins" id="mp-mins">{b["minutes"]} minutes a month</p>
+          <p class="mp-packnote" id="mp-packnote" hidden>{_NO_CARRY_OVER}</p>
           <a class="btn btn-primary btn-shine mp-go" id="mp-go"
-             href="{b["href"]}">{b["cta"]}</a>
+             href="{b["href"]}"><span class="mp-go-long">{b["cta"]}</span><span
+             class="mp-go-short" aria-hidden="true">Start free trial</span></a>
           <p class="mp-trial">{b["trial_line"].capitalize()}.</p>
         </div>
       </aside>
@@ -3324,20 +3485,10 @@ def _modular_body():
   </div>
 </section>
 
-<section class="mp-sec mp-packs-sec">
-  <div class="wrap">
-    <h2>More minutes</h2>
-    <p class="lede">{b["minutes"]} minutes a month come with the line, and
-    some modules add their own. When you need more, minutes come in packs that
-    do not expire at the end of the month.</p>
-    <ul class="mp-packs">{packs}</ul>
-  </div>
-</section>
-
 <section class="mp-sec">
   <div class="wrap">
     <div class="mp-ent">
-      <h2>{e["heading"]}</h2>
+      <h2><span class="pay">{e["heading"]}</span></h2>
       <p>{e["copy"]}</p>
       <a class="btn btn-ghost" href="{e["href"]}" target="_blank"
          rel="noopener">{e["cta"]}</a>
@@ -3365,6 +3516,9 @@ MODULAR_SCRIPT = """
   var minsEl = document.getElementById("mp-mins");
   var go = document.getElementById("mp-go");
   var curBox = document.getElementById("mp-cur");
+  var steps = [].slice.call(document.querySelectorAll(".mp-step"));
+  var packNote = document.getElementById("mp-packnote");
+  var MAX_PACKS = 9;
   var peek = document.getElementById("mp-peek");
   var peekT = document.getElementById("mp-peek-t");
   var BASE_HREF = go.getAttribute("href");
@@ -3379,8 +3533,9 @@ MODULAR_SCRIPT = """
   // the narrow layout is on -- the desktop rail always shows it.
   var narrow = window.matchMedia("(max-width:979px)");
   function fold(){
-    if (narrow.matches){ lines.hidden = peek.getAttribute("aria-expanded") !== "true"; }
-    else { lines.hidden = false; }
+    var open = peek.getAttribute("aria-expanded") === "true";
+    if (narrow.matches){ lines.hidden = !open; sum.setAttribute("data-open", open ? "true" : "false"); }
+    else { lines.hidden = false; sum.setAttribute("data-open", "true"); }
   }
   if (narrow.addEventListener) narrow.addEventListener("change", fold);
   else if (narrow.addListener) narrow.addListener(fold);
@@ -3400,6 +3555,43 @@ MODULAR_SCRIPT = """
   }
   function chosen(){
     return cards.filter(function(c){ return c.getAttribute("aria-pressed") === "true"; });
+  }
+  function count(st){ return parseInt(st.getAttribute("data-count"), 10) || 0; }
+
+  /* The total rolls to its new value rather than cutting to it: at a glance
+     it is the difference between a number that changed and a number you
+     watched change, which is the whole point of a calculator. ~260ms, and
+     skipped entirely for anyone who asked their system not to animate. */
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var rolling = null, shown = null;
+  function settle(el, to){
+    if (rolling) { cancelAnimationFrame(rolling); rolling = null; }
+    shown = to;
+    el.textContent = money(to);
+    el.removeAttribute("data-rolling");
+  }
+  function countTo(el, to){
+    // First paint, reduced motion, or a currency switch: land on the number.
+    // Rolling across a switch would animate 84 to 184, which is not a price
+    // changing, it is the same price in another currency.
+    if (shown === null || still.matches){ settle(el, to); return; }
+    if (to === shown){ el.textContent = money(to); return; }
+    if (rolling) cancelAnimationFrame(rolling);
+    el.classList.remove("is-bump");
+    void el.offsetWidth;                      // restart the beat
+    el.classList.add("is-bump");
+    // data-rolling is the honest signal that the number is still moving --
+    // for anything reading the page, the tests included.
+    el.setAttribute("data-rolling", "1");
+    var from = shown, t0 = performance.now(), MS = 260;
+    shown = to;
+    (function step(now){
+      var k = Math.min(1, (now - t0) / MS);
+      k = 1 - Math.pow(1 - k, 3);             // ease out
+      el.textContent = money(from + (to - from) * k);
+      if (k < 1) rolling = requestAnimationFrame(step);
+      else settle(el, to);
+    })(t0);
   }
 
   function render(){
@@ -3443,11 +3635,48 @@ MODULAR_SCRIPT = """
       lines.appendChild(li);
     });
 
-    totalEl.textContent = money(total);
+    /* Minute packs. They are bought per month and do not carry over, so they
+       belong in the month's total rather than in a separate one-off figure --
+       but the note under the total has to say so, and only appears once a
+       pack is actually in there. */
+    var packed = 0;
+    steps.forEach(function(st){
+      var n = count(st);
+      st.setAttribute("data-count", String(n));
+      var nEl = st.querySelector(".mp-step-n");
+      if (nEl.textContent !== String(n) && !still.matches){
+        nEl.classList.add("is-bump");
+        setTimeout(function(){ nEl.classList.remove("is-bump"); }, 130);
+      }
+      nEl.textContent = String(n);
+      st.querySelector('[data-step="-1"]').disabled = n === 0;
+      st.querySelector('[data-step="1"]').disabled = n >= MAX_PACKS;
+      if (!n) return;
+      packed += n;
+      total += amount(st) * n;
+      mins += (parseInt(st.getAttribute("data-min"), 10) || 0) * n;
+      var li = document.createElement("li");
+      li.className = "mp-l-mod mp-l-pack";
+      var name = document.createElement("span");
+      name.textContent = st.getAttribute("data-min") + "-minute pack" +
+        (n > 1 ? " \u00d7 " + n : "");
+      var b = document.createElement("b");
+      b.textContent = money(amount(st) * n);
+      li.appendChild(name); li.appendChild(b);
+      lines.appendChild(li);
+    });
+    packNote.hidden = packed === 0;
+
+    countTo(totalEl, total);
     minsEl.textContent = mins + " minutes a month";
-    peekT.textContent = on.length
-      ? on.length + (on.length === 1 ? " module added" : " modules added")
+    var added = on.length + packed;
+    var label = added
+      ? added + (added === 1 ? " item added" : " items added")
       : "Your line";
+    peekT.textContent = label;
+    // The visible label is hidden on the collapsed bar to save room, so the
+    // button carries the same words for anyone who cannot see it.
+    peek.setAttribute("aria-label", label + ", show the details");
 
     // The selection travels into self-serve as module keys, in the order the
     // cards appear on the page, so the same basket always produces the same
@@ -3455,8 +3684,14 @@ MODULAR_SCRIPT = """
     var keys = cards.filter(function(c){
       return c.getAttribute("aria-pressed") === "true";
     }).map(function(c){ return c.getAttribute("data-key"); });
-    go.setAttribute("href", keys.length
-      ? BASE_HREF + "&modules=" + keys.join(",") : BASE_HREF);
+    /* Packs travel as minutes=<pack>x<count>, in the order they are listed,
+       so self-serve gets the basket rather than just the subscription. */
+    var packKeys = steps.filter(function(st){ return count(st) > 0; })
+      .map(function(st){ return st.getAttribute("data-min") + "x" + count(st); });
+    var href = BASE_HREF;
+    if (keys.length) href += "&modules=" + keys.join(",");
+    if (packKeys.length) href += "&minutes=" + packKeys.join(",");
+    go.setAttribute("href", href);
   }
 
   cards.forEach(function(c){
@@ -3482,9 +3717,21 @@ MODULAR_SCRIPT = """
     });
   });
 
+  steps.forEach(function(st){
+    [].forEach.call(st.querySelectorAll(".mp-step-b"), function(btn){
+      btn.addEventListener("click", function(){
+        var next = count(st) + parseInt(btn.getAttribute("data-step"), 10);
+        if (next < 0 || next > MAX_PACKS) return;
+        st.setAttribute("data-count", String(next));
+        render();
+      });
+    });
+  });
+
   [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
     btn.addEventListener("click", function(){
       cur = btn.getAttribute("data-cur");
+      shown = null;                 // snap, do not roll across currencies
       [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
         o.setAttribute("aria-pressed", o === btn ? "true" : "false");
       });
@@ -5155,7 +5402,8 @@ PAGES = [
      PRICING_BODY,
      # The billing switch belongs to the plan grid and has nothing to drive
      # on the modular page; the calculator is its own script.
-     ((MODULAR_SCRIPT if MODULAR_PRICING["enabled"] else PRICING_SCRIPT)
+     ((MODULAR_SCRIPT + REVEAL_SCRIPT if MODULAR_PRICING["enabled"]
+       else PRICING_SCRIPT)
       + (WAITLIST_SCRIPT if WAITLIST["enabled"] else ""))),
 
     ("playground", "Playground \u2014 call the demo line | VoiceCaptures",
