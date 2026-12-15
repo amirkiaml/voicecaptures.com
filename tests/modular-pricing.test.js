@@ -42,6 +42,13 @@ async function openSummary(p) {
   }
 }
 
+/* Every page below that is not about the currency guess is opened in a US
+   context on purpose. The page now picks its opening currency from the
+   browser, so a test that inherits the runner's time zone would show USD on
+   GitHub (UTC) and CAD on a laptop in Toronto -- green in CI, red on the
+   machine of whoever has to fix it. Pin it. */
+const US = { timezoneId: "America/New_York", locale: "en-US" };
+
 async function closeSummary(p) {
   const sum = await p.$("#mp-sum");
   if (await sum.evaluate(e => e.getAttribute("data-open") === "true")) {
@@ -236,7 +243,8 @@ fs.writeFileSync(page_path, built);
 
   /* ---- the calculator ---- */
   for (const [w, h, label] of [[1280, 900, "desktop"], [390, 844, "mobile"]]) {
-    const p = await browser.newPage({ viewport: { width: w, height: h } });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...US });
+    const p = await ctx.newPage();
     const errors = [];
     p.on("pageerror", e => errors.push(String(e)));
     await p.goto("file://" + page_path);
@@ -398,7 +406,8 @@ fs.writeFileSync(page_path, built);
   }
 
   /* ---- where the summary sits ---- */
-  let p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  let pctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
+  let p = await pctx.newPage();
   await p.goto("file://" + page_path);
   await p.waitForTimeout(200);
   eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "sticky",
@@ -421,7 +430,8 @@ fs.writeFileSync(page_path, built);
      }), true, "desktop: the prices in a row sit on one line");
   await p.close();
 
-  p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ...US });
+  p = await pctx.newPage();
   await p.goto("file://" + page_path);
   await p.waitForTimeout(200);
   eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "fixed",
@@ -455,11 +465,69 @@ fs.writeFileSync(page_path, built);
   ok(barTop < 844 && barTop > 300, "mobile: the bar is on screen and not swallowing it");
   await p.close();
 
+  /* --------------------------------------------- opening currency --
+   * Canadians should not have to go and find the switch. The browser is
+   * asked two questions -- time zone and locales -- and either one saying
+   * Canada opens the page in CAD. It decides what is SHOWN and nothing
+   * else; Stripe charges from the real billing country.
+   *
+   * These run in real browser contexts with the zone and locale set, which
+   * is the only way to know the guess works: a unit test of the regex would
+   * have passed happily while the page shipped a broken one. */
+  console.log("Opening currency");
+  for (const [tz, locale, want, why] of [
+    ["America/Toronto",     "en-US", "CAD", "Canadian zone, American locale"],
+    ["America/Montreal",    "en-US", "CAD", "an alias zone browsers still report"],
+    ["America/St_Johns",    "en-US", "CAD", "Newfoundland, half-hour offset and all"],
+    ["America/New_York",    "en-CA", "CAD", "American zone, Canadian locale"],
+    ["America/Los_Angeles", "fr-CA", "CAD", "fr-CA is as Canadian as en-CA"],
+    ["America/New_York",    "en-US", "USD", "nothing Canadian about it"],
+    ["Europe/London",       "en-GB", "USD", "nor this"],
+    ["Asia/Tokyo",          "ja-JP", "USD", "or this"],
+  ]) {
+    const ctx = await browser.newContext({ timezoneId: tz, locale });
+    const cp2 = await ctx.newPage();
+    await cp2.goto("file://" + page_path);
+    await cp2.waitForTimeout(200);
+    eq(await cp2.$eval('.mp-cur-b[aria-pressed="true"]', e => e.getAttribute("data-cur")),
+       want, `${tz} + ${locale} opens in ${want} (${why})`);
+    const money = want === "CAD" ? "CA$" + CONTRACT.base.price_cad
+                                 : "$" + CONTRACT.base.price;
+    eq(await total(cp2), money, `${tz} + ${locale}: the total opens in ${want}`);
+    /* The headline and the lede print the price in prose. They have to move
+       with it, or the page says $19 at the top and CA$26 in the panel. */
+    ok((await cp2.textContent("h1")).includes(money),
+       `${tz} + ${locale}: the headline says ${money} too`);
+    ok((await cp2.textContent(".mp-cols .lede")).includes(money),
+       `${tz} + ${locale}: and so does the lede`);
+    await ctx.close();
+  }
+
+  /* A guess, not a decision: the switch still wins. */
+  const caCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  const caPage = await caCtx.newPage();
+  await caPage.goto("file://" + page_path);
+  await caPage.waitForTimeout(200);
+  await caPage.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(caPage), "$" + CONTRACT.base.price,
+     "a Canadian who taps USD gets USD -- the guess is only a starting point");
+  eq(await caPage.$eval('.mp-cur-b[data-cur="CAD"]', e => e.getAttribute("aria-pressed")),
+     "false", "and the switch shows which one is on");
+  await caCtx.close();
+
+  /* The detection shipped once with its \b eaten by Python's escape for
+     backspace, leaving a 0x08 in the page and a regex that matched any
+     locale containing "-CA". build.py's control-character guard catches it;
+     this catches it here too, next to the code that caused it. */
+  ok(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(built),
+     "no control characters in the built page -- a JS escape eaten by Python");
+
   /* ------------------------------------------------------- motion --
    * "Too static" was the note. These are the four things that move, and the
    * one rule that governs all of them. */
   console.log("Motion");
-  let mp = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  let mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
+  let mp = await mctx.newPage();
   await mp.goto("file://" + page_path);
   await mp.waitForTimeout(250);
   eq(await mp.evaluate(() => document.documentElement.classList.contains("rv-on")), true,
@@ -484,8 +552,9 @@ fs.writeFileSync(page_path, built);
   await mp.close();
 
   /* Nobody who asked their system to stop animating gets any of that. */
-  mp = await browser.newPage({ viewport: { width: 1280, height: 900 },
-                               reducedMotion: "reduce" });
+  mctx = await browser.newContext({ viewport: { width: 1280, height: 900 },
+                                   reducedMotion: "reduce", ...US });
+  mp = await mctx.newPage();
   await mp.goto("file://" + page_path);
   await mp.waitForTimeout(250);
   await mp.click('.mp-card[data-key="knowledge_base"]');
