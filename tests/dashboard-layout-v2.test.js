@@ -335,6 +335,13 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   const CXB = (cx, o = {}) => ({ ...BILL, canManage: true, cancel: { at: "2026-12-23T05:00:00Z", cancelled: false, canReactivate: false, ...cx }, ...o });
   globalThis.billHits = []; globalThis.keepHits = 0; globalThis.billNow = null;
   const cx1 = await open("/dashboard/?billing=updated#overview", { dash: DASH({ layout: "v2" }), bill: CXB({ top: true }) });
+  /* Same race 08a0153 closed for the calendar deep links, one block later.
+     The top card is drawn only once the billing read comes back -- a second
+     round trip after open()'s blind 300ms -- so on a loaded runner the
+     assertion arrived first. CI failed exactly here on an unrelated PR.
+     Wait for the card rather than assume it; if it never comes this still
+     fails, with a clearer complaint than "not visible". */
+  await cx1.waitForSelector("#cancelTopCard", { state: "visible" });
   ok(await cx1.isVisible("#cancelTopCard") && /Your plan is cancelled\. Service ends /.test(await cx1.textContent("#cancelTopCard")) && await cx1.isVisible("#cancelTopKeep"), "v2, Overview: the top card says the plan is cancelled, with Keep my plan");
   ok(await cx1.evaluate(() => { const t = document.getElementById("cancelTopCard"), p = document.getElementById("dv2-overview"); return !p.contains(t) && !!(t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING); }), "…above the tab panels, not inside one");
   for (const t of ["calls", "settings", "billing"]) { await cx1.click(`#dv2Nav a[data-tab="${t}"]`); await cx1.waitForTimeout(60); ok(await cx1.isVisible("#cancelTopCard"), `…still shown on ${t}`); }
@@ -344,13 +351,27 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   await cx1.waitForFunction(() => document.getElementById("cancelTopCard").hidden);
   eq(globalThis.keepHits, 1, "Keep my plan: one POST to keep-plan, then the card goes");
   await cx1.context().close(); globalThis.billNow = null;
+  /* This one asserts an absence, so the same race makes it pass for the
+     wrong reason: a card that has not been drawn yet is also hidden. The
+     mock server already records every billing read in globalThis.billHits,
+     so wait until this page's read has actually been served, then let the
+     render that follows it run, before believing the card is not there. */
+  const billsBefore = globalThis.billHits.length;
   const cx2 = await open("/dashboard/", { dash: DASH({ layout: "v2" }), bill: CXB({}) });
+  for (let i = 0; i < 100 && globalThis.billHits.length === billsBefore; i++) {
+    await cx2.waitForTimeout(20);
+  }
+  ok(globalThis.billHits.length > billsBefore,
+     "the billing read was served, so the absence below means something");
+  await cx2.waitForTimeout(60);
   ok(await cx2.isHidden("#cancelTopCard"), "no top: true (flag off): no top card; the billing card still has its banner");
   await cx2.context().close();
   const cx3 = await open("/dashboard/", { dash: DASH({ layout: "v2" }), bill: CXB({ top: true }, { canManage: false }) });
+  await cx3.waitForSelector("#cancelTopCard", { state: "visible" });
   ok(await cx3.isVisible("#cancelTopCard") && !(await cx3.$("#cancelTopKeep")) && /account owner can keep the plan/.test(await cx3.textContent("#cancelTopCard")), "a teammate: the card, no button, says the owner can");
   await cx3.context().close();
   const cx4 = await open("/dashboard/", { dash: DASH(), bill: CXB({ top: true }) });
+  await cx4.waitForSelector("#cancelTopCard", { state: "visible" });
   ok(await cx4.isVisible("#cancelTopCard"), "legacy layout: the same top card");
   await cx4.context().close();
 

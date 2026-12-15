@@ -26,6 +26,44 @@ const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  ✓", m); };
 
 const root = path.join(__dirname, "..");
+
+/* The total rolls to its new value over ~260ms, so reading it the instant
+   after a click catches it mid-flight. Wait for it to stop moving rather
+   than guessing a delay. */
+/* On a phone the summary collapses to one row -- total and button -- and the
+   currency switch lives in the panel behind the toggle, because at 390px
+   there is no room for it beside them. Open the panel before reaching for
+   anything that lives in it. */
+async function openSummary(p) {
+  const sum = await p.$("#mp-sum");
+  if (await sum.evaluate(e => e.getAttribute("data-open") === "false")) {
+    await p.click("#mp-peek");
+    await p.waitForTimeout(120);
+  }
+}
+
+/* Every page below that is not about the currency guess is opened in a US
+   context on purpose. The page now picks its opening currency from the
+   browser, so a test that inherits the runner's time zone would show USD on
+   GitHub (UTC) and CAD on a laptop in Toronto -- green in CI, red on the
+   machine of whoever has to fix it. Pin it. */
+const US = { timezoneId: "America/New_York", locale: "en-US" };
+
+async function closeSummary(p) {
+  const sum = await p.$("#mp-sum");
+  if (await sum.evaluate(e => e.getAttribute("data-open") === "true")) {
+    await p.click("#mp-peek");
+    await p.waitForTimeout(120);
+  }
+}
+
+async function total(p) {
+  // The page sets data-rolling while the number is moving and clears it on
+  // the final value, so this waits on the page's own signal rather than on
+  // two reads happening to match mid-roll.
+  await p.waitForSelector("#mp-total:not([data-rolling])", { timeout: 4000 });
+  return p.textContent("#mp-total");
+}
 const mods = JSON.parse(fs.readFileSync(path.join(root, "pricing/modules.json"), "utf8"));
 const py = fs.readFileSync(path.join(root, "build-pages.py"), "utf8");
 
@@ -115,6 +153,22 @@ for (const [key, [usd, cad]] of Object.entries(CONTRACT.modules))
   eq(cad, half_up(usd), `${key}: CA$${cad} is $${usd} x 1.37, halves up`);
 eq(CONTRACT.base.price_cad, half_up(CONTRACT.base.price), "base CAD follows the same rate");
 
+/* ------------------------------------------------------- carry-over --
+ * catalog.json sets packages_carry_over to false and presentation.json has
+ * the sentence the plan grid has shown since it shipped. An earlier draft of
+ * the modular page said packs "do not expire at the end of the month", which
+ * is the opposite of what the customer is billed. The page must read that
+ * sentence rather than write its own. */
+console.log("Minute packs carry over");
+const pres = JSON.parse(fs.readFileSync(path.join(root, "pricing/presentation.json"), "utf8"));
+const cat = JSON.parse(fs.readFileSync(path.join(root, "pricing/catalog.json"), "utf8"));
+eq(cat.rules.packages_carry_over, false, "the catalog says packages do not carry over");
+eq(pres.rules.no_carry_over,
+   "Packages apply to the month you buy them in. Unused minutes do not carry over.",
+   "and presentation.json has the sentence that says so");
+ok(/_NO_CARRY_OVER = pricing_data\.PRESENTATION\["rules"\]\["no_carry_over"\]/.test(py),
+   "the modular page reads that sentence instead of writing its own");
+
 /* ----------------------------------------------------------------- flag --
  * Off, and the committed page proves it. */
 console.log("Flag");
@@ -161,6 +215,10 @@ fs.writeFileSync(page_path, built);
   ok(!/Business Lite|Business Pro/.test(built),
      "the old plan grid is gone: no Business Lite, no Business Pro");
   ok(!/price_cad|CA\$\d+ *\/mo *<\/td>/.test(built), "no CAD price table");
+  ok(!/do not expire at the end of the month|minutes? (?:that )?carry over/i.test(built),
+     "the page does not claim minutes carry over -- catalog.json says they do not");
+  ok(built.includes(pres.rules.no_carry_over),
+     "it carries the canonical carry-over sentence instead");
   ok(built.includes("Prices in USD. Canadian customers are charged the CAD equivalent"),
      "the USD/CAD note is on the page, word for word");
   ok(built.includes("In the US, messages are sent by email; text messages are available in Canada."),
@@ -185,7 +243,8 @@ fs.writeFileSync(page_path, built);
 
   /* ---- the calculator ---- */
   for (const [w, h, label] of [[1280, 900, "desktop"], [390, 844, "mobile"]]) {
-    const p = await browser.newPage({ viewport: { width: w, height: h } });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...US });
+    const p = await ctx.newPage();
     const errors = [];
     p.on("pageerror", e => errors.push(String(e)));
     await p.goto("file://" + page_path);
@@ -196,9 +255,13 @@ fs.writeFileSync(page_path, built);
        false, `${label}: nothing overflows sideways`);
     eq(await p.$$eval(".mp-card", n => n.length), 12, `${label}: twelve toggles`);
     eq(await p.$$eval(".mp-group h3", n => n.map(e => e.textContent)),
-       ["Talk to callers", "Organize", "Keep and analyse"],
-       `${label}: three groups, in the brief's order`);
-    eq(await p.textContent("#mp-total"), "$19", `${label}: the total starts at the base`);
+       ["Talk to callers", "Organize", "Keep and analyse", "More minutes"],
+       `${label}: the three module groups, then the minute packs, all in one calculator`);
+    eq(await p.$$eval(".mp-packs-sec", n => n.length), 0,
+       `${label}: the packs are not a separate section any more`);
+    eq(await p.$$eval(".mp-step", n => n.length), CONTRACT.packs.length,
+       `${label}: a stepper for each pack size`);
+    eq(await total(p), "$19", `${label}: the total starts at the base`);
     eq(await p.textContent("#mp-mins"), "30 minutes a month",
        `${label}: the minutes start at the base`);
 
@@ -209,6 +272,47 @@ fs.writeFileSync(page_path, built);
        `${label}: every toggle is a <button>`);
     eq(await p.$$eval(".mp-card", n => n.every(e => e.getAttribute("aria-pressed") === "false")),
        true, `${label}: all start unpressed`);
+
+    /* Minute packs. A stepper, not a toggle: more than one can be bought in a
+       month, so the question is how many. They go into the month's total,
+       because that is when they are paid for -- and the carry-over note has
+       to appear with them. */
+    const [packMin, packUsd, packCad] = CONTRACT.packs[1];   // the 50 pack
+    const step = `.mp-step[data-pack="pack${packMin}"]`;
+    eq(await p.$eval("#mp-packnote", e => e.hidden), true,
+       `${label}: no carry-over note until a pack is actually in the total`);
+    eq(await p.$eval(step + ' [data-step="-1"]', e => e.disabled), true,
+       `${label}: cannot go below zero packs`);
+    await p.click(step + ' [data-step="1"]');
+    await p.click(step + ' [data-step="1"]');
+    eq(await p.textContent(step + " .mp-step-n"), "2", `${label}: two packs`);
+    eq(await total(p), "$" + (CONTRACT.base.price + packUsd * 2),
+       `${label}: ${CONTRACT.base.price} + ${packUsd} x 2 is in the monthly total`);
+    eq(await p.textContent("#mp-mins"),
+       (CONTRACT.base.minutes + packMin * 2) + " minutes a month",
+       `${label}: and ${packMin} x 2 minutes are in the minutes`);
+    eq((await p.textContent(".mp-l-pack")).replace(/\s+/g, " ").trim(),
+       `${packMin}-minute pack \u00d7 2$${packUsd * 2}`,
+       `${label}: the summary itemises them with the count`);
+    eq(await p.$eval("#mp-packnote", e => e.hidden), false,
+       `${label}: and now the carry-over note is showing`);
+    eq((await p.textContent("#mp-packnote")).trim(), pres.rules.no_carry_over,
+       `${label}: word for word the sentence the plan grid uses`);
+    ok((await p.getAttribute("#mp-go", "href")).includes(`minutes=${packMin}x2`),
+       `${label}: packs travel into self-serve too`);
+    await openSummary(p);
+    await p.click('.mp-cur-b[data-cur="CAD"]');
+    eq(await total(p), "CA$" + (CONTRACT.base.price_cad + packCad * 2),
+       `${label}: and they follow the currency switch`);
+    await p.click('.mp-cur-b[data-cur="USD"]');
+    await p.click(step + ' [data-step="-1"]');
+    await p.click(step + ' [data-step="-1"]');
+    eq(await total(p), "$" + CONTRACT.base.price,
+       `${label}: back to zero and the total is the base again`);
+    eq(await p.$eval("#mp-packnote", e => e.hidden), true,
+       `${label}: the note goes away with them`);
+    ok(!(await p.getAttribute("#mp-go", "href")).includes("minutes="),
+       `${label}: and so does the link parameter`);
 
     /* The trial line is the one Amir settled on: days, cap, add-ons. */
     eq((await p.textContent(".mp-trial")).trim(),
@@ -238,7 +342,7 @@ fs.writeFileSync(page_path, built);
     await p.keyboard.press("Space");
     eq(await p.getAttribute(soon, "aria-pressed"), "false",
        `${label}: and Space does not either`);
-    eq(await p.textContent("#mp-total"), "$" + CONTRACT.base.price,
+    eq(await total(p), "$" + CONTRACT.base.price,
        `${label}: so it never reaches the total`);
     ok(!(await p.getAttribute("#mp-go", "href")).includes("backup_assistant"),
        `${label}: or the checkout link`);
@@ -250,7 +354,7 @@ fs.writeFileSync(page_path, built);
                  CONTRACT.modules.knowledge_base[0];
     const wantMin = CONTRACT.base.minutes + CONTRACT.modules.calendar_booking[2] +
                     CONTRACT.modules.knowledge_base[2];
-    eq(await p.textContent("#mp-total"), "$" + want,
+    eq(await total(p), "$" + want,
        `${label}: 19 + 25 + 40 = ${want}`);
     eq(await p.textContent("#mp-mins"), wantMin + " minutes a month",
        `${label}: 30 + 20 + 20 = ${wantMin} minutes`);
@@ -278,16 +382,17 @@ fs.writeFileSync(page_path, built);
     await p.click('.mp-card[data-key="history_90"]');
     eq(await p.getAttribute('.mp-card[data-key="history_365"]', "aria-pressed"), "false",
        `${label}: choosing 90-day history clears the one-year`);
-    eq(await p.textContent("#mp-total"), "$" + (want + CONTRACT.modules.history_90[0]),
+    eq(await total(p), "$" + (want + CONTRACT.modules.history_90[0]),
        `${label}: and the total charges for one of them, not both`);
     await p.click('.mp-card[data-key="history_90"]');
 
     /* The currency switch reads figures off the page. It must never compute:
        a rate in the script would drift away from what Stripe charges. */
+    await openSummary(p);
     await p.click('.mp-cur-b[data-cur="CAD"]');
     const wantCad = CONTRACT.base.price_cad + CONTRACT.modules.calendar_booking[1] +
                     CONTRACT.modules.knowledge_base[1];
-    eq(await p.textContent("#mp-total"), "CA$" + wantCad,
+    eq(await total(p), "CA$" + wantCad,
        `${label}: CAD total is the catalog's own figures, ${wantCad}`);
     eq((await p.textContent('.mp-card[data-key="knowledge_base"] [data-role="price"]')).trim(),
        "+CA$" + CONTRACT.modules.knowledge_base[1] + "/mo",
@@ -295,13 +400,14 @@ fs.writeFileSync(page_path, built);
     eq(await p.textContent(".mp-packs .mp-pack .mp-pack-p"), "CA$" + CONTRACT.packs[0][2],
        `${label}: so do the minute packs`);
     await p.click('.mp-cur-b[data-cur="USD"]');
-    eq(await p.textContent("#mp-total"), "$" + want, `${label}: and back to USD`);
+    eq(await total(p), "$" + want, `${label}: and back to USD`);
 
     await p.close();
   }
 
   /* ---- where the summary sits ---- */
-  let p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  let pctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
+  let p = await pctx.newPage();
   await p.goto("file://" + page_path);
   await p.waitForTimeout(200);
   eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "sticky",
@@ -324,7 +430,8 @@ fs.writeFileSync(page_path, built);
      }), true, "desktop: the prices in a row sit on one line");
   await p.close();
 
-  p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ...US });
+  p = await pctx.newPage();
   await p.goto("file://" + page_path);
   await p.waitForTimeout(200);
   eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "fixed",
@@ -336,16 +443,173 @@ fs.writeFileSync(page_path, built);
   await p.click("#mp-peek");
   eq(await p.$eval("#mp-lines", e => e.hidden), false, "mobile: the toggle opens it");
   await p.click('.mp-card[data-key="live_transfer"]');
-  eq(await p.textContent("#mp-peek-t"), "1 module added",
+  eq(await p.textContent("#mp-peek-t"), "1 item added",
      "mobile: the bar says how many are on, singular");
   await p.click('.mp-card[data-key="backup_voice"]');
-  eq(await p.textContent("#mp-peek-t"), "2 modules added", "mobile: and plural");
+  eq(await p.textContent("#mp-peek-t"), "2 items added", "mobile: and plural");
+  await p.click('.mp-step[data-pack="pack20"] [data-step="1"]');
+  eq(await p.textContent("#mp-peek-t"), "3 items added",
+     "mobile: and a minute pack counts as one of them");
   /* The bar is fixed, so the page needs room under it or it covers the end. */
-  ok(await p.$eval(".mp-spacer", e => e.getBoundingClientRect().height > 100),
-     "mobile: a spacer keeps the pinned bar off the last of the page");
+  /* The spacer only has to clear the bar, so measure the bar rather than
+     assert a number that has to be edited every time the bar changes. */
+  await closeSummary(p);   // the spacer is sized for the collapsed bar
+  const barH = await p.$eval("#mp-sum", e => e.getBoundingClientRect().height);
+  const spacerH = await p.$eval(".mp-spacer", e => e.getBoundingClientRect().height);
+  ok(spacerH >= barH,
+     `mobile: the spacer (${Math.round(spacerH)}px) clears the pinned bar (${Math.round(barH)}px)`);
+  /* The whole point of collapsing it: it was taking a third of the screen. */
+  ok(barH < 844 * 0.15,
+     `mobile: collapsed, the bar is ${Math.round(barH / 844 * 100)}% of the screen, not a third of it`);
   const barTop = await p.$eval("#mp-sum", e => e.getBoundingClientRect().top);
   ok(barTop < 844 && barTop > 300, "mobile: the bar is on screen and not swallowing it");
   await p.close();
+
+  /* --------------------------------------------- opening currency --
+   * Canadians should not have to go and find the switch. The browser is
+   * asked two questions -- time zone and locales -- and either one saying
+   * Canada opens the page in CAD. It decides what is SHOWN and nothing
+   * else; Stripe charges from the real billing country.
+   *
+   * These run in real browser contexts with the zone and locale set, which
+   * is the only way to know the guess works: a unit test of the regex would
+   * have passed happily while the page shipped a broken one. */
+  console.log("Opening currency");
+  for (const [tz, locale, want, why] of [
+    ["America/Toronto",     "en-US", "CAD", "Canadian zone, American locale"],
+    ["America/Montreal",    "en-US", "CAD", "an alias zone browsers still report"],
+    ["America/St_Johns",    "en-US", "CAD", "Newfoundland, half-hour offset and all"],
+    ["America/New_York",    "en-CA", "CAD", "American zone, Canadian locale"],
+    ["America/Los_Angeles", "fr-CA", "CAD", "fr-CA is as Canadian as en-CA"],
+    ["America/New_York",    "en-US", "USD", "nothing Canadian about it"],
+    ["Europe/London",       "en-GB", "USD", "nor this"],
+    ["Asia/Tokyo",          "ja-JP", "USD", "or this"],
+  ]) {
+    const ctx = await browser.newContext({ timezoneId: tz, locale });
+    const cp2 = await ctx.newPage();
+    await cp2.goto("file://" + page_path);
+    await cp2.waitForTimeout(200);
+    eq(await cp2.$eval('.mp-cur-b[aria-pressed="true"]', e => e.getAttribute("data-cur")),
+       want, `${tz} + ${locale} opens in ${want} (${why})`);
+    const money = want === "CAD" ? "CA$" + CONTRACT.base.price_cad
+                                 : "$" + CONTRACT.base.price;
+    eq(await total(cp2), money, `${tz} + ${locale}: the total opens in ${want}`);
+    /* The headline and the lede print the price in prose. They have to move
+       with it, or the page says $19 at the top and CA$26 in the panel. */
+    ok((await cp2.textContent("h1")).includes(money),
+       `${tz} + ${locale}: the headline says ${money} too`);
+    ok((await cp2.textContent(".mp-cols .lede")).includes(money),
+       `${tz} + ${locale}: and so does the lede`);
+    await ctx.close();
+  }
+
+  /* Remembered between visits -- but only an explicit tap is stored, never
+     the guess, so someone who never touches the switch keeps getting the
+     browser's answer if they move or travel. */
+  const memCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  let mem = await memCtx.newPage();
+  await mem.goto("file://" + page_path);
+  await mem.waitForTimeout(200);
+  eq(await total(mem), "CA$" + CONTRACT.base.price_cad, "a Canadian opens in CAD");
+  eq(await mem.evaluate(() => localStorage.getItem("vc-currency")), null,
+     "and nothing is stored, because they have not chosen anything");
+  await mem.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(mem), "$" + CONTRACT.base.price, "they tap USD and get USD");
+  eq(await mem.evaluate(() => localStorage.getItem("vc-currency")), "USD",
+     "now the choice is stored");
+  await mem.close();
+  mem = await memCtx.newPage();                     // a second visit
+  await mem.goto("file://" + page_path);
+  await mem.waitForTimeout(200);
+  eq(await total(mem), "$" + CONTRACT.base.price,
+     "and on the next visit they are still on USD, guess overridden");
+  await mem.close();
+  await memCtx.close();
+
+  /* localStorage throws outright in Safari's private mode and wherever site
+     data is blocked. A pricing page that cannot price itself because of a
+     storage preference would be a silly way to lose a sale. */
+  const blockedCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  await blockedCtx.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() { throw new DOMException("blocked", "SecurityError"); },
+    });
+  });
+  const blocked = await blockedCtx.newPage();
+  const blockedErrors = [];
+  blocked.on("pageerror", e => blockedErrors.push(String(e)));
+  await blocked.goto("file://" + page_path);
+  await blocked.waitForTimeout(200);
+  eq(await total(blocked), "CA$" + CONTRACT.base.price_cad,
+     "with storage blocked the page still opens in the guessed currency");
+  await blocked.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(blocked), "$" + CONTRACT.base.price,
+     "and the switch still works");
+  eq(blockedErrors, [], "with no errors thrown at the visitor");
+  await blocked.close();
+  await blockedCtx.close();
+
+  /* A guess, not a decision: the switch still wins. */
+  const caCtx = await browser.newContext({ timezoneId: "America/Toronto", locale: "en-CA" });
+  const caPage = await caCtx.newPage();
+  await caPage.goto("file://" + page_path);
+  await caPage.waitForTimeout(200);
+  await caPage.click('.mp-cur-b[data-cur="USD"]');
+  eq(await total(caPage), "$" + CONTRACT.base.price,
+     "a Canadian who taps USD gets USD -- the guess is only a starting point");
+  eq(await caPage.$eval('.mp-cur-b[data-cur="CAD"]', e => e.getAttribute("aria-pressed")),
+     "false", "and the switch shows which one is on");
+  await caCtx.close();
+
+  /* The detection shipped once with its \b eaten by Python's escape for
+     backspace, leaving a 0x08 in the page and a regex that matched any
+     locale containing "-CA". build.py's control-character guard catches it;
+     this catches it here too, next to the code that caused it. */
+  ok(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(built),
+     "no control characters in the built page -- a JS escape eaten by Python");
+
+  /* ------------------------------------------------------- motion --
+   * "Too static" was the note. These are the four things that move, and the
+   * one rule that governs all of them. */
+  console.log("Motion");
+  let mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
+  let mp = await mctx.newPage();
+  await mp.goto("file://" + page_path);
+  await mp.waitForTimeout(250);
+  eq(await mp.evaluate(() => document.documentElement.classList.contains("rv-on")), true,
+     "the page runs index.html's own reveal, rather than a second one of its own");
+  await mp.evaluate(() => document.querySelector(".mp-group").scrollIntoView());
+  await mp.waitForTimeout(700);
+  ok(await mp.$$eval(".mp-grid > li.rv",
+       n => n.some(e => e.classList.contains("rv-in"))),
+     "the cards reveal as the row comes up");
+  ok(await mp.$$eval(".mp-grid > li.rv",
+       n => new Set(n.map(e => [...e.classList].find(c => /^rv-s\d$/.test(c)))).size > 1),
+     "and a beat apart, not all at once");
+  /* The rolling total: catch it mid-flight, then let it land. */
+  await mp.click('.mp-card[data-key="knowledge_base"]');
+  const midway = await mp.textContent("#mp-total");
+  ok(await mp.$eval("#mp-total", e => e.hasAttribute("data-rolling")),
+     "the total marks itself as moving while it rolls");
+  const landed = await total(mp);
+  eq(landed, "$" + (CONTRACT.base.price + CONTRACT.modules.knowledge_base[0]),
+     "and lands on the right number");
+  ok(midway !== landed, "it rolls to it rather than cutting");
+  await mp.close();
+
+  /* Nobody who asked their system to stop animating gets any of that. */
+  mctx = await browser.newContext({ viewport: { width: 1280, height: 900 },
+                                   reducedMotion: "reduce", ...US });
+  mp = await mctx.newPage();
+  await mp.goto("file://" + page_path);
+  await mp.waitForTimeout(250);
+  await mp.click('.mp-card[data-key="knowledge_base"]');
+  eq(await mp.textContent("#mp-total"),
+     "$" + (CONTRACT.base.price + CONTRACT.modules.knowledge_base[0]),
+     "with reduced motion the total is simply correct, immediately");
+  eq(await mp.$eval("#mp-total", e => e.hasAttribute("data-rolling")), false,
+     "and never claims to be rolling");
+  await mp.close();
 
   /* ------------------------------------------------- feed and schema --
    * Two other surfaces have to move with the flag or the site contradicts
@@ -403,6 +667,14 @@ fs.writeFileSync(page_path, built);
   eq(org.contactPoint.areaServed, ["CA", "US"], "home page: so does the sales contact point");
   ok(widened.includes('"addressCountry": "CA"'),
      "home page: the company's own address is untouched -- it is still in Ontario");
+  /* Running the flag-on build twice is ordinary -- a preview branch carries
+     the widened index.html and gets rebuilt on every push. The swap has to
+     survive that rather than exit because it cannot find the narrow form. */
+  const twice = cp.execFileSync("python3", ["-c",
+    "import build, sys; sys.stdout.write(build.apply_modular_schema(sys.stdin.read()))"],
+    { cwd: root, input: widened,
+      env: { ...process.env, MODULAR_PRICING: "1" } }).toString();
+  eq(twice, widened, "home page: widening an already-widened page is a no-op, not an error");
 
   /* The sector pages and the pricing page read one shared constant, so they
      cannot end up disagreeing with the home page about the same company. */
