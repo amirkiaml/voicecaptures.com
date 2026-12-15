@@ -17,11 +17,21 @@
 
 This module is the adapter between them and build-pages.py, so the page never
 reads either file directly and there is one place that knows how the catalog
-is shaped. That matters more than usual here: the projection's inner shapes
-were not in the brief and could not be checked against the live endpoint from
-the sandbox this was built in, so where a field might reasonably be written
-two ways, both are read, and anything genuinely missing raises rather than
-rendering a page with a hole in it.
+is shaped.
+
+The field names below are the published ones, read off the catalog the sync
+job committed. An earlier version of this file guessed several of them from
+the brief, and two guesses were wrong in ways that quietly lost data rather
+than failing: bonus minutes are `bonus_minutes`, not `minutes_included`, so
+calendar booking lost its +20; and the extra-BCC price is
+`price_per_extra_bcc_month`, not a nested `extra` object. Both are read
+correctly now, with the old guesses kept as fallbacks so a catalog written
+either way still works.
+
+A missing figure raises rather than rendering a page with a hole in it. A
+missing *name* does not: it falls back, because a module that TorontoLeads
+adds should appear on the page under whatever it is called rather than not
+appear at all.
 """
 
 import json
@@ -107,7 +117,7 @@ def base() -> dict:
     else:
         trial_line = f"{days}-day free trial, add-ons included"
     return {
-        "name": c.get("name") or "Personal line",
+        "name": c.get("label") or c.get("name") or "Personal line",
         "price": _price(c.get("price_month"), "USD", "the base"),
         "price_cad": _price(c.get("price_month"), "CAD", "the base"),
         "minutes": c.get("minutes"),
@@ -138,10 +148,17 @@ def modules() -> list:
         countries = m.get("countries")
         out.append({
             "key": key,
-            "name": w.get("name") or m.get("name") or key.replace("_", " "),
+            # The catalog calls it `label`. Wording first, then the catalog's
+            # own label, then the key spelled out -- a module with no copy
+            # yet should still read as something.
+            "name": (w.get("name") or m.get("label") or m.get("name")
+                     or key.replace("_", " ")),
             "price": _price(m.get("price_month"), "USD", f"module {key}"),
             "price_cad": _price(m.get("price_month"), "CAD", f"module {key}"),
-            "bonus_minutes": m.get("minutes_included") or 0,
+            # `bonus_minutes` is what the catalog publishes. `minutes_included`
+            # was a guess, kept as a fallback rather than removed.
+            "bonus_minutes": m.get("bonus_minutes")
+                             or m.get("minutes_included") or 0,
             # Sold in Canada only. Read from the catalog's country list rather
             # than from a flag of our own, so adding the US to a module in
             # TorontoLeads takes the badge off here with no edit.
@@ -152,8 +169,11 @@ def modules() -> list:
             "coming_soon": m.get("available", True) is False,
             "lookup_key": m.get("lookup_key"),
             "exclusive_group": EXCLUSIVE.get(key),
-            "benefit": w.get("benefit", ""),
-            "blurb": w.get("blurb", ""),
+            # The catalog carries a one-line description. It is the fallback
+            # for a module nobody has written page copy for, so a new module
+            # arrives with words rather than a blank card.
+            "benefit": w.get("benefit") or m.get("description", ""),
+            "blurb": w.get("blurb") or m.get("description", ""),
             "foot": w.get("foot"),
             "extra": _extra(m),
         })
@@ -161,15 +181,25 @@ def modules() -> list:
 
 
 def _extra(m):
-    """A per-unit add-on price, such as each extra BCC address."""
-    e = m.get("extra")
-    if not e:
-        return None
-    block = e.get("price_month") or e.get("price")
+    """A per-unit add-on price: today, each extra BCC address on owner email.
+
+    The catalog publishes this as a flat `price_per_extra_bcc_month` beside a
+    `bcc_lookup_key`, not as a nested object. The nested shape was a guess and
+    is still read, so a catalog written either way works.
+    """
+    block = m.get("price_per_extra_bcc_month")
+    lookup, per = m.get("bcc_lookup_key"), "each extra address"
+    if block is None:
+        e = m.get("extra")
+        if not e:
+            return None
+        block = e.get("price_month") or e.get("price")
+        lookup, per = e.get("lookup_key"), e.get("per", per)
     return {
         "price": _price(block, "USD", f"module {m.get('key')} extra"),
         "price_cad": _price(block, "CAD", f"module {m.get('key')} extra"),
-        "per": e.get("per", ""),
+        "per": per,
+        "lookup_key": lookup,
     }
 
 
