@@ -30,7 +30,7 @@
       "members": [
         "caller_confirmation",
         "live_transfer",
-        "missed_call_text_back",
+        "missed_call_textback",
         "knowledge_base"
       ]
     },
@@ -39,7 +39,7 @@
       "name": "Organize",
       "members": [
         "calendar_booking",
-        "owner_team_email"
+        "owner_email"
       ]
     },
     {
@@ -67,7 +67,7 @@
       "benefit": "Books the appointment while the caller is still on the line.",
       "blurb": "Books the appointment into your Google Calendar while the caller is still on the line."
     },
-    "owner_team_email": {
+    "owner_email": {
       "name": "Email to you and your team",
       "benefit": "Every call summary in your inbox, and in your team's.",
       "blurb": "Every call summary in your inbox, and in your team's.",
@@ -83,7 +83,7 @@
       "benefit": "Puts the caller through when the call is worth interrupting for.",
       "blurb": "Puts the caller through to you when the call is worth interrupting for."
     },
-    "missed_call_text_back": {
+    "missed_call_textback": {
       "name": "Missed-call text-back",
       "benefit": "Texts anyone whose call went unanswered, so the lead stays warm.",
       "blurb": "Texts anyone whose call went unanswered, so the lead does not go cold."

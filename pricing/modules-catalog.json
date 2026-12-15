@@ -47,13 +47,13 @@
       "minutes_included": 20
     },
     {
-      "key": "owner_team_email",
+      "key": "owner_email",
       "name": "Email to you and your team",
       "price_month": {
         "USD": 10,
         "CAD": 14
       },
-      "lookup_key": "module_owner_team_email_month",
+      "lookup_key": "module_owner_email_month",
       "available": true,
       "countries": [
         "CA",
@@ -97,13 +97,13 @@
       ]
     },
     {
-      "key": "missed_call_text_back",
+      "key": "missed_call_textback",
       "name": "Missed-call text-back",
       "price_month": {
         "USD": 10,
         "CAD": 14
       },
-      "lookup_key": "module_missed_call_text_back_month",
+      "lookup_key": "module_missed_call_textback_month",
       "available": true,
       "countries": [
         "CA"
