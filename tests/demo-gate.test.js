@@ -1,0 +1,299 @@
+/* The demo gate, offline.
+ *   node tests/demo-gate.test.js
+ *
+ * The gate renders only with DEMO_GATE on, and the flag is OFF, so this does
+ * two jobs: it guards the flag itself, and it builds the pages with the flag
+ * on into a scratch copy and drives them in a real browser.
+ *
+ * The home page needs a server -- it loads /talk.js by absolute path, which
+ * on file:// resolves to the filesystem root and silently does not load, so
+ * window.vcTalk never exists and the gate has nothing to wrap. That cost an
+ * afternoon once; the server is here so it cannot cost another.
+ *
+ * Nothing leaves the machine: the endpoint and the Vapi SDK are both routed.
+ */
+const fs = require("fs"), path = require("path"), assert = require("assert");
+const cp = require("child_process"), http = require("http"), os = require("os");
+const { chromium } = require("playwright");
+let pass = 0;
+const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  ✓", m); };
+
+const root = path.join(__dirname, "..");
+const ENDPOINT = "https://build.voicecaptures.com/demo-gate";
+
+/* ------------------------------------------------------------- flag --
+ * Off, and the committed pages prove it. A gate that switched itself on
+ * would put a form in front of every demo on the live site. */
+console.log("Flag");
+const gatePy = fs.readFileSync(path.join(root, "demo_gate.py"), "utf8");
+ok(/os\.environ\.get\("DEMO_GATE", ""\)/.test(gatePy),
+   "the flag defaults to off and is only turned on by the environment");
+for (const f of ["index.html", "persian/index.html"]) {
+  ok(!fs.readFileSync(path.join(root, f), "utf8").includes('id="dg"'),
+     `the committed ${f} carries no gate`);
+}
+ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
+   "the consent text is versioned, so a reword is a new version");
+
+/* ------------------------------------------------- build with it on --
+ * Both builders write over committed files, so snapshot and restore the
+ * lot. Restoring one file is how the modular test left flag-on content in
+ * the working tree. */
+console.log("Build");
+const touched = cp.execFileSync("git", ["ls-files", "*.html"], { cwd: root })
+  .toString().trim().split("\n").map(f => path.join(root, f))
+  .filter(f => fs.existsSync(f));
+const before = new Map(touched.map(f => [f, fs.readFileSync(f)]));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dg-"));
+let home, fa;
+try {
+  const env = { ...process.env, DEMO_GATE: "1" };
+  cp.execFileSync("python3", ["build.py"], { cwd: root, env, stdio: "pipe" });
+  cp.execFileSync("python3", ["build_persian.py"], { cwd: root, env, stdio: "pipe" });
+  home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  fa = fs.readFileSync(path.join(root, "persian/index.html"), "utf8");
+  /* Built twice on purpose: index.html is patched in place and committed, so
+     a second build must replace the block rather than add another or skip
+     the new one. */
+  cp.execFileSync("python3", ["build.py"], { cwd: root, env, stdio: "pipe" });
+  const twice = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  eq((twice.match(/demo-gate:start/g) || []).length, 1,
+     "building twice leaves exactly one gate block, not two");
+  eq(twice, home, "and the second build writes the same bytes as the first");
+} finally {
+  for (const [f, bytes] of before) fs.writeFileSync(f, bytes);
+}
+eq([...before].filter(([f, b]) => !fs.readFileSync(f).equals(b)).map(
+     ([f]) => path.relative(root, f)), [],
+   `every committed page (${before.size}) is back as it was`);
+
+ok(home.includes('id="dg"'), "the home page gets the gate");
+ok(fa.includes('id="dg"'), "so does the Persian page");
+eq([...home.matchAll(/<dialog[^>]*id="dg"[^>]*lang="(\w+)"/g)].map(m => m[1]), ["en"],
+   "the home page's gate is in English");
+ok(/<dialog[^>]*id="dg"[^>]*dir="rtl"[^>]*lang="fa"/.test(fa),
+   "the Persian page's gate is Persian and right-to-left");
+ok(fa.includes("پیش از شروع دمو"), "with Persian copy, not translated English");
+ok(/<input[^>]*id="dg-email"[^>]*dir="ltr"/.test(fa),
+   "the email field stays left-to-right on the Persian page, because addresses are");
+
+/* The Persian page is patched by exact match; if its demo script is reworded
+   the build must fail rather than quietly leave that page ungated. */
+ok(/window\.vcGate \? window\.vcGate\(start\)/.test(fa),
+   "the Persian start button goes through the gate");
+ok(/gateMeta \? vapi\.start\(ASSISTANT_ID, gateMeta\)/.test(fa),
+   "and its call carries the session id for the end-of-call report");
+
+/* Serve the tree: /talk.js is absolute, so file:// would not load it. */
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+                ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml",
+                ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg",
+                ".woff2": "font/woff2", ".xml": "application/xml" };
+const pages = { "/": home, "/index.html": home, "/persian/": fa, "/persian/index.html": fa };
+const server = http.createServer((req, res) => {
+  const url = req.url.split("?")[0];
+  if (pages[url]) { res.writeHead(200, { "content-type": "text/html" }); return res.end(pages[url]); }
+  const f = path.join(root, decodeURIComponent(url));
+  if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
+    return res.end(fs.readFileSync(f));
+  }
+  res.writeHead(404); res.end("no");
+});
+
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  const H = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch();
+
+  /* One place that builds a context: the endpoint and the Vapi SDK are
+     always routed, so a test can never reach either for real. */
+  let sent = null, reply = { status: 200, body: { session_id: "s-1" } };
+  async function open(url, { width = 1280, height = 900, abort = false,
+                             noStorage = false } = {}) {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    if (noStorage) await ctx.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("blocked", "SecurityError"); } });
+    });
+    await ctx.route(ENDPOINT, r => {
+      if (abort) return r.abort();
+      sent = JSON.parse(r.request().postData() || "{}");
+      r.fulfill({ status: reply.status, contentType: "application/json",
+                  body: JSON.stringify(reply.body) });
+    });
+    for (const sdk of ["**esm.sh/**", "**jsdelivr.net/**"]) await ctx.route(sdk, r => r.abort());
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on("pageerror", e => errors.push(String(e)));
+    await p.goto(H + url);
+    await p.waitForTimeout(400);
+    return { ctx, p, errors };
+  }
+  const isOpen = p => p.$eval("#dg", e => e.open);
+  const err = async p => (await p.textContent("#dg-err")).trim();
+
+  for (const [label, url, start] of [["home", "/", ".vc-hero"],
+                                     ["persian", "/persian/", "#go"]]) {
+    console.log(`The gate on ${label}`);
+    const { ctx, p, errors } = await open(url);
+    eq(await isOpen(p), false, `${label}: nothing in the way until the demo is asked for`);
+    await p.click(start);
+    await p.waitForTimeout(250);
+    eq(await isOpen(p), true, `${label}: the start button opens the gate`);
+    eq(await p.evaluate(() => document.activeElement.id), "dg-email",
+       `${label}: focus lands in the email field`);
+    eq(await p.$eval("#dg-consent", e => e.checked), false,
+       `${label}: the updates box starts unticked`);
+    eq(errors, [], `${label}: no script errors`);
+
+    /* Cancelling must not leave a demo queued to start on the next click. */
+    await p.click("#dg-no");
+    await p.waitForTimeout(150);
+    eq(await isOpen(p), false, `${label}: "Not now" closes it`);
+    eq(await p.evaluate(() => window.vcGateMeta()), null,
+       `${label}: and no session was handed out`);
+    await ctx.close();
+  }
+
+  console.log("What it refuses, before anything is sent");
+  {
+    const { ctx, p } = await open("/");
+    sent = null;
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "nope"); await p.click("#dg-go");
+    ok(/email address/.test(await err(p)), "an address that is not one");
+    await p.fill("#dg-email", "someone@mailinator.com"); await p.click("#dg-go");
+    ok(/throwaway/.test(await err(p)), "an obvious throwaway domain");
+    await p.fill("#dg-email", "someone@mail.yopmail.com"); await p.click("#dg-go");
+    ok(/throwaway/.test(await err(p)), "and a subdomain of one");
+    await p.fill("#dg-email", "amir@realco.com");
+    await p.fill("#dg-phone", "not a phone"); await p.click("#dg-go");
+    ok(/phone number/.test(await err(p)), "a phone number that cannot be one");
+    eq(sent, null, "none of which sent anything to the endpoint");
+    /* A phone number is optional, so the shapes people actually type must
+       all be accepted rather than argued with. */
+    for (const good of ["+1 416 555 0134", "(416) 555-0134", "416.555.0134", "00144 20 7946 0958"]) {
+      await p.fill("#dg-phone", good);
+      await p.fill("#dg-email", "amir@realco.com");
+      reply = { status: 429, body: { reason: "daily_cap" } };   // refuse, to stay on the form
+      await p.click("#dg-go"); await p.waitForTimeout(200);
+      ok(!/phone number/.test(await err(p)), `${good} is accepted as a phone number`);
+    }
+    await ctx.close();
+  }
+
+  console.log("What the server says, the gate says");
+  {
+    const { ctx, p } = await open("/");
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "amir@realco.com");
+    for (const [status, reason, expect, what] of [
+      [429, "active_session", /already a demo running/, "one demo at a time per email"],
+      [429, "daily_cap", /demos for today/, "the daily cap"],
+      [400, "disposable_email", /throwaway/, "a domain only the server knows is throwaway"],
+    ]) {
+      reply = { status, body: { reason } };
+      await p.click("#dg-go"); await p.waitForTimeout(250);
+      ok(expect.test(await err(p)), what);
+      eq(await isOpen(p), true, `  the form stays open so it can be corrected`);
+      eq(await p.$eval("#dg-go", e => e.disabled), false, "  and the button works again");
+    }
+    await ctx.close();
+  }
+
+  console.log("Getting through");
+  {
+    const { ctx, p, errors } = await open("/");
+    reply = { status: 200, body: { session_id: "s-42" } };
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "  Amir@RealCo.com  ");
+    await p.fill("#dg-phone", "+1 416 555 0134");
+    await p.check("#dg-consent");
+    await p.click("#dg-go"); await p.waitForTimeout(400);
+    eq(sent.email, "Amir@RealCo.com", "the email is sent trimmed, and otherwise as typed");
+    eq(sent.phone, "+1 416 555 0134", "with the phone number when there is one");
+    eq(sent.consent, true, "and whether the box was ticked");
+    eq(sent.page, "home", "tagged with the page it came from");
+    eq(sent.lang, "en", "and the language that page was in");
+    ok(/^demo-gate-\d{4}-\d{2}-\d{2}$/.test(sent.consent_version),
+       "with the version of the wording they agreed to");
+    eq(await isOpen(p), false, "the form closes");
+    const saved = JSON.parse(await p.evaluate(() => localStorage.getItem("vc-demo-gate")));
+    eq(saved.email, "Amir@RealCo.com", "the visitor is remembered on this browser");
+    eq(await p.evaluate(() => window.vcGateMeta()),
+       { metadata: { gate_session: "s-42", gate_page: "home" } },
+       "and the call carries the session id, so the end-of-call report can be tied to them");
+    eq(errors, [], "no script errors");
+
+    /* The whole point: the demo runs, without a second click. */
+    ok(await p.evaluate(() => !!document.getElementById("vc-hero-state")),
+       "the demo starts straight away");
+
+    /* Same browser, new page: not asked again. */
+    const p2 = await ctx.newPage();
+    await p2.goto(H + "/"); await p2.waitForTimeout(400);
+    await p2.click(".vc-hero"); await p2.waitForTimeout(250);
+    eq(await p2.$eval("#dg", e => e.open), false,
+       "a returning visitor is not asked a second time");
+    await ctx.close();
+  }
+
+  console.log("An unticked box is recorded as unticked");
+  {
+    const { ctx, p } = await open("/");
+    reply = { status: 200, body: { session_id: "s-43" } };
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "amir@realco.com");
+    await p.click("#dg-go"); await p.waitForTimeout(300);
+    eq(sent.consent, false, "consent false, not missing, when the box is left alone");
+    ok(!("phone" in sent), "and no phone key at all when the field is empty");
+    await ctx.close();
+  }
+
+  console.log("When our end is unreachable");
+  {
+    const { ctx, p, errors } = await open("/", { abort: true });
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "amir@realco.com");
+    await p.click("#dg-go"); await p.waitForTimeout(800);
+    ok(/couldn't reach/.test(await err(p)), "it says so plainly");
+    eq(await isOpen(p), true, "the gate holds -- the default is to fail closed");
+    eq(await p.evaluate(() => localStorage.getItem("vc-demo-gate")), null,
+       "and nobody is remembered on a submission that never landed");
+    eq(errors, [], "with nothing thrown at the visitor");
+    await ctx.close();
+  }
+
+  console.log("When the browser will not store anything");
+  {
+    const { ctx, p, errors } = await open("/", { noStorage: true });
+    reply = { status: 200, body: { session_id: "s-44" } };
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "amir@realco.com");
+    await p.click("#dg-go"); await p.waitForTimeout(400);
+    eq(await isOpen(p), false,
+       "the gate still opens and still passes with storage blocked");
+    eq(errors, [], "and nothing is thrown at the visitor");
+    await ctx.close();
+  }
+
+  console.log("The honeypot");
+  {
+    const { ctx, p } = await open("/");
+    sent = null;
+    await p.click(".vc-hero"); await p.waitForTimeout(200);
+    await p.fill("#dg-email", "bot@realco.com");
+    await p.evaluate(() => { document.getElementById("dg-company").value = "Acme"; });
+    await p.click("#dg-go"); await p.waitForTimeout(300);
+    eq(sent, null, "a filled honeypot sends nothing");
+    eq(await isOpen(p), false, "and the form behaves as though it worked, telling it nothing");
+    await ctx.close();
+  }
+
+  await browser.close();
+  server.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`\n${pass} checks passed`);
+})().catch(e => { server.close(); console.error(e); process.exit(1); });
