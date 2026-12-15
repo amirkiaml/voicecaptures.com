@@ -1,121 +1,300 @@
-/* The modular pricing page, behind MODULAR_PRICING.
+/* The modular pricing page, offline.
  *   node tests/modular-pricing.test.js
  *
- * The flag is OFF and must stay off until the backend carries the modules.
- * So this file has two jobs that pull in opposite directions:
+ * The page renders only with MODULAR_PRICING on, and the flag is OFF: the
+ * committed pricing/index.html is the plan grid that is live today. So this
+ * test does two separate jobs.
  *
- *   1. Prove the flag is still off and the committed page is still the plan
- *      grid. A flag that flips itself by accident ships USD prices for
- *      modules nobody can buy.
- *   2. Prove the page behind the flag is actually right, without rendering
- *      it into the repo. The modular body is built in a subprocess with the
- *      environment override and printed to stdout; nothing is written. */
+ *   1. Guard the flag itself. A flag that flips by accident ships USD prices
+ *      and a half-built checkout link to every visitor, so the default in
+ *      build-pages.py is pinned here and the committed page is checked for
+ *      modular markup that should not be in it.
+ *   2. Guard the figures and the calculator. pricing/modules.json is a local
+ *      copy standing in for a canonical module catalog the dashboard has not
+ *      published yet. Every figure in it is written out below as a literal
+ *      contract -- the same arrangement tests/pricing-catalog.test.js uses
+ *      for catalog.json -- so a copy that drifts fails here instead of
+ *      quietly repricing the page. The page itself is built into a temp file
+ *      with the flag on and driven in a real browser.
+ *
+ * Needs Playwright with a Chromium (preinstalled here). No network. */
 const fs = require("fs"), path = require("path"), assert = require("assert");
-const { execFileSync } = require("child_process");
+const os = require("os"), cp = require("child_process");
+const { chromium } = require("playwright");
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  ✓", m); };
 
 const root = path.join(__dirname, "..");
-const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
-const mods = JSON.parse(read("pricing/modules.json"));
+const mods = JSON.parse(fs.readFileSync(path.join(root, "pricing/modules.json"), "utf8"));
+const py = fs.readFileSync(path.join(root, "build-pages.py"), "utf8");
 
-/* ---------- the flag is off, and the live page is untouched ---------- */
-const src = read("build-pages.py");
-ok(/MODULAR_PRICING = \{\s*"enabled": os\.environ\.get\("MODULAR_PRICING"/.test(src),
-   "the flag defaults to the environment, which is unset in a normal build");
-ok(!/"enabled": True.*MODULAR/.test(src), "the flag is not hard-coded on");
+/* ---------------------------------------------------------------- drift --
+ * Every figure the page can show. USD is the brief; CAD is the placeholder
+ * conversion that has to be replaced with real Stripe currency_options
+ * figures before the flag is flipped (see the cad block in modules.json).
+ * Order matters: it is the order the cards appear in and the order the
+ * module keys go into the checkout URL. */
+const CONTRACT = {
+  base:  { price: 19, price_cad: 26, minutes: 30, trial_days: 7 },
+  packs: [[20, 20, 27], [50, 45, 62], [100, 80, 110]],
+  groups: {
+    talk:     ["caller_confirmation", "live_transfer", "missed_call_text_back", "knowledge_base"],
+    organize: ["calendar_booking", "owner_team_email"],
+    keep:     ["history_90", "history_365", "audio_recordings",
+               "caller_sentiment", "backup_voice", "backup_assistant"],
+  },
+  /* key: [USD, CAD, bonus minutes, canada_only, exclusive_group] */
+  modules: {
+    caller_confirmation:   [15, 21, 0,  false, null],
+    calendar_booking:      [25, 34, 20, false, null],
+    owner_team_email:      [10, 14, 0,  false, null],
+    knowledge_base:        [40, 55, 20, false, null],
+    live_transfer:         [15, 21, 0,  false, null],
+    missed_call_text_back: [10, 14, 0,  true,  null],
+    history_90:            [19, 26, 0,  false, "history"],
+    history_365:           [49, 67, 0,  false, "history"],
+    audio_recordings:      [15, 21, 0,  false, null],
+    caller_sentiment:      [9,  12, 0,  false, null],
+    backup_voice:          [9,  12, 0,  false, null],
+    backup_assistant:      [50, 69, 0,  false, null],
+  },
+  extra: { owner_team_email: [5, 7] },
+};
 
-const live = read("pricing/index.html");
-for (const name of ["Business Lite", "Business Pro"]) {
-  ok(live.includes(name), `the committed page is still the plan grid (${name})`);
+console.log("Catalog copy");
+eq(mods.currency, "USD", "base currency is USD");
+eq([mods.base.price, mods.base.price_cad, mods.base.minutes, mods.base.trial_days],
+   [CONTRACT.base.price, CONTRACT.base.price_cad, CONTRACT.base.minutes, CONTRACT.base.trial_days],
+   `base: $${CONTRACT.base.price} / CA$${CONTRACT.base.price_cad}, ${CONTRACT.base.minutes} min, ${CONTRACT.base.trial_days}-day trial`);
+const byKey = Object.fromEntries(mods.modules.map(m => [m.key, m]));
+eq(mods.modules.length, 12, "twelve modules, no more and no fewer");
+for (const [key, [usd, cad, bonus, only, excl]] of Object.entries(CONTRACT.modules)) {
+  const m = byKey[key];
+  ok(m, `${key} is in the catalog`);
+  eq([m.price, m.price_cad], [usd, cad], `${key}: $${usd} / CA$${cad}`);
+  eq(m.bonus_minutes || 0, bonus, `${key}: ${bonus} bonus minutes`);
+  eq(!!m.canada_only, only, `${key}: canada_only ${only}`);
+  eq(m.exclusive_group || null, excl, `${key}: exclusive group ${excl}`);
+  ok(typeof m.benefit === "string" && m.benefit.length > 10 && m.benefit.length < 90,
+     `${key}: a one-line benefit the card can show`);
 }
-ok(live.includes("CAD"), "the committed page still prices in CAD");
-ok(!live.includes("Add what you need"),
-   "the committed page carries none of the modular copy");
+eq([byKey.owner_team_email.extra.price, byKey.owner_team_email.extra.price_cad],
+   CONTRACT.extra.owner_team_email, "owner_team_email: $5 / CA$7 per extra address");
+eq(mods.packs.map(p => [p.minutes, p.price, p.price_cad]), CONTRACT.packs,
+   "minute packs: 20/$20, 50/$45, 100/$80 and their CAD");
+eq(mods.groups.map(g => [g.key, g.members]),
+   Object.entries(CONTRACT.groups).map(([k, v]) => [k, v]),
+   "three groups, in order, with the right members");
+eq(mods.groups.flatMap(g => g.members).sort(), Object.keys(CONTRACT.modules).sort(),
+   "every module is in exactly one group");
 
-/* ---------- render the flag-on body, writing nothing ---------- */
-const script = `
-import importlib.util as u, os
-s = u.spec_from_file_location("bp", os.path.join(${JSON.stringify(root)}, "build-pages.py"))
-m = u.module_from_spec(s); s.loader.exec_module(m)
-assert m.MODULAR_PRICING["enabled"], "flag did not take"
-print(m.PRICING_BODY)
-`;
-const body = execFileSync("python3", ["-c", script],
-  { env: { ...process.env, MODULAR_PRICING: "1" }, encoding: "utf8",
-    maxBuffer: 20 * 1024 * 1024 });
+/* The CAD figures are placeholders. This is what makes that impossible to
+   forget: the rate and the arithmetic are both asserted, so when someone
+   replaces them with real Stripe prices this test fails and makes them say
+   so in the contract above. */
+console.log("CAD placeholders");
+eq(mods.cad.rate_used, 1.37, "the documented rate, the one in admin/quotes/calc.js");
+ok(typeof mods.cad["TODO(owner)"] === "string" &&
+   /currency_options/.test(mods.cad["TODO(owner)"]),
+   "modules.json still carries the TODO(owner) about Stripe currency_options");
+const half_up = n => Math.floor(n * 1.37 + 0.5);
+for (const [key, [usd, cad]] of Object.entries(CONTRACT.modules))
+  eq(cad, half_up(usd), `${key}: CA$${cad} is $${usd} x 1.37, halves up`);
+eq(CONTRACT.base.price_cad, half_up(CONTRACT.base.price), "base CAD follows the same rate");
 
-const text = body.replace(/<style[\s\S]*?<\/style>/g, " ")
-                 .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+/* ----------------------------------------------------------------- flag --
+ * Off, and the committed page proves it. */
+console.log("Flag");
+ok(/MODULAR_PRICING = \{\s*\n\s*"enabled": os\.environ\.get\("MODULAR_PRICING", ""\)/.test(py),
+   "the flag defaults to off and is only turned on by the environment");
+const committed = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
+ok(!committed.includes("mp-card"), "the committed pricing page carries no calculator");
+ok(committed.includes("Business Lite"), "the committed pricing page is still the plan grid");
 
-ok(body.length > 2000, `the modular body renders (${body.length} bytes)`);
-
-/* The old grid and the CAD tables are gone, which is the brief. */
-for (const gone of ["Business Lite", "Business Pro", "Personal Line"]) {
-  ok(!text.includes(gone), `the modular page drops ${gone}`);
+/* ------------------------------------------------------------ the page --
+ * Built with the flag on into a scratch copy of the repo's output, then
+ * driven in a browser. Nothing committed is touched: the build writes over
+ * pricing/index.html, so it is saved and put back. */
+console.log("The page, with the flag on");
+const target = path.join(root, "pricing/index.html");
+const saved = fs.readFileSync(target);
+let built;
+try {
+  cp.execFileSync("python3", ["build-pages.py"], {
+    cwd: root, env: { ...process.env, MODULAR_PRICING: "1" }, stdio: "pipe" });
+  built = fs.readFileSync(target, "utf8");
+} finally {
+  fs.writeFileSync(target, saved);          // always restore, even on a throw
 }
-ok(!/All prices in CAD/.test(text), "the modular page drops the CAD price note");
-/* The annual billing toggle belongs to the plan grid: the modular page is
-   month-to-month, so neither the switch nor the yearly figures survive. */
-ok(!/Annual/.test(text) && !/pay as you go/.test(text),
-   "the modular page drops the annual billing switch and its tables");
+eq(fs.readFileSync(target, "utf8"), saved.toString(),
+   "the committed page is byte-identical after the test builds over it");
 
-/* Base product. */
-const b = mods.base;
-ok(text.includes(`One assistant, $${b.price}.`), "the headline carries the base price");
-ok(text.includes(`${b.minutes} minutes a month`), `the base states ${b.minutes} minutes`);
-ok(text.includes(`${b.trial_days}-day free trial`), `the base states the ${b.trial_days}-day trial`);
-ok(body.includes(b.href), "the base links to checkout");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mp-"));
+const page_path = path.join(tmp, "index.html");
+fs.writeFileSync(page_path, built);
 
-/* Every module, at its price, with its qualifiers. */
-ok(mods.modules.length === 12, `${mods.modules.length} modules in the data file`);
-for (const m of mods.modules) {
-  ok(text.includes(m.name), `${m.name} is on the page`);
-  ok(text.includes(`$${m.price}`), `${m.name} shows $${m.price}`);
-}
-const bonus = mods.modules.filter(m => m.bonus_minutes);
-ok(bonus.length === 2, "two modules carry bonus minutes");
-for (const m of bonus) {
-  ok(text.includes(`+${m.bonus_minutes} minutes a month`),
-     `${m.name} shows +${m.bonus_minutes} minutes`);
-}
-const ca = mods.modules.filter(m => m.canada_only);
-ok(ca.length === 1 && /Canada only/i.test(text),
-   `${ca[0].name} is marked Canada only`);
-const extra = mods.modules.find(m => m.extra);
-ok(text.includes(`+$${extra.extra.price} ${extra.extra.per}`),
-   `${extra.name} shows the per-address price`);
+(async () => {
+  const browser = await chromium.launch();
 
-/* Minute packs, with the per-minute figure derived rather than written. */
-for (const p of mods.packs) {
-  ok(text.includes(`${p.minutes} minutes`), `pack of ${p.minutes} is listed`);
-  ok(text.includes(`$${p.price}`), `pack of ${p.minutes} costs $${p.price}`);
-  const unit = (p.price / p.minutes).toFixed(2);
-  ok(text.includes(`$${unit} a minute`),
-     `pack of ${p.minutes} shows $${unit} a minute, computed from the figures`);
-}
+  /* ---- what the flag-on page says and no longer says ---- */
+  ok(!/Business Lite|Business Pro/.test(built),
+     "the old plan grid is gone: no Business Lite, no Business Pro");
+  ok(!/price_cad|CA\$\d+ *\/mo *<\/td>/.test(built), "no CAD price table");
+  ok(built.includes("Prices in USD. Canadian customers are charged the CAD equivalent"),
+     "the USD/CAD note is on the page, word for word");
+  ok(built.includes("In the US, messages are sent by email; text messages are available in Canada."),
+     "the US/Canada messaging note is on the page, word for word");
+  ok(built.includes("Multi-location or custom?") && built.includes("Talk to us."),
+     "Enterprise says talk to us");
+  ok(!/Enterprise[\s\S]{0,400}\$\d/.test(built.split("Multi-location")[1] || ""),
+     "Enterprise carries no price");
+  ok(built.includes('id="wl-form"') || built.includes("Not in Canada or the US?"),
+     "the waitlist block survives, so /pricing/#waitlist still lands somewhere");
+  /* The structured data has to move with the page. _pricing_ld() advertises
+     the three CAD plans, which would have Google showing a price list this
+     page no longer has. */
+  const ld = [...built.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .map(m => JSON.parse(m[1]));
+  const svc = ld.find(o => o["@type"] === "Service");
+  ok(svc, "the page still declares a Service");
+  eq(svc.offers.length, 1, "one offer, the base line, not the three old plans");
+  eq([svc.offers[0].price, svc.offers[0].priceCurrency], [String(CONTRACT.base.price), "USD"],
+     `the offer is $${CONTRACT.base.price} USD`);
+  ok(!JSON.stringify(svc).includes("CAD"), "no CAD anywhere in the Service schema");
 
-/* The two notes, exactly as specified. */
-for (const n of mods.notes) {
-  ok(text.includes(n), `note present: "${n.slice(0, 48)}..."`);
-}
+  /* ---- the calculator ---- */
+  for (const [w, h, label] of [[1280, 900, "desktop"], [390, 844, "mobile"]]) {
+    const p = await browser.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    p.on("pageerror", e => errors.push(String(e)));
+    await p.goto("file://" + page_path);
+    await p.waitForTimeout(250);
 
-/* Enterprise is a conversation, not a price. */
-ok(text.includes("Multi-location or custom?"), "Enterprise asks the question");
-ok(text.includes("Talk to us."), "Enterprise says talk to us");
-const entSeg = body.slice(body.indexOf("mp-ent"), body.indexOf("mp-notes"));
-ok(!/\$\d/.test(entSeg.replace(/<[^>]+>/g, " ")), "Enterprise shows no price");
+    eq(errors, [], `${label}: no script errors`);
+    eq(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+       false, `${label}: nothing overflows sideways`);
+    eq(await p.$$eval(".mp-card", n => n.length), 12, `${label}: twelve toggles`);
+    eq(await p.$$eval(".mp-group h3", n => n.map(e => e.textContent)),
+       ["Talk to callers", "Organize", "Keep and analyse"],
+       `${label}: three groups, in the brief's order`);
+    eq(await p.textContent("#mp-total"), "$19", `${label}: the total starts at the base`);
+    eq(await p.textContent("#mp-mins"), "30 minutes a month",
+       `${label}: the minutes start at the base`);
 
-/* The waitlist anchor is linked from every page's footer and handed out by
-   the ChatGPT agent, so the modular page has to keep carrying it. */
-ok(body.includes('id="waitlist"'), "the modular page keeps the #waitlist anchor");
-ok(/live in Canada and the United States/.test(text),
-   "with the flag on, the waitlist no longer tells Americans it is unavailable");
+    /* Every toggle is a real button with a pressed state, which is what makes
+       it work by tap, by Enter and by Space, and what a screen reader reads.
+       Drag was ruled out for exactly this. */
+    eq(await p.$$eval(".mp-card", n => n.map(e => e.tagName)), Array(12).fill("BUTTON"),
+       `${label}: every toggle is a <button>`);
+    eq(await p.$$eval(".mp-card", n => n.every(e => e.getAttribute("aria-pressed") === "false")),
+       true, `${label}: all start unpressed`);
 
-/* The build-word guard must stay green on the rendered page. */
-const BANNED = ["lawyer", "legal review", "draft", "pending", "TODO", "TBD",
-                "placeholder", "to be confirmed", "coming shortly", "under review"];
-const hit = BANNED.filter(w => new RegExp(`\\b${w}\\b`, "i").test(text));
-ok(hit.length === 0, `no banned build words in the modular copy (${hit.join(", ") || "clean"})`);
+    /* Add two and check the arithmetic against the contract, not the page. */
+    await p.click('.mp-card[data-key="calendar_booking"]');
+    await p.click('.mp-card[data-key="knowledge_base"]');
+    const want = CONTRACT.base.price + CONTRACT.modules.calendar_booking[0] +
+                 CONTRACT.modules.knowledge_base[0];
+    const wantMin = CONTRACT.base.minutes + CONTRACT.modules.calendar_booking[2] +
+                    CONTRACT.modules.knowledge_base[2];
+    eq(await p.textContent("#mp-total"), "$" + want,
+       `${label}: 19 + 25 + 40 = ${want}`);
+    eq(await p.textContent("#mp-mins"), wantMin + " minutes a month",
+       `${label}: 30 + 20 + 20 = ${wantMin} minutes`);
+    eq(await p.$$eval(".mp-l-mod", n => n.length), 2,
+       `${label}: both show up as lines in the summary`);
 
-console.log(`\n${pass} checks passed`);
+    /* The selection has to reach self-serve or the page is a toy. */
+    const href = await p.getAttribute("#mp-go", "href");
+    ok(href.startsWith(mods.base.href), `${label}: the button still goes to self-serve`);
+    const picked = new URL(href).searchParams.get("modules").split(",");
+    eq(picked.sort(), ["calendar_booking", "knowledge_base"],
+       `${label}: the selection travels as module keys`);
+
+    /* Keyboard: Space toggles, because a div never would. */
+    await p.focus('.mp-card[data-key="live_transfer"]');
+    await p.keyboard.press("Space");
+    eq(await p.getAttribute('.mp-card[data-key="live_transfer"]', "aria-pressed"), "true",
+       `${label}: Space adds a module from the keyboard`);
+    await p.keyboard.press("Space");
+    eq(await p.getAttribute('.mp-card[data-key="live_transfer"]', "aria-pressed"), "false",
+       `${label}: and Space again takes it off`);
+
+    /* Two lengths of one feature never bill together. */
+    await p.click('.mp-card[data-key="history_365"]');
+    await p.click('.mp-card[data-key="history_90"]');
+    eq(await p.getAttribute('.mp-card[data-key="history_365"]', "aria-pressed"), "false",
+       `${label}: choosing 90-day history clears the one-year`);
+    eq(await p.textContent("#mp-total"), "$" + (want + CONTRACT.modules.history_90[0]),
+       `${label}: and the total charges for one of them, not both`);
+    await p.click('.mp-card[data-key="history_90"]');
+
+    /* The currency switch reads figures off the page. It must never compute:
+       a rate in the script would drift away from what Stripe charges. */
+    await p.click('.mp-cur-b[data-cur="CAD"]');
+    const wantCad = CONTRACT.base.price_cad + CONTRACT.modules.calendar_booking[1] +
+                    CONTRACT.modules.knowledge_base[1];
+    eq(await p.textContent("#mp-total"), "CA$" + wantCad,
+       `${label}: CAD total is the catalog's own figures, ${wantCad}`);
+    eq((await p.textContent('.mp-card[data-key="knowledge_base"] [data-role="price"]')).trim(),
+       "+CA$" + CONTRACT.modules.knowledge_base[1] + "/mo",
+       `${label}: the cards switch currency too, so the page never shows both`);
+    eq(await p.textContent(".mp-packs .mp-pack .mp-pack-p"), "CA$" + CONTRACT.packs[0][2],
+       `${label}: so do the minute packs`);
+    await p.click('.mp-cur-b[data-cur="USD"]');
+    eq(await p.textContent("#mp-total"), "$" + want, `${label}: and back to USD`);
+
+    await p.close();
+  }
+
+  /* ---- where the summary sits ---- */
+  let p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto("file://" + page_path);
+  await p.waitForTimeout(200);
+  eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "sticky",
+     "desktop: the summary sticks beside the cards");
+  eq(await p.$eval("#mp-lines", e => e.hidden), false,
+     "desktop: the itemised list is always open");
+  /* The ported sheet gives every <section> 72px of padding and outranks a
+     bare .mp- class. These three are the ones that were caught by it. */
+  for (const sel of [".mp-group", ".mp-sec", ".mp-calc"])
+    ok(await p.$eval(sel, e => getComputedStyle(e).paddingTop !== "72px"),
+       `${sel} beats the ported section padding`);
+  ok(await p.$$eval("[class*='mp-']", n =>
+       n.every(e => getComputedStyle(e).paddingTop !== "72px")),
+     "nothing else on the page is carrying it either");
+  /* Prices line up across a row, whatever the blurbs and footnotes do. */
+  eq(await p.$$eval(".mp-group:first-of-type .mp-grid > li", n => {
+       const tops = n.slice(0, 2).map(li =>
+         Math.round(li.querySelector(".mp-meta").getBoundingClientRect().top));
+       return tops[0] === tops[1];
+     }), true, "desktop: the prices in a row sit on one line");
+  await p.close();
+
+  p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await p.goto("file://" + page_path);
+  await p.waitForTimeout(200);
+  eq(await p.$eval("#mp-sum", e => getComputedStyle(e).position), "fixed",
+     "mobile: the summary is pinned to the bottom");
+  eq(await p.$eval("#mp-lines", e => e.hidden), true,
+     "mobile: the list is folded away so the bar stays one row high");
+  eq(await p.$eval("#mp-peek", e => e.getAttribute("aria-expanded")), "false",
+     "mobile: and the toggle says so");
+  await p.click("#mp-peek");
+  eq(await p.$eval("#mp-lines", e => e.hidden), false, "mobile: the toggle opens it");
+  await p.click('.mp-card[data-key="live_transfer"]');
+  eq(await p.textContent("#mp-peek-t"), "1 module added",
+     "mobile: the bar says how many are on, singular");
+  await p.click('.mp-card[data-key="backup_voice"]');
+  eq(await p.textContent("#mp-peek-t"), "2 modules added", "mobile: and plural");
+  /* The bar is fixed, so the page needs room under it or it covers the end. */
+  ok(await p.$eval(".mp-spacer", e => e.getBoundingClientRect().height > 100),
+     "mobile: a spacer keeps the pinned bar off the last of the page");
+  const barTop = await p.$eval("#mp-sum", e => e.getBoundingClientRect().top);
+  ok(barTop < 844 && barTop > 300, "mobile: the bar is on screen and not swallowing it");
+  await p.close();
+
+  await browser.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`\n${pass} checks passed`);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "flag": "MODULAR_PRICING",
   "source": "ops/modular-pricing-decisions-2026-12-14.md",
   "note_to_editors": [
@@ -19,15 +19,23 @@
     "When TorontoLeads carries the modular catalog, replace this file the way",
     "catalog.json is replaced, and move the wording into presentation.json.",
     "",
-    "Currency is USD. Canadians are charged a fixed rounded CAD equivalent at",
-    "checkout via Stripe currency_options, so no CAD figure is published here:",
-    "a converted number on this page would be a second price that drifts."
+    "tests/modular-pricing.test.js holds every figure below as a literal",
+    "contract, so an edit here that nobody meant fails the suite instead of",
+    "quietly repricing the page. Change both, in the same commit."
   ],
   "currency": "USD",
+
+  "cad": {
+    "TODO(owner)": "price_cad on every item below is a PLACEHOLDER, not a price anyone has agreed. It is price_usd x 1.37 rounded to the nearest dollar -- 1.37 being the rate already written down in admin/quotes/calc.js and tests/admin-costs.test.js, not a rate chosen for this page. Before MODULAR_PRICING is flipped, set each of these to the figure actually created in Stripe currency_options, and bring the contract in tests/modular-pricing.test.js with it. Two things to settle while doing it: (1) existing CA$19 Personal subscribers are grandfathered per the decisions doc, so a new Canadian paying CA$26 for the same line sits beside them -- intended, but say so out loud; (2) nobody has decided whether CAD lands on whole dollars or on round retail numbers (21 vs 20, 67 vs 69).",
+    "rate_used": 1.37,
+    "rounding": "nearest whole dollar, halves up (50 x 1.37 = 68.50 -> 69)",
+    "why_literals": "The page must never convert. A rate in the page script is a second price that drifts away from what Stripe charges the moment the rate moves, and the visitor would see one number and be billed another. Every CAD figure here is written down and shipped as a literal."
+  },
 
   "base": {
     "name": "Personal line",
     "price": 19,
+    "price_cad": 26,
     "minutes": 30,
     "trial_days": 7,
     "tagline": "One assistant, one number.",
@@ -36,15 +44,38 @@
       "Screens spam and unknown callers",
       "Sends you the message"
     ],
-    "cta": "Start the free trial",
+    "trial_note": "Whatever you add is included in the trial, free for the 7 days.",
+    "cta": "Start your 7-day free trial",
     "href": "https://demo.voicecaptures.com/?plan=personal&billing=month"
   },
+
+  "groups": [
+    {
+      "key": "talk",
+      "name": "Talk to callers",
+      "members": ["caller_confirmation", "live_transfer",
+                  "missed_call_text_back", "knowledge_base"]
+    },
+    {
+      "key": "organize",
+      "name": "Organize",
+      "members": ["calendar_booking", "owner_team_email"]
+    },
+    {
+      "key": "keep",
+      "name": "Keep and analyse",
+      "members": ["history_90", "history_365", "audio_recordings",
+                  "caller_sentiment", "backup_voice", "backup_assistant"]
+    }
+  ],
 
   "modules": [
     {
       "key": "caller_confirmation",
       "name": "Caller confirmation",
       "price": 15,
+      "price_cad": 21,
+      "benefit": "Your caller gets a confirmation of what was agreed.",
       "blurb": "Your caller gets a confirmation of what was agreed. A text message in Canada, an email everywhere else.",
       "foot": "Collecting an email address over the phone is easy to get wrong. Calling back on the number they left is usually surer."
     },
@@ -52,78 +83,107 @@
       "key": "calendar_booking",
       "name": "Calendar booking",
       "price": 25,
+      "price_cad": 34,
       "bonus_minutes": 20,
+      "benefit": "Books the appointment while the caller is still on the line.",
       "blurb": "Books the appointment into your Google Calendar while the caller is still on the line."
     },
     {
       "key": "owner_team_email",
       "name": "Email to you and your team",
       "price": 10,
-      "extra": { "price": 5, "per": "each extra address" },
-      "blurb": "Every call summary in your inbox, and in your team's."
+      "price_cad": 14,
+      "extra": { "price": 5, "price_cad": 7, "per": "each extra address" },
+      "benefit": "Every call summary in your inbox, and in your team's.",
+      "blurb": "Every call summary in your inbox, and in your team's.",
+      "foot": "One address included. Extra addresses are added from your dashboard, so they are not counted here."
     },
     {
       "key": "knowledge_base",
       "name": "Knowledge base",
       "price": 40,
+      "price_cad": 55,
       "bonus_minutes": 20,
+      "benefit": "Answers questions about your business, not just takes messages.",
       "blurb": "Answers questions about your business: hours, prices, what you do and do not take on."
     },
     {
       "key": "live_transfer",
       "name": "Live transfer",
       "price": 15,
+      "price_cad": 21,
+      "benefit": "Puts the caller through when the call is worth interrupting for.",
       "blurb": "Puts the caller through to you when the call is worth interrupting for."
     },
     {
       "key": "missed_call_text_back",
       "name": "Missed-call text-back",
       "price": 10,
+      "price_cad": 14,
       "canada_only": true,
+      "benefit": "Texts anyone whose call went unanswered, so the lead stays warm.",
       "blurb": "Texts anyone whose call went unanswered, so the lead does not go cold."
     },
     {
       "key": "history_90",
       "name": "90-day history",
       "price": 19,
+      "price_cad": 26,
+      "exclusive_group": "history",
+      "benefit": "Keeps your calls, transcripts and messages for 90 days.",
       "blurb": "Keeps your calls, transcripts and messages for 90 days."
     },
     {
       "key": "history_365",
       "name": "One-year history",
       "price": 49,
+      "price_cad": 67,
+      "exclusive_group": "history",
+      "benefit": "Keeps your calls, transcripts and messages for a year.",
       "blurb": "Keeps your calls, transcripts and messages for a year."
     },
     {
       "key": "audio_recordings",
       "name": "Audio recordings",
       "price": 15,
+      "price_cad": 21,
+      "benefit": "Keeps the audio, not only what was written down.",
       "blurb": "Keeps the audio of each call, not only what was written down."
     },
     {
       "key": "caller_sentiment",
       "name": "Caller sentiment",
       "price": 9,
+      "price_cad": 12,
+      "benefit": "Marks the calls that did not go well, so you hear those first.",
       "blurb": "Marks the calls that did not go well, so you can listen to those first."
     },
     {
       "key": "backup_voice",
       "name": "Backup voice",
       "price": 9,
+      "price_cad": 12,
+      "benefit": "A second voice your line falls back to.",
       "blurb": "A second voice your line falls back to if the first one is unavailable."
     },
     {
       "key": "backup_assistant",
       "name": "Backup assistant",
       "price": 50,
+      "price_cad": 69,
+      "benefit": "A second assistant that picks up if the first one cannot.",
       "blurb": "A second assistant that picks up if the first one cannot."
     }
   ],
 
+  "exclusive_groups": {
+    "history": "90-day and one-year history are two lengths of one thing. Choosing one clears the other, so the total never charges for both."
+  },
+
   "packs": [
-    { "minutes": 20, "price": 20 },
-    { "minutes": 50, "price": 45 },
-    { "minutes": 100, "price": 80 }
+    { "minutes": 20, "price": 20, "price_cad": 27 },
+    { "minutes": 50, "price": 45, "price_cad": 62 },
+    { "minutes": 100, "price": 80, "price_cad": 110 }
   ],
 
   "notes": [
