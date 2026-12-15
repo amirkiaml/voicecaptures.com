@@ -258,12 +258,17 @@ def stamp_assets() -> None:
     They are served with a long max-age, so without a version in the URL a
     browser will keep an old copy beside new HTML. That shipped once: the voice
     panel the hero was meant to replace came back on a live screen.
+
+    The search thumbnails go the same way. They are written into the search
+    index as IMG+"name.webp", never as a src= attribute, so correcting one is
+    invisible to anyone holding a cached copy unless the URL moves with it.
     """
     import stamp
 
     pages = sorted(ROOT.glob("**/*.html"))
     for asset in stamp.ASSETS:
         stamp.stamp(ROOT / asset, pages)
+    stamp.stamp_search_images(pages)
 
 
 # --------------------------------------------------- modular schema ----

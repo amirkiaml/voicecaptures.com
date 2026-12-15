@@ -73,9 +73,45 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}`;
 
+let apiPending = 0;
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const errs = [];
+
+  /* The dashboard renders in rounds: the shell comes up, then settings,
+     billing and plans arrive and redraw it. Every blind waitForTimeout in
+     this file was standing in for "wait until that has finished", which is
+     fine on a quiet laptop and not on a loaded CI runner -- it failed twice
+     on unrelated PRs before this.
+     settle() waits for the real thing: no mocked API call in flight for a
+     short quiet period, then two animation frames so the render that the
+     last response triggered has actually run. If the page never goes quiet
+     it throws, which is a complaint about the page rather than a false
+     negative on whatever was being asserted. */
+  async function settle(page, { quiet = 50, timeout = 10000 } = {}) {
+    const deadline = Date.now() + timeout;
+    let lastBusy = Date.now();
+    for (;;) {
+      if (apiPending > 0) lastBusy = Date.now();
+      else if (Date.now() - lastBusy >= quiet) break;
+      if (Date.now() > deadline) {
+        throw new Error(`settle: the page was still talking to the API after ${timeout}ms`);
+      }
+      await page.waitForTimeout(10);
+    }
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+
+  /* A tab click is pure DOM -- no request -- so the thing to wait for is the
+     panel actually being the visible one, not a stretch of time. */
+  async function tab(page, name) {
+    await page.click(`#dv2Nav a[data-tab="${name}"]`);
+    await page.waitForFunction(
+      n => { const el = document.getElementById(`dv2-${n}`); return el && !el.hidden && el.offsetParent !== null; },
+      name, { timeout: 5000 });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(r)));
+  }
   async function open(url, { dash = DASH(), settings = SETTINGS(F("live", { connected: false })), width = 1280, height = 900, theme = "light", bill = null, plans = null, tell = false, portal = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block" });
     await ctx.addInitScript(([t, tell]) => { try { localStorage.setItem("vc_theme", t); if (tell) localStorage.setItem("vc_tell_business", "1"); } catch (e) {} }, [theme, tell]);
@@ -84,7 +120,11 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
       if (u.origin === BASE) return r.continue();
       if (u.hostname === "cdn.jsdelivr.net" && u.pathname.includes("supabase")) return r.fulfill({ contentType: "text/javascript", body: SUPABASE_STUB });
       if (u.hostname === "api.voicecaptures.com") {
-        const J = (b, s = 200) => r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
+        /* Every mocked API call is counted in and out, so settle() below can
+           wait on "the page has stopped asking for things" instead of on a
+           guess at how long that takes. */
+        apiPending++;
+        const J = (b, s = 200) => { apiPending--; return r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) }); };
         if (u.pathname === "/api/dashboard/config") return J({ supabaseUrl: "https://x.supabase.co", supabaseKey: "k" });
         if (u.pathname === "/api/dashboard") { (globalThis.dashHits = globalThis.dashHits || []).push(u.searchParams.get("business")); return J(dash); }
         if (u.pathname === "/api/dashboard/v2/settings") return J(settings);
@@ -101,7 +141,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     page.on("pageerror", e => errs.push(e.message));
     await page.goto(BASE + url);
     await page.waitForFunction(() => !document.getElementById("app").hidden && document.getElementById("biz").textContent !== "Loading…");
-    await page.waitForTimeout(300);
+    await settle(page);
     return page;
   }
   const dom = page => page.evaluate(() => {
@@ -128,8 +168,8 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     shots.push(["switcher", "/dashboard/#overview", 1366, 760, undefined, undefined, true], ["switcher-dark", "/dashboard/#overview", 1366, 760, undefined, "dark", true], ["switcher-phone", "/dashboard/#overview", 390, 700, undefined, undefined, true]);
     for (const [n, u, w, h, s, t, sw, extra] of shots) {
       const p = await open(u, { tell: true, portal: extra === "trial", bill: extra === "trial" ? { ...BILL, trial: { end: "2026-12-08T23:36:48Z", cap: 60, left: 23 } } : null, dash: sw ? { ...real, businesses: BIZ, isAdmin: true } : real, width: w, height: h, settings: s === "ENT" ? ENTS : s || SETTINGS(F("live", { connected: false })), theme: t || "light" });
-      if (extra === "gear") { await p.click("#gear"); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById("settings").scrollIntoView()); }
-      if (sw) { await p.click("#dv2SwBtn"); await p.waitForTimeout(250); await p.mouse.move(150, 300); }
+      if (extra === "gear") { await p.click("#gear"); await p.waitForSelector("#settings", { state: "visible" }); await settle(p); await p.evaluate(() => document.getElementById("settings").scrollIntoView()); }
+      if (sw) { await p.click("#dv2SwBtn"); await p.waitForSelector("#dv2SwPop", { state: "visible" }); await settle(p); await p.mouse.move(150, 300); }
       await p.screenshot({ path: path.join(dir, `${n}.png`), fullPage: !sw && extra !== "gear" }); await p.context().close(); console.log("shot", n);
     }
     await browser.close(); server.close(); return;
@@ -158,16 +198,18 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   ok(await v.isVisible("#dv2-overview") && await v.isHidden("#dv2-calls"), "opens on Overview");
   const w = await v.$eval("#daily", s => s.clientWidth);
   ok(w > 0 && w < 1000, `Calls per day drawn at the panel's width (${w}px), not the 700px fallback for hidden charts`);
-  await v.click('#dv2Nav a[data-tab="calls"]'); await v.waitForTimeout(100);
+  await tab(v, "calls");
   ok(await v.isVisible('[data-section="log"]') && await v.isHidden("#dv2-overview"), "Calls tab shows the call log");
   ok((await v.$$("#log tr")).length >= 2, "the call log's rows are drawn by the page's own renderLog");
-  await v.click('#dv2Nav a[data-tab="settings"]'); await v.waitForTimeout(100);
+  await tab(v, "settings");
   ok(await v.isHidden("#range"), "range selector hidden on Settings");
   eq(await v.evaluate(() => document.querySelector("#dv2-settings").firstElementChild.id), "dv2Cal", "Calendar is the first card in Settings");
   ok(await v.isVisible("#dv2Cal #v2CalOn") && await v.isHidden("#dv2CalSoon"), "usable: the page's own Connect button, inside the Calendar card");
-  await v.goBack(); await v.waitForTimeout(100);
+  await v.goBack();
+  await v.waitForFunction(() => { const e = document.getElementById("dv2-calls"); return e && !e.hidden; }, null, { timeout: 5000 });
   ok(await v.isVisible('[data-section="log"]'), "Back returns to Calls");
-  await v.click("#gear"); await v.waitForTimeout(100);
+  await v.click("#gear");
+  await v.waitForSelector("#settings", { state: "visible", timeout: 5000 });
   ok(await v.isVisible("#settings"), "⚙ Customize opens the Customize card on Settings");
   await v.context().close();
 
@@ -176,7 +218,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   await r2.waitForFunction(() => document.getElementById("dv2AssistNum").textContent.trim() !== "");
   eq(await r2.$eval("#dv2AssistNum", e => e.textContent.trim()), await r2.$eval("#rnNum", e => e.textContent.trim()), "Overview: the assistant's number, the same number the receptionist card shows");
   ok(await r2.evaluate(() => document.querySelector("#dv2-overview").firstElementChild.id === "dv2Assist"), "…first on Overview");
-  await r2.click('#dv2Nav a[data-tab="settings"]'); await r2.waitForTimeout(150);
+  await tab(r2, "settings");
   const acct = await r2.$$eval("#dv2AcctList dd", d => Object.fromEntries(d.map(x => [x.dataset.k, x.textContent])));
   eq([acct["Owner's phone"], acct["Owner's email"], acct.Business, acct.Plan], ["+1 416-555-0177", "o@bluewave.test", "Bluewave Plumbing", "Business Lite"], "Settings: account card with the owner's phone and email, business and plan");
   ok(!("Signed in as" in acct), "…signed-in email left out when it is the owner's email");
@@ -214,8 +256,12 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   eq(await sw.$$eval("#dv2SwList li", l => l.map(x => [x.dataset.name, x.getAttribute("aria-selected")])), [["Bluewave Plumbing", "true"], ["Create Ivf", "false"], ["Del Grande Homes", "false"]], "the list: every business, the current one ticked");
   ok(await sw.isHidden("#dv2SwSearch"), "three businesses: no search box");
   await sw.keyboard.press("ArrowDown"); await sw.keyboard.press("Enter");
-  await sw.waitForFunction(() => true);
-  await sw.waitForTimeout(300);
+  /* waitForFunction(() => true) resolved on the first frame and waited for
+     nothing; the 300ms after it was doing the real work. Switching business
+     refetches the dashboard, so wait for that request to have been made and
+     for the redraw it triggers to finish. */
+  for (let i = 0; i < 200 && !(globalThis.dashHits || []).includes("b-2"); i++) await sw.waitForTimeout(10);
+  await settle(sw);
   ok((globalThis.dashHits || []).includes("b-2"), "arrow down + Enter: the page's own switch loads Create Ivf");
   ok(await sw.isHidden("#dv2SwPop"), "…and the list closes");
   await sw.context().close();
@@ -235,12 +281,17 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 
   console.log("Customize and billing");
   const cb = await open("/dashboard/#settings", { dash: DASH({ layout: "v2" }), portal: true });
-  await cb.click("#gear"); await cb.waitForTimeout(150);
+  await cb.click("#gear");
+  await cb.waitForSelector("#settings", { state: "visible", timeout: 5000 });
   eq(await cb.$eval("#settings .dv2-set-h .panel-title", e => e.textContent), "Customize", "Customize card: a heading like the other cards");
-  await cb.click('#dv2Nav a[data-tab="billing"]'); await cb.waitForTimeout(150);
+  await tab(cb, "billing");
   ok(await cb.isVisible("#dv2Manage"), "Billing: Manage my plan, when the billing portal is available");
   await cb.route("https://billing.stripe.com/**", r => r.fulfill({ body: "ok" }));
-  await cb.click("#dv2Manage"); await cb.waitForTimeout(400);
+  await cb.click("#dv2Manage");
+  // The button POSTs for a portal session; wait for the POST the next line
+  // asserts on rather than for 400ms.
+  for (let i = 0; i < 200 && !(globalThis.portalHits || 0); i++) await cb.waitForTimeout(10);
+  await settle(cb);
   ok((globalThis.portalHits || 0) >= 1, "…it opens the same Stripe billing portal as Manage billing");
   await cb.context().close();
   const nb = await open("/dashboard/#billing", { dash: DASH({ layout: "v2" }) });
@@ -283,7 +334,12 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   eq([look[2].amt, look[2].pkg], ["$199", "Extra minutes: 100-min package, $110 ($1.10/min)"], "Business Pro: the server's price and package");
   eq([look[3].n, look[3].yr], ["Enterprise", "Quoted on a call"], "Enterprise: quoted on a call");
   ok(await pb.$eval("#v2Plans .v2-plan.cur", b => !!b.querySelector(".dv2-curbtn") && b.querySelector(".dv2-curbtn").textContent === "Current plan"), "your plan: a Current plan pill where the button goes");
-  await pb.click('#v2Plans .dv2-seg label:nth-child(2)'); await pb.waitForTimeout(200);
+  await pb.click('#v2Plans .dv2-seg label:nth-child(2)');
+  // Pure redraw, no request: wait for the prices to actually say /yr.
+  await pb.waitForFunction(() => {
+    const e = document.querySelector("#v2Plans .v2-plan .dv2-per");
+    return e && e.textContent === "/yr";
+  }, null, { timeout: 5000 });
   eq(await pb.$eval("#v2Plans .v2-plan .dv2-per", e => e.textContent), "/yr", "Annual: prices per year, still in the card style");
   await pb.context().close();
 
@@ -344,7 +400,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   await cx1.waitForSelector("#cancelTopCard", { state: "visible" });
   ok(await cx1.isVisible("#cancelTopCard") && /Your plan is cancelled\. Service ends /.test(await cx1.textContent("#cancelTopCard")) && await cx1.isVisible("#cancelTopKeep"), "v2, Overview: the top card says the plan is cancelled, with Keep my plan");
   ok(await cx1.evaluate(() => { const t = document.getElementById("cancelTopCard"), p = document.getElementById("dv2-overview"); return !p.contains(t) && !!(t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING); }), "…above the tab panels, not inside one");
-  for (const t of ["calls", "settings", "billing"]) { await cx1.click(`#dv2Nav a[data-tab="${t}"]`); await cx1.waitForTimeout(60); ok(await cx1.isVisible("#cancelTopCard"), `…still shown on ${t}`); }
+  for (const t of ["calls", "settings", "billing"]) { await tab(cx1, t); ok(await cx1.isVisible("#cancelTopCard"), `…still shown on ${t}`); }
   eq(globalThis.billHits.filter(q => q.includes("fresh=1")).length, 1, "back from the portal (?billing=updated): the first billing read asks ?fresh=1, once");
   ok(!(await cx1.evaluate(() => location.search)).includes("billing="), "…and the query is removed, so a refresh doesn't ask again");
   await cx1.click("#cancelTopKeep");
@@ -363,7 +419,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   }
   ok(globalThis.billHits.length > billsBefore,
      "the billing read was served, so the absence below means something");
-  await cx2.waitForTimeout(60);
+  await settle(cx2);
   ok(await cx2.isHidden("#cancelTopCard"), "no top: true (flag off): no top card; the billing card still has its banner");
   await cx2.context().close();
   const cx3 = await open("/dashboard/", { dash: DASH({ layout: "v2" }), bill: CXB({ top: true }, { canManage: false }) });
@@ -382,7 +438,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   ok(await ph.$eval("#dv2AssistNum", e => { const r = e.getClientRects(); return r.length === 1 && e.scrollWidth <= e.clientWidth + 1; }), "phone: the assistant's number on one line, not cut");
   eq(await ph.$eval("#kpis", g => getComputedStyle(g).gridTemplateColumns.split(" ").length), 2, "phone: KPI cards two across");
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
-  for (const t of ["calls", "settings", "billing"]) { await ph.click(`#dv2Nav a[data-tab="${t}"]`); await ph.waitForTimeout(80); ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${t}: no sideways scroll`); }
+  for (const t of ["calls", "settings", "billing"]) { await tab(ph, t); ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${t}: no sideways scroll`); }
   ok(await ph.evaluate(() => !!document.querySelector("#dv2-billing #usageCard")), "minutes meter moves to Billing");
   await ph.context().close();
 
