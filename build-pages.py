@@ -3061,6 +3061,16 @@ MODULAR_CSS = """
 .mp-card .mp-bonus{background:var(--f-blue);color:var(--blue-dk)}
 .mp-card[aria-pressed="true"] .mp-bonus{background:var(--bg)}
 .mp-card .mp-only{background:var(--f-wb);color:var(--wb)}
+.mp-card .mp-soon{background:var(--bg-soft);color:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--line)}
+/* Priced and readable, but plainly not on offer yet. Still focusable. */
+.mp-card[aria-disabled="true"]{cursor:default}
+.mp-card[aria-disabled="true"] .mp-name,
+.mp-card[aria-disabled="true"] .mp-ben,
+.mp-card[aria-disabled="true"] .mp-p{opacity:.62}
+.mp-card[aria-disabled="true"]:hover{border-color:var(--line);
+  background:var(--bg)}
+.mp-card[aria-disabled="true"] .mp-box{opacity:.4}
 .mp-card .mp-foot{display:block;margin-top:10px;font-size:12.5px;
   line-height:1.5;color:var(--muted)}
 /* The box on the right. Empty until chosen, a blue tick once it is -- the
@@ -3201,11 +3211,17 @@ def _module_card(m) -> str:
         bits.append(f'<span class="mp-bonus">+{m["bonus_minutes"]} min</span>')
     if m.get("canada_only"):
         bits.append('<span class="mp-only">Canada only</span>')
+    if m.get("coming_soon"):
+        bits.append('<span class="mp-soon">Coming soon</span>')
     foot = f'<span class="mp-foot">{m["foot"]}</span>' if m.get("foot") else ""
     excl = (f' data-exclusive="{m["exclusive_group"]}"'
             if m.get("exclusive_group") else "")
+    # aria-disabled, not disabled: a disabled button drops out of the tab
+    # order, so a keyboard user would never learn the module is coming. This
+    # one stays reachable and readable, and the script refuses the click.
+    soon = ' aria-disabled="true"' if m.get("coming_soon") else ""
     return (f'<li>'
-            f'<button type="button" class="mp-card" aria-pressed="false"'
+            f'<button type="button" class="mp-card" aria-pressed="false"{soon}'
             f' data-key="{m["key"]}" data-usd="{m["price"]}"'
             f' data-cad="{m["price_cad"]}"'
             f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'
@@ -3251,9 +3267,9 @@ def _modular_body():
 <section class="pr-hero mp-hero">
   <div class="wrap">
     <h1>One assistant, {_money(b["price"])}.<br>Add what you need.</h1>
-    <p class="lede">{b["name"]}: {b["minutes"]} minutes a month, and a
-    {b["trial_days"]}-day free trial. Start with the assistant, turn on a
-    module the day you need it, turn it off the day you do not.</p>
+    <p class="lede">{b["name"]}: {b["minutes"]} minutes a month.
+    {b["trial_line"].capitalize()}. Start with the assistant, turn on a module
+    the day you need it, turn it off the day you do not.</p>
 
     <div class="mp-base">
       <p class="mp-base-price" data-role="base" data-usd="{b["price"]}"
@@ -3300,7 +3316,7 @@ def _modular_body():
           <p class="mp-mins" id="mp-mins">{b["minutes"]} minutes a month</p>
           <a class="btn btn-primary btn-shine mp-go" id="mp-go"
              href="{b["href"]}">{b["cta"]}</a>
-          <p class="mp-trial">{b["trial_note"]}</p>
+          <p class="mp-trial">{b["trial_line"].capitalize()}.</p>
         </div>
       </aside>
     </div>
@@ -3445,6 +3461,10 @@ MODULAR_SCRIPT = """
 
   cards.forEach(function(c){
     c.addEventListener("click", function(){
+      // Priced and visible, but not sellable yet. The card is still focusable
+      // so it can be read; it just never goes on, so it reaches neither the
+      // total nor the link.
+      if (c.getAttribute("aria-disabled") === "true") return;
       var now = c.getAttribute("aria-pressed") !== "true";
       c.setAttribute("aria-pressed", now ? "true" : "false");
       // Two lengths of one feature: choosing one clears the other, so the
@@ -5282,8 +5302,7 @@ def _modular_ld():
         "name": "AI receptionist",
         "serviceType": "AI answering service",
         "provider": {"@id": "https://voicecaptures.com/#org"},
-        "areaServed": [{"@type": "Country", "name": "Canada"},
-                       {"@type": "Country", "name": "United States"}],
+        "areaServed": AREA_SERVED,
         "offers": [{
             "@type": "Offer",
             "name": b["name"],
@@ -5396,17 +5415,27 @@ def _crumb_ld(slug):
             "itemListElement": items}
 
 
+# Where the schema says we operate. Canada while the plan grid is live,
+# because the footer sends everyone else to a waitlist and claiming service
+# there would be a schema that disagrees with the page. MODULAR_PRICING sells
+# into both countries and changes that waitlist copy, so this moves with it.
+# One constant: a sector page and the pricing page saying different things
+# about the same company is worse than either answer.
+AREA_SERVED = ([{"@type": "Country", "name": "Canada"},
+                {"@type": "Country", "name": "United States"}]
+               if MODULAR_PRICING["enabled"] else
+               {"@type": "Country", "name": "Canada"})
+
+
 def _sector_ld(slug, name):
-    """A Service for each trade page. areaServed is Canada, not the US: the
-    footer sends people outside Canada to a waitlist, so claiming service
-    there would be a schema that disagrees with the site."""
+    """A Service for each trade page."""
     return {
         "@context": "https://schema.org",
         "@type": "Service",
         "name": f"AI receptionist for {name}",
         "serviceType": "AI answering service",
         "provider": {"@id": "https://voicecaptures.com/#org"},
-        "areaServed": {"@type": "Country", "name": "Canada"},
+        "areaServed": AREA_SERVED,
         "url": f"https://voicecaptures.com/{slug}/",
     }
 

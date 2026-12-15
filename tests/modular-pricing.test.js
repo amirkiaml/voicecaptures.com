@@ -36,7 +36,9 @@ const py = fs.readFileSync(path.join(root, "build-pages.py"), "utf8");
  * Order matters: it is the order the cards appear in and the order the
  * module keys go into the checkout URL. */
 const CONTRACT = {
-  base:  { price: 19, price_cad: 26, minutes: 30, trial_days: 7 },
+  base:  { price: 19, price_cad: 26, minutes: 30, trial_days: 7,
+           trial_minutes_cap: 15,
+           trial_line: "7-day free trial, up to 15 minutes, add-ons included" },
   packs: [[20, 20, 27], [50, 45, 62], [100, 80, 110]],
   groups: {
     talk:     ["caller_confirmation", "live_transfer", "missed_call_text_back", "knowledge_base"],
@@ -44,6 +46,8 @@ const CONTRACT = {
     keep:     ["history_90", "history_365", "audio_recordings",
                "caller_sentiment", "backup_voice", "backup_assistant"],
   },
+  /* Not sellable yet: priced and shown, but never switched on. */
+  coming_soon: ["backup_assistant"],
   /* key: [USD, CAD, bonus minutes, canada_only, exclusive_group] */
   modules: {
     caller_confirmation:   [15, 21, 0,  false, null],
@@ -67,6 +71,12 @@ eq(mods.currency, "USD", "base currency is USD");
 eq([mods.base.price, mods.base.price_cad, mods.base.minutes, mods.base.trial_days],
    [CONTRACT.base.price, CONTRACT.base.price_cad, CONTRACT.base.minutes, CONTRACT.base.trial_days],
    `base: $${CONTRACT.base.price} / CA$${CONTRACT.base.price_cad}, ${CONTRACT.base.minutes} min, ${CONTRACT.base.trial_days}-day trial`);
+eq(mods.base.trial_minutes_cap, CONTRACT.base.trial_minutes_cap,
+   `base: the trial is capped at ${CONTRACT.base.trial_minutes_cap} minutes, as catalog.json has it`);
+eq(mods.base.trial_line, CONTRACT.base.trial_line,
+   "base: the trial line names the days, the cap and that add-ons are included");
+eq(mods.modules.filter(m => m.coming_soon).map(m => m.key), CONTRACT.coming_soon,
+   "exactly the modules that are not sellable yet carry coming_soon");
 const byKey = Object.fromEntries(mods.modules.map(m => [m.key, m]));
 eq(mods.modules.length, 12, "twelve modules, no more and no fewer");
 for (const [key, [usd, cad, bonus, only, excl]] of Object.entries(CONTRACT.modules)) {
@@ -98,6 +108,8 @@ eq(mods.cad.rate_used, 1.37, "the documented rate, the one in admin/quotes/calc.
 ok(typeof mods.cad["TODO(owner)"] === "string" &&
    /currency_options/.test(mods.cad["TODO(owner)"]),
    "modules.json still carries the TODO(owner) about Stripe currency_options");
+ok(typeof mods.cad.decided === "string" && /2026-12-14/.test(mods.cad.decided),
+   "the rate is recorded as a decision, with the date it was taken");
 const half_up = n => Math.floor(n * 1.37 + 0.5);
 for (const [key, [usd, cad]] of Object.entries(CONTRACT.modules))
   eq(cad, half_up(usd), `${key}: CA$${cad} is $${usd} x 1.37, halves up`);
@@ -118,17 +130,25 @@ ok(committed.includes("Business Lite"), "the committed pricing page is still the
  * pricing/index.html, so it is saved and put back. */
 console.log("The page, with the flag on");
 const target = path.join(root, "pricing/index.html");
-const saved = fs.readFileSync(target);
+/* Every page build-pages.py writes, not just the pricing one. The flag now
+   also widens areaServed on the sector pages, so restoring one file would
+   leave the others carrying flag-on content in the working tree -- and in
+   somebody's next commit. Snapshot the lot, put the lot back. */
+const pages = cp.execFileSync("git", ["ls-files", "*.html"], { cwd: root })
+  .toString().trim().split("\n").map(f => path.join(root, f))
+  .filter(f => fs.existsSync(f));
+const before = new Map(pages.map(f => [f, fs.readFileSync(f)]));
 let built;
 try {
   cp.execFileSync("python3", ["build-pages.py"], {
     cwd: root, env: { ...process.env, MODULAR_PRICING: "1" }, stdio: "pipe" });
   built = fs.readFileSync(target, "utf8");
 } finally {
-  fs.writeFileSync(target, saved);          // always restore, even on a throw
+  for (const [f, bytes] of before) fs.writeFileSync(f, bytes);   // even on a throw
 }
-eq(fs.readFileSync(target, "utf8"), saved.toString(),
-   "the committed page is byte-identical after the test builds over it");
+eq([...before].filter(([f, bytes]) => !fs.readFileSync(f).equals(bytes)).map(
+     ([f]) => path.relative(root, f)), [],
+   `every committed page (${before.size}) is byte-identical after the test builds over them`);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mp-"));
 const page_path = path.join(tmp, "index.html");
@@ -189,6 +209,39 @@ fs.writeFileSync(page_path, built);
        `${label}: every toggle is a <button>`);
     eq(await p.$$eval(".mp-card", n => n.every(e => e.getAttribute("aria-pressed") === "false")),
        true, `${label}: all start unpressed`);
+
+    /* The trial line is the one Amir settled on: days, cap, add-ons. */
+    eq((await p.textContent(".mp-trial")).trim(),
+       CONTRACT.base.trial_line.charAt(0).toUpperCase() +
+       CONTRACT.base.trial_line.slice(1) + ".",
+       `${label}: the summary names the trial, the 15-minute cap and the add-ons`);
+    ok((await p.textContent(".mp-hero .lede")).includes("up to 15 minutes"),
+       `${label}: and so does the hero, so the cap is not only in the small print`);
+
+    /* Coming soon: priced, readable, reachable by keyboard -- and never on.
+       Playwright will not even click an aria-disabled element, so the click
+       is dispatched directly to prove the handler refuses it too. */
+    const soon = '.mp-card[data-key="backup_assistant"]';
+    eq(await p.getAttribute(soon, "aria-disabled"), "true",
+       `${label}: backup assistant is marked unavailable`);
+    eq((await p.textContent(soon + " .mp-soon")).trim(), "Coming soon",
+       `${label}: and says so on the card`);
+    eq((await p.textContent(soon + ' [data-role="price"]')).trim(),
+       "+$" + CONTRACT.modules.backup_assistant[0] + "/mo",
+       `${label}: its price is still public`);
+    await p.dispatchEvent(soon, "click");
+    eq(await p.getAttribute(soon, "aria-pressed"), "false",
+       `${label}: a click does not switch it on`);
+    await p.focus(soon);
+    eq(await p.evaluate(s => document.activeElement.matches(s), soon), true,
+       `${label}: it is still reachable by keyboard, not dropped from the tab order`);
+    await p.keyboard.press("Space");
+    eq(await p.getAttribute(soon, "aria-pressed"), "false",
+       `${label}: and Space does not either`);
+    eq(await p.textContent("#mp-total"), "$" + CONTRACT.base.price,
+       `${label}: so it never reaches the total`);
+    ok(!(await p.getAttribute("#mp-go", "href")).includes("backup_assistant"),
+       `${label}: or the checkout link`);
 
     /* Add two and check the arithmetic against the contract, not the page. */
     await p.click('.mp-card[data-key="calendar_booking"]');
@@ -293,6 +346,71 @@ fs.writeFileSync(page_path, built);
   const barTop = await p.$eval("#mp-sum", e => e.getBoundingClientRect().top);
   ok(barTop < 844 && barTop > 300, "mobile: the bar is on screen and not swallowing it");
   await p.close();
+
+  /* ------------------------------------------------- feed and schema --
+   * Two other surfaces have to move with the flag or the site contradicts
+   * itself: products.csv (the ChatGPT feed) priced in CAD for Canada only,
+   * and the home page schema saying areaServed Canada.
+   *
+   * Both are exercised by calling the functions in a subprocess with the flag
+   * set, rather than running a flag-on build. A real build rewrites
+   * index.html, products.csv, the sitemap and every page; a test that has to
+   * put all of that back is a test that will one day not put it back. These
+   * write nothing. */
+  console.log("The other surfaces, with the flag on");
+  const pyjson = (env, code) => JSON.parse(cp.execFileSync("python3",
+    ["-c", code], { cwd: root, env: { ...process.env, ...env } }).toString());
+
+  const feedOn = pyjson({ MODULAR_PRICING: "1" },
+    "import json, build_feed; print(json.dumps(list(build_feed.rows())))");
+  eq(feedOn.length, 1,
+     "feed: one row with the flag on -- the base line, not the three old plans");
+  eq(feedOn[0].price, CONTRACT.base.price.toFixed(2) + " USD",
+     `feed: priced $${CONTRACT.base.price} USD, matching the page`);
+  eq(feedOn[0].target_countries, '["CA","US"]', "feed: sells into Canada and the US");
+  eq(feedOn[0].store_country, "CA", "feed: the seller is still the Ontario company");
+  eq(feedOn[0].url, "https://voicecaptures.com/pricing/", "feed: points at the page it prices");
+  ok(!/CAD|Business Lite|Business Pro/.test(JSON.stringify(feedOn)),
+     "feed: no CAD and none of the old plan names");
+  ok(!/\btexts you\b/i.test(feedOn[0].description),
+     "feed: does not promise texts, which are Canada-only");
+
+  const feedOff = pyjson({ MODULAR_PRICING: "" },
+    "import json, build_feed; print(json.dumps(list(build_feed.rows())))");
+  eq(feedOff.length, 3, "feed: three CAD rows with the flag off, as live today");
+  ok(feedOff.every(r => r.price.endsWith(" CAD")), "feed: all CAD with the flag off");
+  eq(feedOff[0].target_countries, '["CA"]', "feed: Canada only with the flag off");
+  eq(fs.readFileSync(path.join(root, "products.csv"), "utf8").trim().split("\n").length,
+     4, "feed: the committed products.csv is untouched -- header and three rows");
+
+  /* The home page is hand-maintained, so its schema is rewritten at build
+     time. The swap must match exactly once, or someone reformatted the
+     JSON-LD and the home page would quietly stay on Canada. */
+  const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  eq(home.split('"areaServed": {"@type": "Country", "name": "Canada"},').length - 1, 1,
+     "home page: the Organization areaServed is where build.py expects it");
+  eq(home.split('"areaServed": "CA",').length - 1, 1,
+     "home page: and so is the contact point's");
+  const widened = cp.execFileSync("python3", ["-c",
+    "import build, sys; sys.stdout.write(build.apply_modular_schema(open('index.html', encoding='utf-8').read()))"],
+    { cwd: root, env: { ...process.env, MODULAR_PRICING: "1" } }).toString();
+  const orgLd = JSON.parse(
+    [...widened.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map(m => m[1]).find(t => t.includes("areaServed")));
+  const org = (Array.isArray(orgLd) ? orgLd : [orgLd]).find(o => o.areaServed);
+  eq(org.areaServed.map(a => a.name), ["Canada", "United States"],
+     "home page: areaServed widens to both countries");
+  eq(org.contactPoint.areaServed, ["CA", "US"], "home page: so does the sales contact point");
+  ok(widened.includes('"addressCountry": "CA"'),
+     "home page: the company's own address is untouched -- it is still in Ontario");
+
+  /* The sector pages and the pricing page read one shared constant, so they
+     cannot end up disagreeing with the home page about the same company. */
+  ok(/^AREA_SERVED = /m.test(py), "one AREA_SERVED constant in build-pages.py");
+  eq((py.match(/"areaServed": AREA_SERVED,/g) || []).length, 2,
+     "both the sector Service and the modular Service read it");
+  eq(svc.areaServed.map(a => a.name), ["Canada", "United States"],
+     "the pricing page's own Service agrees");
 
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });
