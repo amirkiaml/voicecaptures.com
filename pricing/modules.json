@@ -26,9 +26,10 @@
   "currency": "USD",
 
   "cad": {
-    "TODO(owner)": "price_cad on every item below is a PLACEHOLDER, not a price anyone has agreed. It is price_usd x 1.37 rounded to the nearest dollar -- 1.37 being the rate already written down in admin/quotes/calc.js and tests/admin-costs.test.js, not a rate chosen for this page. Before MODULAR_PRICING is flipped, set each of these to the figure actually created in Stripe currency_options, and bring the contract in tests/modular-pricing.test.js with it. Two things to settle while doing it: (1) existing CA$19 Personal subscribers are grandfathered per the decisions doc, so a new Canadian paying CA$26 for the same line sits beside them -- intended, but say so out loud; (2) nobody has decided whether CAD lands on whole dollars or on round retail numbers (21 vs 20, 67 vs 69).",
+    "TODO(owner)": "The CAD figures are DECIDED (Amir, Dec 14 2026): price_usd x 1.37, rounded to the nearest whole dollar, halves up. What is still outstanding is Stripe: these exact amounts have to be created as currency_options on each price before MODULAR_PRICING is flipped, or a Canadian sees one number here and is charged another. Note while doing it that a new Canadian pays CA$26 for the line grandfathered Personal subscribers pay CA$19 for -- intended, per the decisions doc. Any change to a figure below also has to be made in the contract in tests/modular-pricing.test.js.",
     "rate_used": 1.37,
     "rounding": "nearest whole dollar, halves up (50 x 1.37 = 68.50 -> 69)",
+    "decided": "2026-12-14, Amir: accept 1.37, whole dollars.",
     "why_literals": "The page must never convert. A rate in the page script is a second price that drifts away from what Stripe charges the moment the rate moves, and the visitor would see one number and be billed another. Every CAD figure here is written down and shipped as a literal."
   },
 
@@ -38,12 +39,14 @@
     "price_cad": 26,
     "minutes": 30,
     "trial_days": 7,
+    "trial_minutes_cap": 15,
     "tagline": "One assistant, one number.",
     "does": [
       "Answers the calls you miss",
       "Screens spam and unknown callers",
       "Sends you the message"
     ],
+    "trial_line": "7-day free trial, up to 15 minutes, add-ons included",
     "trial_note": "Whatever you add is included in the trial, free for the 7 days.",
     "cta": "Start your 7-day free trial",
     "href": "https://demo.voicecaptures.com/?plan=personal&billing=month"
@@ -171,10 +174,13 @@
       "name": "Backup assistant",
       "price": 50,
       "price_cad": 69,
+      "coming_soon": true,
       "benefit": "A second assistant that picks up if the first one cannot.",
       "blurb": "A second assistant that picks up if the first one cannot."
     }
   ],
+
+  "coming_soon_note": "A module with coming_soon set still shows its card and its price, so the price is public before launch, but the card cannot be switched on: it is not in the total, not in the minutes, and not in the ?modules= link. Clear the flag the day the dashboard can turn it on.",
 
   "exclusive_groups": {
     "history": "90-day and one-year history are two lengths of one thing. Choosing one clears the other, so the total never charges for both."

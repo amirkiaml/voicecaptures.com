@@ -26,6 +26,8 @@ different billing period, and listing each plan twice makes a three-item
 catalogue look like six products. The saving is named in the description.
 """
 import csv
+import json
+import os
 from pathlib import Path
 
 import pricing_data
@@ -38,9 +40,19 @@ FIELDS = ["item_id", "title", "description", "url", "brand", "seller_name",
           "image_url", "availability", "price", "target_countries",
           "store_country"]
 
-# Canada only, matching the rest of the site: the footer sends everyone else
-# to a waitlist, and the prices below are CAD with no USD equivalent.
-COUNTRIES = '["CA"]'
+# MODULAR_PRICING, read the same way build-pages.py reads it. Off, this feed
+# is the three CAD plans; on, it is the one USD line the modular page sells.
+# Leaving it on CAD and Canada with the flag on would have ChatGPT quoting
+# Business Lite at CA$99 and linking to a page that no longer sells it.
+MODULAR = os.environ.get("MODULAR_PRICING", "").strip().lower() in (
+    "1", "true", "yes", "on")
+
+# Canada only while the plan grid is live: the footer sends everyone else to a
+# waitlist, and those prices are CAD with no USD equivalent. The modular line
+# sells into both countries, in USD.
+COUNTRIES = '["CA","US"]' if MODULAR else '["CA"]'
+# Where the seller is, not where the customer is. VoiceCaptures AI Inc. is an
+# Ontario corporation either way.
 STORE = "CA"
 
 ITEMS = [
@@ -65,7 +77,47 @@ ITEMS = [
 ]
 
 
+# With the flag on there is one product: the base line. The modules are not
+# feed rows -- each is an add-on to a subscription rather than something a
+# person can buy on its own, and listing them would put twelve "products" in
+# front of a shopper, eleven of which cannot be bought. Enterprise stays out
+# for the same reason it always has: price is a required, positive field.
+MODULAR_BLURB = (
+    "One number that answers the calls you miss. It screens unknown callers, "
+    "stops scams and spam, takes a message when it matters, and sends it to "
+    "you. {minutes} minutes a month, and a {trial}-day free trial on your "
+    "real number. Add only what you need -- calendar booking, live transfer, "
+    "a knowledge base about your business, call history -- each a monthly "
+    "price on top. In Canada messages can come by text; everywhere else they "
+    "come by email."
+)
+
+
+def modular_rows():
+    """The single row the modular page sells. Figures come from
+    pricing/modules.json, the same file the page renders from."""
+    with (ROOT / "pricing" / "modules.json").open(encoding="utf-8") as fh:
+        base = json.load(fh)["base"]
+    yield {
+        "item_id": "vc-personal-monthly",   # same id: it is the same line
+        "title": f"{base['name']} \u2014 AI receptionist, monthly",
+        "description": MODULAR_BLURB.format(minutes=base["minutes"],
+                                            trial=base["trial_days"]),
+        "url": PRICING,
+        "brand": "VoiceCaptures",
+        "seller_name": "VoiceCaptures AI Inc.",
+        "image_url": f"{SITE}/img/feed-personal.jpg",
+        "availability": "in_stock",
+        "price": f"{base['price']:.2f} USD",
+        "target_countries": COUNTRIES,
+        "store_country": STORE,
+    }
+
+
 def rows():
+    if MODULAR:
+        yield from modular_rows()
+        return
     for key, image, blurb in ITEMS:
         plan = pricing_data.PLANS[key]
         price = plan["monthly"]

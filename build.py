@@ -18,7 +18,7 @@ Writes:
 Run it before every push. The root index.html is left untouched.
 """
 
-import re, pathlib, sys
+import os, re, pathlib, sys
 
 ROOT = pathlib.Path(__file__).parent
 SRC = ROOT / "index.html"
@@ -266,6 +266,41 @@ def stamp_assets() -> None:
         stamp.stamp(ROOT / asset, pages)
 
 
+# --------------------------------------------------- modular schema ----
+# index.html is hand-maintained, so its Organization schema cannot branch on
+# a build flag the way the generated pages do. These two rewrites do it at
+# build time, and only with MODULAR_PRICING on: with it off nothing here
+# runs and index.html is left exactly as committed.
+#
+# They are exact-match replacements that assert they matched once. If someone
+# reformats that JSON-LD, this fails loudly at build time rather than
+# silently leaving the home page saying Canada while the pricing page, the
+# sector pages and the waitlist all say Canada and the United States.
+MODULAR_PRICING_ON = os.environ.get("MODULAR_PRICING", "").strip().lower() in (
+    "1", "true", "yes", "on")
+
+AREA_SWAPS = [
+    # the Organization
+    ('"areaServed": {"@type": "Country", "name": "Canada"},',
+     '"areaServed": [{"@type": "Country", "name": "Canada"}, '
+     '{"@type": "Country", "name": "United States"}],'),
+    # the sales contact point, which takes bare country codes
+    ('"areaServed": "CA",', '"areaServed": ["CA", "US"],'),
+]
+
+
+def apply_modular_schema(src: str) -> str:
+    """Widen the home page's areaServed to both countries. Flag-on only."""
+    for old, new in AREA_SWAPS:
+        n = src.count(old)
+        if n != 1:
+            sys.exit(f"MODULAR_PRICING: expected exactly one {old!r} in "
+                     f"index.html, found {n}. The schema was reformatted; "
+                     "update AREA_SWAPS in build.py to match.")
+        src = src.replace(old, new)
+    return src
+
+
 def main():
     if not SRC.exists():
         sys.exit("index.html not found — run this from the site repo root.")
@@ -276,6 +311,14 @@ def main():
     check_cards()
     check_words()
     check_control_chars()
+
+    # With the flag on the home page serves both countries, so index.html is
+    # rewritten on disk as well as in the pages built from it. Throw the
+    # preview away afterwards with `git checkout -- index.html`.
+    if MODULAR_PRICING_ON:
+        src = apply_modular_schema(src)
+        SRC.write_text(src, encoding="utf-8")
+        print("  index.html  (areaServed widened: MODULAR_PRICING on)")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]
