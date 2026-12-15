@@ -30,6 +30,14 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
+      # Validity, not currency. Whether the committed catalog is the LATEST
+      # one is the catalog-sync job's business -- checking it here would turn
+      # every unrelated pull request red the moment a price moved in
+      # TorontoLeads, which is the fastest way to teach everyone to ignore a
+      # red check.
+      - name: Check the committed catalog is well-formed
+        run: python3 scripts/catalog_sync.py --check
+
       - name: Run every test, one at a time
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

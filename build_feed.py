@@ -95,9 +95,10 @@ MODULAR_BLURB = (
 
 def modular_rows():
     """The single row the modular page sells. Figures come from
-    pricing/modules.json, the same file the page renders from."""
-    with (ROOT / "pricing" / "modules.json").open(encoding="utf-8") as fh:
-        base = json.load(fh)["base"]
+    the published catalog, through the same adapter the page renders from,
+    so the feed cannot quote a price the page is not showing."""
+    import modules_data
+    base = modules_data.base()
     yield {
         "item_id": "vc-personal-monthly",   # same id: it is the same line
         "title": f"{base['name']} \u2014 AI receptionist, monthly",
