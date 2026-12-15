@@ -552,6 +552,14 @@ fs.writeFileSync(page_path, built);
   eq(org.contactPoint.areaServed, ["CA", "US"], "home page: so does the sales contact point");
   ok(widened.includes('"addressCountry": "CA"'),
      "home page: the company's own address is untouched -- it is still in Ontario");
+  /* Running the flag-on build twice is ordinary -- a preview branch carries
+     the widened index.html and gets rebuilt on every push. The swap has to
+     survive that rather than exit because it cannot find the narrow form. */
+  const twice = cp.execFileSync("python3", ["-c",
+    "import build, sys; sys.stdout.write(build.apply_modular_schema(sys.stdin.read()))"],
+    { cwd: root, input: widened,
+      env: { ...process.env, MODULAR_PRICING: "1" } }).toString();
+  eq(twice, widened, "home page: widening an already-widened page is a no-op, not an error");
 
   /* The sector pages and the pricing page read one shared constant, so they
      cannot end up disagreeing with the home page about the same company. */
