@@ -2934,6 +2934,553 @@ def _triggers():
     return out
 
 
+# ----------------------------------------------------- modular pricing ----
+# One base product plus paid modules, replacing the Personal / Lite / Pro
+# grid. Spec: ops/modular-pricing-decisions-2026-12-14.md.
+#
+# OFF until the backend exists. With it off, nothing about this page changes:
+# the committed HTML is the plan grid that is live today, and none of the
+# figures in pricing/modules.json reach a reader. Flipping it is Amir's call,
+# after Stripe and the dashboard carry the modules.
+#
+# The default below is the flag. The environment variable only exists so the
+# page can be rendered and tested without editing code:
+#
+#     MODULAR_PRICING=1 python3 build.py     # preview, do not commit
+#
+# Note for whoever flips it: three other surfaces assume CAD and Canada-only,
+# and this page will contradict them the moment it goes live. products.csv
+# (the ChatGPT feed) prices in CAD with target_countries ["CA"]; the schema on
+# the home page says areaServed Canada; and the waitlist block below tells
+# Americans the service is not available in their country. The waitlist copy
+# is handled here. The other two are not this repo's page builder and need
+# their own change.
+MODULAR_PRICING = {
+    "enabled": os.environ.get("MODULAR_PRICING", "").strip().lower()
+               in ("1", "true", "yes", "on"),
+}
+
+
+def _modules():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "pricing", "modules.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+MODULES = _modules()
+
+
+# The modular pricing page's own styles. Held apart from OLD_BODY_CSS and
+# appended only when MODULAR_PRICING is on: that sheet is emitted into every
+# page this file builds, so leaving these inside it would ship a thousand
+# lines of dead CSS to all 18 pages for a feature nobody can see yet.
+MODULAR_CSS = """
+/* ------------------------------------------------- modular pricing ----
+   Only rendered with MODULAR_PRICING on. Every class is prefixed mp-:
+   a short class name risks colliding with one of index.html's.
+
+   This sheet is emitted into the page's own <style>, NOT under the .ported
+   prefix -- so it does not automatically outrank the ported sheet. A bare
+   `.mp-group` is (0,1,0) and loses to `.ported section` at (0,1,1), which is
+   how 178px of section padding got between the groups. Anywhere this sheet
+   has to beat a ported rule, the selector says `.ported` out loud.
+
+   Tokens only from index.html's :root -- --bg, --bg-soft, --ink, --ink-2,
+   --muted, --line, --blue, --blue-dk, --f-blue, --f-wb, --wb, --r-card,
+   --r-sm, --r-pill. An undefined custom property drops the whole
+   declaration, so a card would silently lose its fill. There is one body
+   face (Manrope) and no --display token: headings here get weight and
+   letter-spacing, not a font-family. */
+
+.mp-hero h1{max-width:22ch;margin-inline:auto}
+
+/* ---- the base, always in ---- */
+.mp-base{margin:28px auto 0;background:var(--bg);border:1px solid var(--blue);
+  border-radius:var(--r-card);padding:26px;max-width:460px;text-align:left;
+  box-shadow:0 10px 34px rgba(37,99,235,.14)}
+.mp-base .mp-base-price{font-weight:800;font-size:46px;letter-spacing:-.03em;
+  line-height:1;margin:0;color:var(--ink)}
+.mp-base .mp-base-price small{font-size:15px;font-weight:600;
+  color:var(--muted);letter-spacing:0;margin-left:5px}
+.mp-base .mp-base-name{margin:6px 0 16px;color:var(--muted);font-size:15px}
+.mp-base .mp-does{list-style:none;padding:0;margin:0 0 4px}
+.mp-base .mp-does li{position:relative;padding-left:22px;font-size:14.5px;
+  line-height:1.55;margin-bottom:8px;color:var(--ink-2)}
+.mp-base .mp-does li::before{content:"";position:absolute;left:0;top:7px;
+  width:12px;height:7px;border-left:2px solid var(--blue);
+  border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
+.mp-base .mp-in{display:inline-block;margin-top:10px;font-size:11px;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--blue);background:var(--f-blue);border-radius:var(--r-pill);
+  padding:5px 11px}
+
+.ported .mp-sec{padding:56px 0}
+.mp-sec h2{margin-bottom:8px}
+
+/* ---- calculator: card column + summary ---- */
+.ported .mp-calc{padding:8px 0 56px}
+/* A <section> picks up the ported sheet's `section{padding:72px 0}`, which
+   put 178px of nothing between one group and the next. Spacing here is
+   the margin and only the margin. */
+.ported .mp-group{margin-top:36px;padding:0}
+.mp-group h3{margin:0 0 4px;font-size:13px;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.mp-grid{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;
+  grid-template-columns:1fr}
+
+/* The toggle itself is a real button: tap, Enter and Space all work, it
+   takes focus in order, and aria-pressed is what a screen reader reads.
+   Drag was ruled out -- it fails on phones and for keyboard users. */
+/* The li stretches, the button fills it and the benefit line absorbs the
+   slack, so the prices sit on one line across a row however long the blurbs
+   and the footnote run. */
+.mp-grid>li{display:flex}
+.mp-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;
+  font:inherit;color:var(--ink);cursor:pointer;position:relative;
+  background:var(--bg);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:16px 48px 16px 18px;
+  display:flex;flex-direction:column;flex:1;
+  transition:border-color .12s,background .12s,box-shadow .12s}
+.mp-card:hover{border-color:var(--blue);background:var(--bg-soft)}
+.mp-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mp-card[aria-pressed="true"]{border-color:var(--blue);background:var(--f-blue);
+  box-shadow:inset 0 0 0 1px var(--blue)}
+.mp-card .mp-name{display:block;font-size:16px;font-weight:700;
+  letter-spacing:-.01em;line-height:1.3}
+.mp-card .mp-ben{display:block;margin-top:5px;font-size:14px;line-height:1.5;
+  color:var(--ink-2)}
+/* Last in the card and pushed to the bottom: the price is the thing people
+   compare across a row, so it must not drift with the length of the blurb. */
+.mp-card .mp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin-top:auto;padding-top:10px}
+.mp-card .mp-p{font-size:15px;font-weight:800;letter-spacing:-.01em;
+  color:var(--blue)}
+.mp-card .mp-bonus,.mp-card .mp-only{font-size:10.5px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;
+  border-radius:var(--r-pill);white-space:nowrap}
+.mp-card .mp-bonus{background:var(--f-blue);color:var(--blue-dk)}
+.mp-card[aria-pressed="true"] .mp-bonus{background:var(--bg)}
+.mp-card .mp-only{background:var(--f-wb);color:var(--wb)}
+.mp-card .mp-foot{display:block;margin-top:10px;font-size:12.5px;
+  line-height:1.5;color:var(--muted)}
+/* The box on the right. Empty until chosen, a blue tick once it is -- the
+   state is never colour alone. */
+.mp-card .mp-box{position:absolute;top:16px;right:16px;width:22px;height:22px;
+  border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+.mp-card[aria-pressed="true"] .mp-box{border-color:var(--blue);
+  background:var(--blue)}
+.mp-card[aria-pressed="true"] .mp-box::after{content:"";position:absolute;
+  left:5px;top:6px;width:10px;height:5px;border-left:2px solid #fff;
+  border-bottom:2px solid #fff;transform:rotate(-45deg)}
+
+/* ---- summary ---- */
+.mp-sum{margin-top:34px}
+.mp-sum-in{background:var(--bg);border:1px solid var(--blue);
+  border-radius:var(--r-card);padding:20px;
+  box-shadow:0 10px 34px rgba(37,99,235,.14)}
+.mp-cur{display:inline-flex;gap:0;border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:3px;margin-bottom:14px}
+.mp-cur-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;
+  font-weight:700;cursor:pointer;border:0;background:none;color:var(--muted);
+  padding:5px 14px;border-radius:var(--r-pill)}
+.mp-cur-b[aria-pressed="true"]{background:var(--blue);color:#fff}
+.mp-cur-b:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mp-lines{list-style:none;padding:0;margin:0 0 12px}
+.mp-lines li{display:flex;gap:10px;align-items:baseline;font-size:14px;
+  line-height:1.5;padding:5px 0;color:var(--ink-2)}
+.mp-lines li b{margin-left:auto;font-weight:700;white-space:nowrap;
+  color:var(--ink)}
+.mp-lines .mp-l-base{border-bottom:1px solid var(--line);padding-bottom:9px;
+  margin-bottom:4px;color:var(--ink);font-weight:600}
+.mp-total{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px;
+  padding-top:12px;border-top:1px solid var(--line)}
+.mp-total span{font-size:14px;color:var(--muted)}
+.mp-total b{margin-left:auto;font-size:34px;font-weight:800;
+  letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.mp-total small{font-size:13px;font-weight:600;color:var(--muted)}
+.mp-mins{margin:0 0 16px;font-size:13.5px;color:var(--muted)}
+.mp-sum .mp-go{width:100%;justify-content:center}
+.mp-sum .mp-trial{margin:12px 0 0;font-size:13px;line-height:1.55;
+  color:var(--muted)}
+/* Only ever shown on the mobile bar, where the list is folded away. */
+.mp-peek{display:none}
+.mp-spacer{display:none}
+
+/* ---- minute packs ---- */
+.mp-packs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+  grid-template-columns:1fr}
+.mp-pack{background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:18px 20px;display:flex;
+  align-items:baseline;gap:10px;flex-wrap:wrap}
+.mp-pack b{font-size:16px}
+.mp-pack .mp-pack-p{font-weight:800;font-size:24px;letter-spacing:-.03em;
+  margin-left:auto;color:var(--ink)}
+.mp-pack .mp-pack-u{color:var(--muted);font-size:13.5px;width:100%}
+
+.mp-ent{background:var(--bg-soft);border:1px solid var(--line);
+  border-radius:var(--r-card);padding:26px;text-align:center}
+.mp-ent h2{margin:0 0 6px}
+.mp-ent p{margin:0 0 16px;color:var(--muted)}
+.mp-notes{list-style:none;padding:0;margin:26px 0 0;max-width:72ch}
+.mp-notes li{color:var(--muted);font-size:13.5px;line-height:1.7;
+  margin-bottom:6px}
+
+@media (min-width:720px){
+  .mp-grid{grid-template-columns:repeat(2,1fr)}
+  .mp-packs{grid-template-columns:repeat(3,1fr)}
+  .mp-pack{display:block}
+  .mp-pack .mp-pack-p{display:block;margin:6px 0 2px}
+}
+
+/* Desktop: the summary rides alongside and sticks. Mobile gets the pinned
+   bar below instead -- a sticky side rail has nowhere to sit at 390px. */
+@media (min-width:980px){
+  .mp-calc-grid{display:grid;grid-template-columns:1fr 320px;gap:28px;
+    align-items:start}
+  .mp-sum{margin-top:0;position:sticky;top:96px}
+}
+@media (min-width:1180px){
+  .mp-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Mobile: pinned to the bottom. The line items fold behind the toggle so the
+   bar stays one row high until it is asked for; .mp-spacer keeps the bar off
+   the last of the page. */
+@media (max-width:979px){
+  .mp-sum{position:fixed;left:0;right:0;bottom:0;z-index:35;margin:0}
+  .mp-sum-in{border-radius:0;border-left:0;border-right:0;border-bottom:0;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 28px rgba(13,23,41,.14)}
+  .mp-cur{margin-bottom:0;order:2}
+  .mp-sum .mp-head{display:flex;align-items:center;gap:10px}
+  .mp-peek{display:inline-flex;align-items:center;gap:6px;appearance:none;
+    -webkit-appearance:none;font:inherit;font-size:13px;font-weight:700;
+    color:var(--blue);background:none;border:0;padding:4px 0;cursor:pointer}
+  .mp-peek:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .mp-peek::after{content:"";width:7px;height:7px;border-right:2px solid
+    currentColor;border-bottom:2px solid currentColor;transform:rotate(-135deg);
+    margin-top:3px}
+  .mp-peek[aria-expanded="true"]::after{transform:rotate(45deg);margin-top:-2px}
+  .mp-lines{margin:0;max-height:34vh;overflow:auto}
+  .mp-lines[hidden]{display:none}
+  .mp-total{margin:8px 0 0;padding-top:8px}
+  .mp-total b{font-size:26px}
+  .mp-mins{margin:2px 0 10px}
+  .mp-sum .mp-trial{display:none}
+  .mp-spacer{display:block;height:150px}
+}
+"""
+
+
+def _money(n, cur="USD") -> str:
+    """$19 / CA$26. USD here, where pricing_data.money() is the CAD catalog.
+    Both figures are literals out of modules.json: this page never converts,
+    because a rate in the page is a second price that drifts away from what
+    Stripe charges."""
+    return ("CA$" if cur == "CAD" else "$") + format(int(round(n)), ",")
+
+
+def _per_minute(pack, cur="USD") -> str:
+    """Computed, never written down, so a pack price change cannot leave a
+    stale per-minute figure beside it."""
+    amount = pack["price_cad"] if cur == "CAD" else pack["price"]
+    return ("CA$" if cur == "CAD" else "$") + format(amount / pack["minutes"],
+                                                     ".2f")
+
+
+MODULES_BY_KEY = {m["key"]: m for m in MODULES["modules"]}
+
+
+def _module_card(m) -> str:
+    """One toggle. The prices ride on the element as data-usd/data-cad so the
+    currency switch reads them off the DOM; the rendered text is USD, which is
+    what a visitor without JavaScript keeps."""
+    bits = [f'<span class="mp-p" data-role="price">'
+            f'+{_money(m["price"])}<span class="mp-per">/mo</span></span>']
+    if m.get("bonus_minutes"):
+        bits.append(f'<span class="mp-bonus">+{m["bonus_minutes"]} min</span>')
+    if m.get("canada_only"):
+        bits.append('<span class="mp-only">Canada only</span>')
+    foot = f'<span class="mp-foot">{m["foot"]}</span>' if m.get("foot") else ""
+    excl = (f' data-exclusive="{m["exclusive_group"]}"'
+            if m.get("exclusive_group") else "")
+    return (f'<li>'
+            f'<button type="button" class="mp-card" aria-pressed="false"'
+            f' data-key="{m["key"]}" data-usd="{m["price"]}"'
+            f' data-cad="{m["price_cad"]}"'
+            f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'
+            f'<span class="mp-box" aria-hidden="true"></span>'
+            f'<span class="mp-name">{m["name"]}</span>'
+            f'<span class="mp-ben">{m["benefit"]}</span>'
+            f'{foot}'
+            f'<span class="mp-meta">{"".join(bits)}</span>'
+            f'</button>'
+            f'</li>')
+
+
+def _module_groups() -> str:
+    out = []
+    for g in MODULES["groups"]:
+        cards = "".join(_module_card(MODULES_BY_KEY[k]) for k in g["members"])
+        out.append(f'<section class="mp-group"><h3>{g["name"]}</h3>'
+                   f'<ul class="mp-grid">{cards}</ul></section>')
+    return "".join(out)
+
+
+def _modular_body():
+    """The modular pricing page. Only reachable with the flag on."""
+    d = MODULES
+    b = d["base"]
+    does = "".join(f"<li>{x}</li>" for x in b["does"])
+    packs = "".join(
+        f'<li class="mp-pack"><b>{p["minutes"]} minutes</b>'
+        f'<span class="mp-pack-p" data-role="pack" data-usd="{p["price"]}"'
+        f' data-cad="{p["price_cad"]}">{_money(p["price"])}</span>'
+        f'<span class="mp-pack-u" data-role="pack-unit"'
+        f' data-usd="{_per_minute(p)}" data-cad="{_per_minute(p, "CAD")}">'
+        f'{_per_minute(p)} a minute</span></li>'
+        for p in d["packs"])
+    notes = "".join(f"<li>{n}</li>" for n in d["notes"])
+    e = d["enterprise"]
+    # The styles ride with the page rather than going into the shared sheet.
+    # SHELL is built once from OLD_BODY_CSS for all 18 pages, so there is no
+    # per-page hook, and putting them there would have shipped them everywhere.
+    return f"""
+<style>{MODULAR_CSS}</style>
+
+<section class="pr-hero mp-hero">
+  <div class="wrap">
+    <h1>One assistant, {_money(b["price"])}.<br>Add what you need.</h1>
+    <p class="lede">{b["name"]}: {b["minutes"]} minutes a month, and a
+    {b["trial_days"]}-day free trial. Start with the assistant, turn on a
+    module the day you need it, turn it off the day you do not.</p>
+
+    <div class="mp-base">
+      <p class="mp-base-price" data-role="base" data-usd="{b["price"]}"
+         data-cad="{b["price_cad"]}">{_money(b["price"])}<small>/mo</small></p>
+      <p class="mp-base-name">{b["name"]}, {b["minutes"]} minutes a month</p>
+      <ul class="mp-does">{does}</ul>
+      <span class="mp-in">Always included</span>
+    </div>
+  </div>
+</section>
+
+<section class="mp-calc">
+  <div class="wrap">
+    <div class="mp-calc-grid">
+      <div class="mp-cols">
+        <h2 class="mp-h">Add what you need</h2>
+        <p class="lede">Each one is a monthly price on top of the
+        {_money(b["price"])}. Tap to add it, tap again to take it off. You can
+        turn them on and off from your dashboard later, too.</p>
+        {_module_groups()}
+      </div>
+
+      <aside class="mp-sum" id="mp-sum" aria-label="Your line">
+        <div class="mp-sum-in">
+          <div class="mp-head">
+            <button type="button" class="mp-peek" id="mp-peek" hidden
+                    aria-expanded="false" aria-controls="mp-lines">
+              <span id="mp-peek-t">Your line</span></button>
+            <div class="mp-cur" id="mp-cur" role="group" aria-label="Currency"
+                 hidden>
+              <button type="button" class="mp-cur-b" data-cur="USD"
+                      aria-pressed="true">USD</button>
+              <button type="button" class="mp-cur-b" data-cur="CAD"
+                      aria-pressed="false">CAD</button>
+            </div>
+          </div>
+          <ul class="mp-lines" id="mp-lines">
+            <li class="mp-l-base"><span>{b["name"]}</span>
+              <b data-role="base" data-usd="{b["price"]}"
+                 data-cad="{b["price_cad"]}">{_money(b["price"])}</b></li>
+          </ul>
+          <p class="mp-total"><span>Total</span>
+            <b id="mp-total">{_money(b["price"])}</b><small>/mo</small></p>
+          <p class="mp-mins" id="mp-mins">{b["minutes"]} minutes a month</p>
+          <a class="btn btn-primary btn-shine mp-go" id="mp-go"
+             href="{b["href"]}">{b["cta"]}</a>
+          <p class="mp-trial">{b["trial_note"]}</p>
+        </div>
+      </aside>
+    </div>
+    <div class="mp-spacer" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="mp-sec mp-packs-sec">
+  <div class="wrap">
+    <h2>More minutes</h2>
+    <p class="lede">{b["minutes"]} minutes a month come with the line, and
+    some modules add their own. When you need more, minutes come in packs that
+    do not expire at the end of the month.</p>
+    <ul class="mp-packs">{packs}</ul>
+  </div>
+</section>
+
+<section class="mp-sec">
+  <div class="wrap">
+    <div class="mp-ent">
+      <h2>{e["heading"]}</h2>
+      <p>{e["copy"]}</p>
+      <a class="btn btn-ghost" href="{e["href"]}" target="_blank"
+         rel="noopener">{e["cta"]}</a>
+    </div>
+    <ul class="mp-notes">{notes}</ul>
+  </div>
+</section>
+{_waitlist_block()}
+"""
+
+
+MODULAR_SCRIPT = """
+<script>
+// The price calculator. Every figure it shows is already in the page, on a
+// data-usd / data-cad attribute written out of pricing/modules.json at build
+// time. Nothing is converted here: a rate in this script would be a second
+// price, and it would drift away from what Stripe actually charges the moment
+// the rate moved.
+(function(){
+  var sum = document.getElementById("mp-sum");
+  if (!sum) return;                       // not the modular page
+  var cards = [].slice.call(document.querySelectorAll(".mp-card"));
+  var lines = document.getElementById("mp-lines");
+  var totalEl = document.getElementById("mp-total");
+  var minsEl = document.getElementById("mp-mins");
+  var go = document.getElementById("mp-go");
+  var curBox = document.getElementById("mp-cur");
+  var peek = document.getElementById("mp-peek");
+  var peekT = document.getElementById("mp-peek-t");
+  var BASE_HREF = go.getAttribute("href");
+  var BASE_MIN = @@BASE_MIN@@;
+  var cur = "USD";
+
+  // Both switches only work with script running, so they ship hidden and are
+  // revealed here rather than sitting there inert.
+  curBox.hidden = false;
+  peek.hidden = false;
+  // The folded line list on mobile. Hidden to start, and hidden only while
+  // the narrow layout is on -- the desktop rail always shows it.
+  var narrow = window.matchMedia("(max-width:979px)");
+  function fold(){
+    if (narrow.matches){ lines.hidden = peek.getAttribute("aria-expanded") !== "true"; }
+    else { lines.hidden = false; }
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", fold);
+  else if (narrow.addListener) narrow.addListener(fold);
+
+  peek.addEventListener("click", function(){
+    var open = peek.getAttribute("aria-expanded") === "true";
+    peek.setAttribute("aria-expanded", open ? "false" : "true");
+    fold();
+  });
+
+  function amount(el){
+    return parseFloat(el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd")) || 0;
+  }
+  function money(n){
+    return (cur === "CAD" ? "CA$" : "$") + String(Math.round(n)).replace(
+      /\\B(?=(\\d{3})+(?!\\d))/g, ",");
+  }
+  function chosen(){
+    return cards.filter(function(c){ return c.getAttribute("aria-pressed") === "true"; });
+  }
+
+  function render(){
+    var on = chosen();
+
+    // Prices printed on the cards and the packs follow the switch too, so the
+    // page never shows two currencies at once.
+    cards.forEach(function(c){
+      c.querySelector('[data-role="price"]').innerHTML =
+        "+" + money(amount(c)) + '<span class="mp-per">/mo</span>';
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="base"]'), function(el){
+      var small = el.querySelector("small");
+      el.textContent = money(amount(el));
+      if (small) el.appendChild(small);
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="pack"]'), function(el){
+      el.textContent = money(amount(el));
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="pack-unit"]'), function(el){
+      el.textContent = el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd") +
+        " a minute";
+    });
+
+    // Rebuild the itemised list under the base line, which is markup, not data.
+    [].slice.call(lines.querySelectorAll(".mp-l-mod")).forEach(function(li){
+      li.parentNode.removeChild(li);
+    });
+    var total = amount(lines.querySelector('[data-role="base"]'));
+    var mins = BASE_MIN;
+    on.forEach(function(c){
+      total += amount(c);
+      mins += parseInt(c.getAttribute("data-min"), 10) || 0;
+      var li = document.createElement("li");
+      li.className = "mp-l-mod";
+      var name = document.createElement("span");
+      name.textContent = c.querySelector(".mp-name").textContent;
+      var b = document.createElement("b");
+      b.textContent = money(amount(c));
+      li.appendChild(name); li.appendChild(b);
+      lines.appendChild(li);
+    });
+
+    totalEl.textContent = money(total);
+    minsEl.textContent = mins + " minutes a month";
+    peekT.textContent = on.length
+      ? on.length + (on.length === 1 ? " module added" : " modules added")
+      : "Your line";
+
+    // The selection travels into self-serve as module keys, in the order the
+    // cards appear on the page, so the same basket always produces the same
+    // URL whatever order they were tapped in.
+    var keys = cards.filter(function(c){
+      return c.getAttribute("aria-pressed") === "true";
+    }).map(function(c){ return c.getAttribute("data-key"); });
+    go.setAttribute("href", keys.length
+      ? BASE_HREF + "&modules=" + keys.join(",") : BASE_HREF);
+  }
+
+  cards.forEach(function(c){
+    c.addEventListener("click", function(){
+      var now = c.getAttribute("aria-pressed") !== "true";
+      c.setAttribute("aria-pressed", now ? "true" : "false");
+      // Two lengths of one feature: choosing one clears the other, so the
+      // total never charges for both. Which keys pair up is data, not a rule
+      // written here (exclusive_group in pricing/modules.json).
+      var group = c.getAttribute("data-exclusive");
+      if (now && group){
+        cards.forEach(function(o){
+          if (o !== c && o.getAttribute("data-exclusive") === group){
+            o.setAttribute("aria-pressed", "false");
+          }
+        });
+      }
+      render();
+    });
+  });
+
+  [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
+    btn.addEventListener("click", function(){
+      cur = btn.getAttribute("data-cur");
+      [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
+        o.setAttribute("aria-pressed", o === btn ? "true" : "false");
+      });
+      render();
+    });
+  });
+
+  fold();
+  render();
+})();
+</script>
+"""
+MODULAR_SCRIPT = MODULAR_SCRIPT.replace("@@BASE_MIN@@",
+                                        str(MODULES["base"]["minutes"]))
+
+
 # ------------------------------------------------------------- waitlist ----
 # The international waitlist. Off until the endpoint exists: with the flag off
 # the block is the sentence and nothing else, so we never show a form that
@@ -2951,13 +3498,25 @@ WAITLIST = {
     # means a mailing address valid for at least 60 days, not just an email.
     "sender": ("VoiceCaptures, PMB 111, 2160 Highway 7, Unit 6, "
                "Concord ON L4K 1W6, hello@voicecaptures.com"),
-    "heading": "Not in Canada?",
-    "copy_on": ("VoiceCaptures is live in Canada. We&rsquo;re rolling out to more "
+    "heading": "Not in {where}?",
+    # These two say "Canada" while the plan grid is live and "Canada and the
+    # United States" once MODULAR_PRICING is on, because the modular page sells
+    # to both. Leaving them fixed would put "not available in your country" on
+    # the same page as a USD price list.
+    "copy_on": ("VoiceCaptures is live in {where}. We&rsquo;re rolling out to more "
                 "countries soon. Join the waitlist and we&rsquo;ll email you the "
                 "moment it opens in yours."),
-    "copy_off": ("VoiceCaptures is live in Canada. We&rsquo;re rolling out to "
+    "copy_off": ("VoiceCaptures is live in {where}. We&rsquo;re rolling out to "
                  "more countries soon."),
 }
+_WHERE = ("Canada and the United States"
+          if MODULAR_PRICING["enabled"] else "Canada")
+# The heading is a short question, so it takes the short form.
+_WHERE_SHORT = "Canada or the US" if MODULAR_PRICING["enabled"] else "Canada"
+WAITLIST["heading"] = WAITLIST["heading"].format(where=_WHERE_SHORT)
+for _k in ("copy_on", "copy_off"):
+    WAITLIST[_k] = WAITLIST[_k].format(where=_WHERE)
+
 WAITLIST_CONSENT_VERSION = WAITLIST["consent_version"]
 
 
@@ -3350,7 +3909,8 @@ def _pricing_body():
 """
 
 
-PRICING_BODY = _pricing_body()
+# With MODULAR_PRICING off this is the plan grid exactly as before.
+PRICING_BODY = _modular_body() if MODULAR_PRICING["enabled"] else _pricing_body()
 
 
 # ----------------------------------------------------------------- faq ----
@@ -4558,14 +5118,25 @@ PAGES = [
      "number, what a minute counts as, and where your call data is stored.",
      FAQ_BODY, ""),
 
-    ("pricing", "Pricing | VoiceCaptures",
-     f"AI receptionist pricing, from "
-     f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
-     f"personal line to "
-     f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo for a "
-     f"business, Enterprise quoted. Minutes, add-ons and annual terms, no quote "
-     f"needed.",
-     PRICING_BODY, PRICING_SCRIPT + (WAITLIST_SCRIPT if WAITLIST["enabled"] else "")),
+    ("pricing",
+     ("One assistant, $19. Add what you need. | VoiceCaptures"
+      if MODULAR_PRICING["enabled"] else "Pricing | VoiceCaptures"),
+     (f"One AI receptionist at {_money(MODULES['base']['price'])} a month with "
+      f"{MODULES['base']['minutes']} minutes and a "
+      f"{MODULES['base']['trial_days']}-day free trial. Booking, transfers, "
+      f"history and more are modules you add when you need them."
+      if MODULAR_PRICING["enabled"] else
+      f"AI receptionist pricing, from "
+      f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
+      f"personal line to "
+      f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo for a "
+      f"business, Enterprise quoted. Minutes, add-ons and annual terms, no quote "
+      f"needed."),
+     PRICING_BODY,
+     # The billing switch belongs to the plan grid and has nothing to drive
+     # on the modular page; the calculator is its own script.
+     ((MODULAR_SCRIPT if MODULAR_PRICING["enabled"] else PRICING_SCRIPT)
+      + (WAITLIST_SCRIPT if WAITLIST["enabled"] else ""))),
 
     ("playground", "Playground \u2014 call the demo line | VoiceCaptures",
      "Call our live demo line, book yourself an appointment on the phone, and "
@@ -4696,6 +5267,42 @@ def _pricing_ld():
     }
 
 
+def _modular_ld():
+    """The modular page's own Service schema. _pricing_ld() lists the three
+    plans at CAD prices, which is the right answer for the grid and the wrong
+    one here: with the flag on the visible page sells one line in USD, and
+    leaving the old offers in place would have Google advertising a price list
+    this page no longer shows. One offer, the base, at the figure on the page.
+    The modules are not offers: each is an add-on to a subscription, not a
+    thing anyone can buy on its own."""
+    b = MODULES["base"]
+    return {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "name": "AI receptionist",
+        "serviceType": "AI answering service",
+        "provider": {"@id": "https://voicecaptures.com/#org"},
+        "areaServed": [{"@type": "Country", "name": "Canada"},
+                       {"@type": "Country", "name": "United States"}],
+        "offers": [{
+            "@type": "Offer",
+            "name": b["name"],
+            "price": str(b["price"]),
+            "priceCurrency": "USD",
+            "url": "https://voicecaptures.com/pricing/",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+                "@type": "UnitPriceSpecification",
+                "price": str(b["price"]),
+                "priceCurrency": "USD",
+                "billingDuration": 1,
+                "billingIncrement": 1,
+                "unitCode": "MON",
+            },
+        }],
+    }
+
+
 def _job_ld():
     # Only the postings the page actually shows. Google wants one posting per
     # page; with the marketing role unlisted, that is exactly what this is.
@@ -4816,7 +5423,8 @@ SECTOR_SERVICE = {
 JSONLD_BY_SLUG = {
     "faq": lambda: _ld(_faq_ld()),
     "clinics-and-dental": lambda: _ld(_clinic_faq_ld()),
-    "pricing": lambda: _ld(_pricing_ld()),
+    "pricing": lambda: _ld(_modular_ld() if MODULAR_PRICING["enabled"]
+                            else _pricing_ld()),
     "careers": lambda: _ld(_job_ld()),
 }
 
