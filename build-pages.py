@@ -2934,6 +2934,225 @@ def _triggers():
     return out
 
 
+# ----------------------------------------------------- modular pricing ----
+# One base product plus paid modules, replacing the Personal / Lite / Pro
+# grid. Spec: ops/modular-pricing-decisions-2026-12-14.md.
+#
+# OFF until the backend exists. With it off, nothing about this page changes:
+# the committed HTML is the plan grid that is live today, and none of the
+# figures in pricing/modules.json reach a reader. Flipping it is Amir's call,
+# after Stripe and the dashboard carry the modules.
+#
+# The default below is the flag. The environment variable only exists so the
+# page can be rendered and tested without editing code:
+#
+#     MODULAR_PRICING=1 python3 build.py     # preview, do not commit
+#
+# Note for whoever flips it: three other surfaces assume CAD and Canada-only,
+# and this page will contradict them the moment it goes live. products.csv
+# (the ChatGPT feed) prices in CAD with target_countries ["CA"]; the schema on
+# the home page says areaServed Canada; and the waitlist block below tells
+# Americans the service is not available in their country. The waitlist copy
+# is handled here. The other two are not this repo's page builder and need
+# their own change.
+MODULAR_PRICING = {
+    "enabled": os.environ.get("MODULAR_PRICING", "").strip().lower()
+               in ("1", "true", "yes", "on"),
+}
+
+
+def _modules():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "pricing", "modules.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+MODULES = _modules()
+
+
+# The modular pricing page's own styles. Held apart from OLD_BODY_CSS and
+# appended only when MODULAR_PRICING is on: that sheet is emitted into every
+# page this file builds, so leaving these inside it would ship a thousand
+# lines of dead CSS to all 18 pages for a feature nobody can see yet.
+MODULAR_CSS = """
+/* ------------------------------------------------- modular pricing ----
+   Only rendered with MODULAR_PRICING on. Every class is prefixed mp-:
+   this sheet is emitted under .ported, so a bare element selector here
+   loses to `.ported p` and `.ported h3`, and a short class name risks
+   colliding with one of index.html's. Text rules below name their card
+   for the same reason. */
+.mp-hero h1{max-width:22ch;margin-inline:auto}
+.mp-base{text-align:left}
+.mp-base{margin:28px auto 0;background:var(--bg3);border:1px solid var(--blue);
+  border-radius:16px;padding:26px;max-width:460px;
+  box-shadow:0 10px 34px var(--blue-glow)}
+.mp-base .mp-base-price{font-family:var(--display);font-weight:800;
+  font-size:46px;letter-spacing:-.03em;line-height:1;margin:0}
+.mp-base .mp-base-price small{font-size:15px;font-weight:600;
+  color:var(--muted);letter-spacing:0;margin-left:5px}
+.mp-base .mp-base-name{margin:6px 0 16px;color:var(--muted);font-size:15px}
+.mp-base .mp-does{list-style:none;padding:0;margin:0 0 20px}
+.mp-base .mp-does li{position:relative;padding-left:22px;font-size:14.5px;
+  line-height:1.55;margin-bottom:8px;color:var(--text)}
+.mp-base .mp-does li::before{content:"";position:absolute;left:0;top:7px;
+  width:12px;height:7px;border-left:2px solid var(--blue);
+  border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
+.mp-base .mp-trial{margin:14px 0 0;color:var(--muted);font-size:13.5px}
+
+.mp-sec{padding:56px 0}
+.mp-sec h2{margin-bottom:8px}
+.mp-grid{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+  grid-template-columns:1fr}
+.mp-card{background:var(--bg3);border:1px solid var(--line);border-radius:14px;
+  padding:20px 22px;display:flex;flex-direction:column}
+.mp-card .mp-price{font-family:var(--display);font-weight:800;font-size:26px;
+  letter-spacing:-.03em;line-height:1.1;margin:0 0 4px}
+.mp-card .mp-price small{font-size:13px;font-weight:600;color:var(--muted);
+  letter-spacing:0;margin-left:3px}
+.mp-card .mp-extra{display:block;font-family:var(--body);font-size:13px;
+  font-weight:600;color:var(--muted);letter-spacing:0;margin-top:4px}
+.mp-card h3{margin:0 0 6px;font-size:17px}
+.mp-card .mp-tags{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.mp-card .mp-bonus,.mp-card .mp-only{font-size:10.5px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;
+  border-radius:100px;white-space:nowrap}
+.mp-card .mp-bonus{background:var(--blue-glow);color:var(--blue)}
+.mp-card .mp-only{background:var(--wb-glow);color:var(--wb)}
+.mp-card .mp-blurb{margin:0;font-size:14.5px;line-height:1.6;color:var(--text)}
+.mp-card .mp-foot{margin:10px 0 0;font-size:13px;line-height:1.55;
+  color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+
+.mp-packs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;
+  grid-template-columns:1fr}
+.mp-pack{background:var(--bg3);border:1px solid var(--line);border-radius:14px;
+  padding:20px 22px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mp-pack b{font-size:16px}
+.mp-pack .mp-pack-p{font-family:var(--display);font-weight:800;font-size:24px;
+  letter-spacing:-.03em;margin-left:auto}
+.mp-pack .mp-pack-u{color:var(--muted);font-size:13.5px;width:100%}
+
+.mp-ent{background:var(--bg3);border:1px solid var(--line);border-radius:14px;
+  padding:26px;text-align:center}
+.mp-ent h2{margin:0 0 6px}
+.mp-ent p{margin:0 0 16px;color:var(--muted)}
+.mp-notes{list-style:none;padding:0;margin:26px 0 0;max-width:72ch}
+.mp-notes li{color:var(--muted);font-size:13.5px;line-height:1.7;
+  margin-bottom:6px}
+
+@media (min-width:720px){
+  .mp-grid{grid-template-columns:repeat(2,1fr)}
+  .mp-packs{grid-template-columns:repeat(3,1fr)}
+  .mp-pack{display:block}
+  .mp-pack .mp-pack-p{display:block;margin:6px 0 2px}
+}
+@media (min-width:1040px){
+  .mp-grid{grid-template-columns:repeat(3,1fr)}
+}
+"""
+
+
+def _usd(n) -> str:
+    """$19, $1,990. USD here, where pricing_data.money() is the CAD catalog."""
+    return "$" + format(int(round(n)), ",")
+
+
+def _per_minute(pack) -> str:
+    """Computed, never written down, so a pack price change cannot leave a
+    stale per-minute figure beside it."""
+    return "$" + format(pack["price"] / pack["minutes"], ".2f")
+
+
+def _module_card(m) -> str:
+    bits = []
+    if m.get("bonus_minutes"):
+        bits.append(f'<span class="mp-bonus">+{m["bonus_minutes"]} minutes '
+                    f'a month</span>')
+    if m.get("canada_only"):
+        bits.append('<span class="mp-only">Canada only</span>')
+    tags = f'<p class="mp-tags">{"".join(bits)}</p>' if bits else ""
+    extra = (f'<span class="mp-extra">+{_usd(m["extra"]["price"])} '
+             f'{m["extra"]["per"]}</span>') if m.get("extra") else ""
+    foot = f'<p class="mp-foot">{m["foot"]}</p>' if m.get("foot") else ""
+    return (f'<li class="mp-card">'
+            f'<p class="mp-price">{_usd(m["price"])}<small>/mo</small>{extra}</p>'
+            f'<h3>{m["name"]}</h3>'
+            f'{tags}'
+            f'<p class="mp-blurb">{m["blurb"]}</p>'
+            f'{foot}'
+            f'</li>')
+
+
+def _modular_body():
+    """The modular pricing page. Only reachable with the flag on."""
+    d = MODULES
+    b = d["base"]
+    cards = "".join(_module_card(m) for m in d["modules"])
+    does = "".join(f"<li>{x}</li>" for x in b["does"])
+    packs = "".join(
+        f'<li class="mp-pack"><b>{p["minutes"]} minutes</b>'
+        f'<span class="mp-pack-p">{_usd(p["price"])}</span>'
+        f'<span class="mp-pack-u">{_per_minute(p)} a minute</span></li>'
+        for p in d["packs"])
+    notes = "".join(f"<li>{n}</li>" for n in d["notes"])
+    e = d["enterprise"]
+    # The styles ride with the page rather than going into the shared sheet.
+    # SHELL is built once from OLD_BODY_CSS for all 18 pages, so there is no
+    # per-page hook, and putting them there would have shipped them everywhere.
+    return f"""
+<style>{MODULAR_CSS}</style>
+
+<section class="pr-hero mp-hero">
+  <div class="wrap">
+    <h1>One assistant, {_usd(b["price"])}.<br>Add what you need.</h1>
+    <p class="lede">{b["name"]}: {b["minutes"]} minutes a month, and a
+    {b["trial_days"]}-day free trial. Start with the assistant, turn on a
+    module the day you need it, turn it off the day you do not.</p>
+
+    <div class="mp-base">
+      <p class="mp-base-price">{_usd(b["price"])}<small>/mo</small></p>
+      <p class="mp-base-name">{b["name"]}</p>
+      <ul class="mp-does">{does}</ul>
+      <a class="btn btn-primary btn-shine" href="{b["href"]}">{b["cta"]}</a>
+      <p class="mp-trial">{b["trial_days"]} days free. No charge during the
+      trial.</p>
+    </div>
+  </div>
+</section>
+
+<section class="mp-sec">
+  <div class="wrap">
+    <h2>Add what you need</h2>
+    <p class="lede">Each one is a monthly price on top of the
+    {_usd(b["price"])}. Turn them on and off from your dashboard.</p>
+    <ul class="mp-grid">{cards}</ul>
+  </div>
+</section>
+
+<section class="mp-sec mp-packs-sec">
+  <div class="wrap">
+    <h2>More minutes</h2>
+    <p class="lede">{b["minutes"]} minutes a month come with the line. When you
+    need more, minutes come in packs that do not expire at the end of the
+    month.</p>
+    <ul class="mp-packs">{packs}</ul>
+  </div>
+</section>
+
+<section class="mp-sec">
+  <div class="wrap">
+    <div class="mp-ent">
+      <h2>{e["heading"]}</h2>
+      <p>{e["copy"]}</p>
+      <a class="btn btn-ghost" href="{e["href"]}" target="_blank"
+         rel="noopener">{e["cta"]}</a>
+    </div>
+    <ul class="mp-notes">{notes}</ul>
+  </div>
+</section>
+{_waitlist_block()}
+"""
+
+
 # ------------------------------------------------------------- waitlist ----
 # The international waitlist. Off until the endpoint exists: with the flag off
 # the block is the sentence and nothing else, so we never show a form that
@@ -2951,13 +3170,25 @@ WAITLIST = {
     # means a mailing address valid for at least 60 days, not just an email.
     "sender": ("VoiceCaptures, PMB 111, 2160 Highway 7, Unit 6, "
                "Concord ON L4K 1W6, hello@voicecaptures.com"),
-    "heading": "Not in Canada?",
-    "copy_on": ("VoiceCaptures is live in Canada. We&rsquo;re rolling out to more "
+    "heading": "Not in {where}?",
+    # These two say "Canada" while the plan grid is live and "Canada and the
+    # United States" once MODULAR_PRICING is on, because the modular page sells
+    # to both. Leaving them fixed would put "not available in your country" on
+    # the same page as a USD price list.
+    "copy_on": ("VoiceCaptures is live in {where}. We&rsquo;re rolling out to more "
                 "countries soon. Join the waitlist and we&rsquo;ll email you the "
                 "moment it opens in yours."),
-    "copy_off": ("VoiceCaptures is live in Canada. We&rsquo;re rolling out to "
+    "copy_off": ("VoiceCaptures is live in {where}. We&rsquo;re rolling out to "
                  "more countries soon."),
 }
+_WHERE = ("Canada and the United States"
+          if MODULAR_PRICING["enabled"] else "Canada")
+# The heading is a short question, so it takes the short form.
+_WHERE_SHORT = "Canada or the US" if MODULAR_PRICING["enabled"] else "Canada"
+WAITLIST["heading"] = WAITLIST["heading"].format(where=_WHERE_SHORT)
+for _k in ("copy_on", "copy_off"):
+    WAITLIST[_k] = WAITLIST[_k].format(where=_WHERE)
+
 WAITLIST_CONSENT_VERSION = WAITLIST["consent_version"]
 
 
@@ -3350,7 +3581,8 @@ def _pricing_body():
 """
 
 
-PRICING_BODY = _pricing_body()
+# With MODULAR_PRICING off this is the plan grid exactly as before.
+PRICING_BODY = _modular_body() if MODULAR_PRICING["enabled"] else _pricing_body()
 
 
 # ----------------------------------------------------------------- faq ----
@@ -4558,13 +4790,20 @@ PAGES = [
      "number, what a minute counts as, and where your call data is stored.",
      FAQ_BODY, ""),
 
-    ("pricing", "Pricing | VoiceCaptures",
-     f"AI receptionist pricing, from "
-     f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
-     f"personal line to "
-     f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo for a "
-     f"business, Enterprise quoted. Minutes, add-ons and annual terms, no quote "
-     f"needed.",
+    ("pricing",
+     ("One assistant, $19. Add what you need. | VoiceCaptures"
+      if MODULAR_PRICING["enabled"] else "Pricing | VoiceCaptures"),
+     (f"One AI receptionist at {_usd(MODULES['base']['price'])} a month with "
+      f"{MODULES['base']['minutes']} minutes and a "
+      f"{MODULES['base']['trial_days']}-day free trial. Booking, transfers, "
+      f"history and more are modules you add when you need them."
+      if MODULAR_PRICING["enabled"] else
+      f"AI receptionist pricing, from "
+      f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
+      f"personal line to "
+      f"{pricing_data.money(pricing_data.PLANS['business_pro']['monthly'])}/mo for a "
+      f"business, Enterprise quoted. Minutes, add-ons and annual terms, no quote "
+      f"needed."),
      PRICING_BODY, PRICING_SCRIPT + (WAITLIST_SCRIPT if WAITLIST["enabled"] else "")),
 
     ("playground", "Playground \u2014 call the demo line | VoiceCaptures",

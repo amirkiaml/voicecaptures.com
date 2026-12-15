@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "flag": "MODULAR_PRICING",
+  "source": "ops/modular-pricing-decisions-2026-12-14.md",
+  "note_to_editors": [
+    "The figures for the modular pricing page, which renders only when the",
+    "MODULAR_PRICING build flag is on.",
+    "",
+    "This file is NOT catalog.json and does not pretend to be. catalog.json is",
+    "owned by TorontoLeads and copied here byte for byte; it is the canonical",
+    "source for the plan grid that is live today. The modular prices below are",
+    "not in that catalog yet, because the dashboard work that creates them has",
+    "not shipped. So they live here, in one file, instead of being scattered",
+    "through build-pages.py as literals.",
+    "",
+    "Figures and wording share this file on purpose. The catalog/presentation",
+    "split exists because two systems own the two halves. Nothing owns these",
+    "yet, and splitting data that will be replaced wholesale would be ceremony.",
+    "When TorontoLeads carries the modular catalog, replace this file the way",
+    "catalog.json is replaced, and move the wording into presentation.json.",
+    "",
+    "Currency is USD. Canadians are charged a fixed rounded CAD equivalent at",
+    "checkout via Stripe currency_options, so no CAD figure is published here:",
+    "a converted number on this page would be a second price that drifts."
+  ],
+  "currency": "USD",
+
+  "base": {
+    "name": "Personal line",
+    "price": 19,
+    "minutes": 30,
+    "trial_days": 7,
+    "tagline": "One assistant, one number.",
+    "does": [
+      "Answers the calls you miss",
+      "Screens spam and unknown callers",
+      "Sends you the message"
+    ],
+    "cta": "Start the free trial",
+    "href": "https://demo.voicecaptures.com/?plan=personal&billing=month"
+  },
+
+  "modules": [
+    {
+      "key": "caller_confirmation",
+      "name": "Caller confirmation",
+      "price": 15,
+      "blurb": "Your caller gets a confirmation of what was agreed. A text message in Canada, an email everywhere else.",
+      "foot": "Collecting an email address over the phone is easy to get wrong. Calling back on the number they left is usually surer."
+    },
+    {
+      "key": "calendar_booking",
+      "name": "Calendar booking",
+      "price": 25,
+      "bonus_minutes": 20,
+      "blurb": "Books the appointment into your Google Calendar while the caller is still on the line."
+    },
+    {
+      "key": "owner_team_email",
+      "name": "Email to you and your team",
+      "price": 10,
+      "extra": { "price": 5, "per": "each extra address" },
+      "blurb": "Every call summary in your inbox, and in your team's."
+    },
+    {
+      "key": "knowledge_base",
+      "name": "Knowledge base",
+      "price": 40,
+      "bonus_minutes": 20,
+      "blurb": "Answers questions about your business: hours, prices, what you do and do not take on."
+    },
+    {
+      "key": "live_transfer",
+      "name": "Live transfer",
+      "price": 15,
+      "blurb": "Puts the caller through to you when the call is worth interrupting for."
+    },
+    {
+      "key": "missed_call_text_back",
+      "name": "Missed-call text-back",
+      "price": 10,
+      "canada_only": true,
+      "blurb": "Texts anyone whose call went unanswered, so the lead does not go cold."
+    },
+    {
+      "key": "history_90",
+      "name": "90-day history",
+      "price": 19,
+      "blurb": "Keeps your calls, transcripts and messages for 90 days."
+    },
+    {
+      "key": "history_365",
+      "name": "One-year history",
+      "price": 49,
+      "blurb": "Keeps your calls, transcripts and messages for a year."
+    },
+    {
+      "key": "audio_recordings",
+      "name": "Audio recordings",
+      "price": 15,
+      "blurb": "Keeps the audio of each call, not only what was written down."
+    },
+    {
+      "key": "caller_sentiment",
+      "name": "Caller sentiment",
+      "price": 9,
+      "blurb": "Marks the calls that did not go well, so you can listen to those first."
+    },
+    {
+      "key": "backup_voice",
+      "name": "Backup voice",
+      "price": 9,
+      "blurb": "A second voice your line falls back to if the first one is unavailable."
+    },
+    {
+      "key": "backup_assistant",
+      "name": "Backup assistant",
+      "price": 50,
+      "blurb": "A second assistant that picks up if the first one cannot."
+    }
+  ],
+
+  "packs": [
+    { "minutes": 20, "price": 20 },
+    { "minutes": 50, "price": 45 },
+    { "minutes": 100, "price": 80 }
+  ],
+
+  "notes": [
+    "Prices in USD. Canadian customers are charged the CAD equivalent at checkout, plus applicable taxes.",
+    "In the US, messages are sent by email; text messages are available in Canada."
+  ],
+
+  "enterprise": {
+    "heading": "Multi-location or custom?",
+    "copy": "Talk to us.",
+    "cta": "Book a call",
+    "href": "https://calendly.com/hello-voicecaptures/30min"
+  }
+}
