@@ -16,6 +16,7 @@ import json
 import os
 
 import demo_gate
+import modules_data
 import pathlib
 import re
 
@@ -2955,7 +2956,7 @@ def _triggers():
 #
 # OFF until the backend exists. With it off, nothing about this page changes:
 # the committed HTML is the plan grid that is live today, and none of the
-# figures in pricing/modules.json reach a reader. Flipping it is Amir's call,
+# figures from the published catalog reach a reader. Flipping it is Amir's call,
 # after Stripe and the dashboard carry the modules.
 #
 # The default below is the flag. The environment variable only exists so the
@@ -2976,13 +2977,19 @@ MODULAR_PRICING = {
 }
 
 
-def _modules():
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           "pricing", "modules.json"), encoding="utf-8") as fh:
-        return json.load(fh)
+# Figures from TorontoLeads' published catalog (copied in by catalog-sync),
+# wording from pricing/modules-presentation.json, joined by modules_data.
+# Nothing on this page writes a price down any more.
+modules_data.check()
 
-
-MODULES = _modules()
+MODULES = {
+    "base": modules_data.base(),
+    "modules": modules_data.modules(),
+    "packs": modules_data.packs(),
+    "groups": modules_data.groups(),
+    "notes": modules_data.notes(),
+    "enterprise": modules_data.enterprise(),
+}
 
 
 # The modular pricing page's own styles. Held apart from OLD_BODY_CSS and
@@ -3309,7 +3316,7 @@ MODULAR_CSS = """
 
 def _money(n, cur="USD") -> str:
     """$19 / CA$26. USD here, where pricing_data.money() is the CAD catalog.
-    Both figures are literals out of modules.json: this page never converts,
+    Both figures are literals out of the catalog: this page never converts,
     because a rate in the page is a second price that drifts away from what
     Stripe charges."""
     return ("CA$" if cur == "CAD" else "$") + format(int(round(n)), ",")
@@ -3527,7 +3534,7 @@ def _modular_body():
 MODULAR_SCRIPT = """
 <script>
 // The price calculator. Every figure it shows is already in the page, on a
-// data-usd / data-cad attribute written out of pricing/modules.json at build
+// data-usd / data-cad attribute written out of the published catalog at build
 // time. Nothing is converted here: a rate in this script would be a second
 // price, and it would drift away from what Stripe actually charges the moment
 // the rate moved.
@@ -3761,7 +3768,7 @@ MODULAR_SCRIPT = """
       c.setAttribute("aria-pressed", now ? "true" : "false");
       // Two lengths of one feature: choosing one clears the other, so the
       // total never charges for both. Which keys pair up is data, not a rule
-      // written here (exclusive_group in pricing/modules.json).
+      // written here (one_of in the published catalog).
       var group = c.getAttribute("data-exclusive");
       if (now && group){
         cards.forEach(function(o){

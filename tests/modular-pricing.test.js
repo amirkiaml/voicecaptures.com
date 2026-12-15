@@ -64,94 +64,87 @@ async function total(p) {
   await p.waitForSelector("#mp-total:not([data-rolling])", { timeout: 4000 });
   return p.textContent("#mp-total");
 }
-const mods = JSON.parse(fs.readFileSync(path.join(root, "pricing/modules.json"), "utf8"));
+/* The figures are no longer written down here.
+ *
+ * TorontoLeads owns every module price and publishes a catalog; the
+ * catalog-sync workflow copies it into pricing/modules-catalog.json byte for
+ * byte. A literal contract in this file would have been a second copy of
+ * those figures, and every price change in TorontoLeads would have turned
+ * every unrelated pull request red until somebody updated it here.
+ *
+ * So the contract is BUILT FROM the committed copy, and what these checks
+ * actually assert is that the page shows what the catalog says -- which is
+ * the thing that can really break. Whether the copy itself is current is the
+ * sync job's business, and whether it is well-formed is
+ * scripts/catalog_sync.py --check.
+ */
+const catalog = JSON.parse(fs.readFileSync(
+  path.join(root, "pricing/modules-catalog.json"), "utf8"));
+const presentation = JSON.parse(fs.readFileSync(
+  path.join(root, "pricing/modules-presentation.json"), "utf8"));
 const py = fs.readFileSync(path.join(root, "build-pages.py"), "utf8");
 
-/* ---------------------------------------------------------------- drift --
- * Every figure the page can show. USD is the brief; CAD is the placeholder
- * conversion that has to be replaced with real Stripe currency_options
- * figures before the flag is flipped (see the cad block in modules.json).
- * Order matters: it is the order the cards appear in and the order the
- * module keys go into the checkout URL. */
+const byKey = Object.fromEntries(catalog.modules.map(m => [m.key, m]));
+const oneOf = {};
+(catalog.one_of || []).forEach((g, i) => {
+  const keys = Array.isArray(g) ? g : (g.keys || []);
+  for (const k of keys) oneOf[k] = (g && g.name) || `group${i + 1}`;
+});
 const CONTRACT = {
-  base:  { price: 19, price_cad: 26, minutes: 30, trial_days: 7,
-           trial_minutes_cap: 15,
-           trial_line: "7-day free trial, up to 15 minutes, add-ons included" },
-  packs: [[20, 20, 27], [50, 45, 62], [100, 80, 110]],
-  groups: {
-    talk:     ["caller_confirmation", "live_transfer", "missed_call_text_back", "knowledge_base"],
-    organize: ["calendar_booking", "owner_team_email"],
-    keep:     ["history_90", "history_365", "audio_recordings",
-               "caller_sentiment", "backup_voice", "backup_assistant"],
+  base: {
+    price: catalog.base.price_month.USD,
+    price_cad: catalog.base.price_month.CAD,
+    minutes: catalog.base.minutes,
+    trial_days: (catalog.base.trial || {}).days,
+    trial_minutes_cap: (catalog.base.trial || {}).minutes,
   },
-  /* Not sellable yet: priced and shown, but never switched on. */
-  coming_soon: ["backup_assistant"],
-  /* key: [USD, CAD, bonus minutes, canada_only, exclusive_group] */
-  modules: {
-    caller_confirmation:   [15, 21, 0,  false, null],
-    calendar_booking:      [25, 34, 20, false, null],
-    owner_team_email:      [10, 14, 0,  false, null],
-    knowledge_base:        [40, 55, 20, false, null],
-    live_transfer:         [15, 21, 0,  false, null],
-    missed_call_text_back: [10, 14, 0,  true,  null],
-    history_90:            [19, 26, 0,  false, "history"],
-    history_365:           [49, 67, 0,  false, "history"],
-    audio_recordings:      [15, 21, 0,  false, null],
-    caller_sentiment:      [9,  12, 0,  false, null],
-    backup_voice:          [9,  12, 0,  false, null],
-    backup_assistant:      [50, 69, 0,  false, null],
-  },
-  extra: { owner_team_email: [5, 7] },
+  packs: catalog.packs.map(p => [p.minutes, p.price.USD, p.price.CAD]),
+  groups: Object.fromEntries((presentation.groups || []).map(g => [g.key, g.members])),
+  modules: Object.fromEntries(catalog.modules.map(m => [m.key, [
+    m.price_month.USD, m.price_month.CAD, m.minutes_included || 0,
+    (m.countries || []).join() === "CA", oneOf[m.key] || null,
+  ]])),
+  comingSoon: catalog.modules.filter(m => m.available === false).map(m => m.key),
 };
+CONTRACT.base.trial_line = CONTRACT.base.trial_minutes_cap
+  ? `${CONTRACT.base.trial_days}-day free trial, up to ${CONTRACT.base.trial_minutes_cap} minutes, add-ons included`
+  : `${CONTRACT.base.trial_days}-day free trial, add-ons included`;
 
-console.log("Catalog copy");
-eq(mods.currency, "USD", "base currency is USD");
-eq([mods.base.price, mods.base.price_cad, mods.base.minutes, mods.base.trial_days],
-   [CONTRACT.base.price, CONTRACT.base.price_cad, CONTRACT.base.minutes, CONTRACT.base.trial_days],
-   `base: $${CONTRACT.base.price} / CA$${CONTRACT.base.price_cad}, ${CONTRACT.base.minutes} min, ${CONTRACT.base.trial_days}-day trial`);
-eq(mods.base.trial_minutes_cap, CONTRACT.base.trial_minutes_cap,
-   `base: the trial is capped at ${CONTRACT.base.trial_minutes_cap} minutes, as catalog.json has it`);
-eq(mods.base.trial_line, CONTRACT.base.trial_line,
-   "base: the trial line names the days, the cap and that add-ons are included");
-eq(mods.modules.filter(m => m.coming_soon).map(m => m.key), CONTRACT.coming_soon,
-   "exactly the modules that are not sellable yet carry coming_soon");
-const byKey = Object.fromEntries(mods.modules.map(m => [m.key, m]));
-eq(mods.modules.length, 12, "twelve modules, no more and no fewer");
-for (const [key, [usd, cad, bonus, only, excl]] of Object.entries(CONTRACT.modules)) {
-  const m = byKey[key];
-  ok(m, `${key} is in the catalog`);
-  eq([m.price, m.price_cad], [usd, cad], `${key}: $${usd} / CA$${cad}`);
-  eq(m.bonus_minutes || 0, bonus, `${key}: ${bonus} bonus minutes`);
-  eq(!!m.canada_only, only, `${key}: canada_only ${only}`);
-  eq(m.exclusive_group || null, excl, `${key}: exclusive group ${excl}`);
-  ok(typeof m.benefit === "string" && m.benefit.length > 10 && m.benefit.length < 90,
-     `${key}: a one-line benefit the card can show`);
+console.log("The page is built from the catalog, not from copy of its own");
+eq(catalog.schema, 1, "the committed copy is schema 1");
+ok(/^[0-9a-f]{16}$/.test(catalog.version), "and carries a 16-hex version");
+ok(catalog.modules.length > 0, `${catalog.modules.length} modules in the catalog`);
+for (const m of catalog.modules) {
+  ok(m.lookup_key, `${m.key} has a Stripe lookup key`);
+  ok(typeof m.price_month.USD === "number", `${m.key} has a USD price`);
+  ok(typeof m.price_month.CAD === "number", `${m.key} has a CAD price`);
 }
-eq([byKey.owner_team_email.extra.price, byKey.owner_team_email.extra.price_cad],
-   CONTRACT.extra.owner_team_email, "owner_team_email: $5 / CA$7 per extra address");
-eq(mods.packs.map(p => [p.minutes, p.price, p.price_cad]), CONTRACT.packs,
-   "minute packs: 20/$20, 50/$45, 100/$80 and their CAD");
-eq(mods.groups.map(g => [g.key, g.members]),
-   Object.entries(CONTRACT.groups).map(([k, v]) => [k, v]),
-   "three groups, in order, with the right members");
-eq(mods.groups.flatMap(g => g.members).sort(), Object.keys(CONTRACT.modules).sort(),
-   "every module is in exactly one group");
 
-/* The CAD figures are placeholders. This is what makes that impossible to
-   forget: the rate and the arithmetic are both asserted, so when someone
-   replaces them with real Stripe prices this test fails and makes them say
-   so in the contract above. */
-console.log("CAD placeholders");
-eq(mods.cad.rate_used, 1.37, "the documented rate, the one in admin/quotes/calc.js");
-ok(typeof mods.cad["TODO(owner)"] === "string" &&
-   /currency_options/.test(mods.cad["TODO(owner)"]),
-   "modules.json still carries the TODO(owner) about Stripe currency_options");
-ok(typeof mods.cad.decided === "string" && /2026-12-14/.test(mods.cad.decided),
-   "the rate is recorded as a decision, with the date it was taken");
-const half_up = n => Math.floor(n * 1.37 + 0.5);
-for (const [key, [usd, cad]] of Object.entries(CONTRACT.modules))
-  eq(cad, half_up(usd), `${key}: CA$${cad} is $${usd} x 1.37, halves up`);
-eq(CONTRACT.base.price_cad, half_up(CONTRACT.base.price), "base CAD follows the same rate");
+/* The wording file must hold no figures. Two sources of truth is exactly
+   what this whole arrangement exists to prevent, and a price written into
+   the copy would quietly win on the page. */
+const figures = new Set();
+figures.add(String(CONTRACT.base.price));
+figures.add(String(CONTRACT.base.price_cad));
+for (const [usd, cad] of Object.values(CONTRACT.modules)) {
+  figures.add(String(usd)); figures.add(String(cad));
+}
+for (const [, usd, cad] of CONTRACT.packs) {
+  figures.add(String(usd)); figures.add(String(cad));
+}
+const presText = JSON.stringify(presentation.base) +
+  JSON.stringify(presentation.modules) + JSON.stringify(presentation.notes) +
+  JSON.stringify(presentation.enterprise);
+const leaked = [...figures].filter(n => new RegExp(`[^0-9]${n}[^0-9]`).test(presText));
+eq(leaked, [], "no catalog figure is written into the wording file");
+
+/* Every module in the catalog is placed in a row, or the page would carry a
+   module nobody can find. */
+const placed = new Set(Object.values(CONTRACT.groups).flat());
+eq(catalog.modules.filter(m => !placed.has(m.key)).map(m => m.key), [],
+   "every catalog module is placed in a group");
+eq(Object.keys(presentation.modules || {}).filter(k => !byKey[k]), [],
+   "and the wording file has no entries for modules the catalog dropped");
 
 /* ------------------------------------------------------- carry-over --
  * catalog.json sets packages_carry_over to false and presentation.json has
@@ -363,7 +356,8 @@ fs.writeFileSync(page_path, built);
 
     /* The selection has to reach self-serve or the page is a toy. */
     const href = await p.getAttribute("#mp-go", "href");
-    ok(href.startsWith(mods.base.href), `${label}: the button still goes to self-serve`);
+    ok(href.startsWith(presentation.base.href),
+       `${label}: the button still goes to self-serve`);
     const picked = new URL(href).searchParams.get("modules").split(",");
     eq(picked.sort(), ["calendar_booking", "knowledge_base"],
        `${label}: the selection travels as module keys`);

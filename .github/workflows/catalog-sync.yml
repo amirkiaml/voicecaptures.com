@@ -1,0 +1,97 @@
+# Follows TorontoLeads' published module catalog.
+#
+# Every six hours, and on demand, this fetches the published projection and
+# opens ONE pull request on a fixed branch when the version has moved. It is
+# never auto-merged: a person merges it after the live `--reprice`, or the
+# page would show a price Stripe is not charging yet.
+#
+# A malformed or unreachable endpoint fails the job and writes nothing. The
+# site builds from the committed copy, so a broken endpoint can leave the
+# site stale but can never make it wrong.
+name: catalog-sync
+
+on:
+  schedule:
+    # Every six hours, at 17 past, rather than on the hour: scheduled jobs
+    # pile up at :00 across all of GitHub and get delayed there.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Catalog URL to read (leave blank for the published one)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  # One sync at a time. Two runs racing would both try to push the same
+  # branch, and the loser would fail noisily for no reason.
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch the catalog
+        id: fetch
+        env:
+          MODULES_URL: ${{ inputs.url || 'https://api.voicecaptures.com/pricing/modules.json' }}
+        run: python3 scripts/catalog_sync.py --fetch
+
+      # The committed figures feed the pricing page, so a catalog that builds
+      # a broken page should never reach a pull request in the first place.
+      - name: Build with the new figures
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          python3 build-pages.py
+          python3 build.py
+          MODULAR_PRICING=1 python3 build-pages.py
+          MODULAR_PRICING=1 python3 build.py
+          git checkout -- . ':!pricing/modules-catalog.json'
+
+      - name: Open or update the pull request
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.fetch.outputs.version }}
+          BODY: ${{ steps.fetch.outputs.body }}
+        run: |
+          set -euo pipefail
+          git config user.name "catalog-sync"
+          git config user.email "noreply@voicecaptures.com"
+
+          # One branch, reused. A second price change before the first is
+          # merged updates the same pull request rather than opening another.
+          git checkout -B catalog-sync
+          git add pricing/modules-catalog.json
+          git commit -m "Catalog ${VERSION}
+
+          Published module catalog, copied byte for byte from
+          api.voicecaptures.com. Opened automatically by catalog-sync.
+
+          Merge AFTER the live reprice, not before."
+          git push --force-with-lease origin catalog-sync
+
+          if gh pr view catalog-sync --json number >/dev/null 2>&1; then
+            gh pr edit catalog-sync \
+              --title "Catalog ${VERSION}" \
+              --body "${BODY}"
+            echo "updated the open pull request"
+          else
+            gh pr create \
+              --base main --head catalog-sync \
+              --title "Catalog ${VERSION}" \
+              --body "${BODY}"
+            echo "opened a pull request"
+          fi
