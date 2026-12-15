@@ -2492,7 +2492,7 @@ CONTACT_SCRIPT = f"""
       return;
     }}
     // This is a phone product; a number is how the conversation starts.
-    if (payload.phone.replace(/\D/g, "").length < 10) {{
+    if (payload.phone.replace(/\\D/g, "").length < 10) {{
       m.className = "in-msg err";
       m.textContent = "A phone number too \u2014 it's the quickest way to sort the setup.";
       return;
@@ -3566,7 +3566,7 @@ MODULAR_SCRIPT = """
      Every Canadian IANA zone, including the aliases browsers still report.
      A list rather than a clever rule, because there is no standard API that
      maps a zone to a country. */
-  var CA_ZONES = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Swift_Current|Moncton|Glace_Bay|Goose_Bay|Blanc-Sablon|Atikokan|Thunder_Bay|Nipigon|Rainy_River|Iqaluit|Pangnirtung|Resolute|Rankin_Inlet|Cambridge_Bay|Yellowknife|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Coral_Harbour)$/;
+  var CA_ZONES = /^America\\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Swift_Current|Moncton|Glace_Bay|Goose_Bay|Blanc-Sablon|Atikokan|Thunder_Bay|Nipigon|Rainy_River|Iqaluit|Pangnirtung|Resolute|Rankin_Inlet|Cambridge_Bay|Yellowknife|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Coral_Harbour)$/;
 
   function guessCurrency(){
     try {

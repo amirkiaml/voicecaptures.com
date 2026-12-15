@@ -47,6 +47,50 @@ if (committed.version === "0".repeat(16)) {
   console.log("    note: never synced yet — the first sync run replaces it");
 }
 
+/* --------------------------------- the wording file agrees with it --- */
+/* catalog-sync run #2 failed here, in the build step, because the wording
+ * file called two modules missed_call_text_back and owner_team_email while
+ * the published catalog calls them missed_call_textback and owner_email.
+ * Nothing was red before that: the seeded copy used the same wrong ids, so
+ * both sides agreed with each other and neither agreed with TorontoLeads.
+ *
+ * These check both directions and both places a key appears -- the per-module
+ * wording AND the group member lists, which is where the old check was not
+ * looking. They are only ever as good as the committed copy, which is the
+ * point: the sync job builds with the NEW copy before opening a pull
+ * request, so a renamed id fails there rather than on the live site. */
+console.log("The wording file names only modules the catalog carries");
+{
+  const presentation = JSON.parse(fs.readFileSync(
+    path.join(root, "pricing/modules-presentation.json"), "utf8"));
+  const inCatalog = new Set(committed.modules.map(m => m.key));
+
+  const wordingKeys = Object.keys(presentation.modules || {});
+  ok(wordingKeys.length > 0, `${wordingKeys.length} modules have wording`);
+  eq(wordingKeys.filter(k => !inCatalog.has(k)), [],
+     "every key in modules-presentation.json exists in the committed catalog");
+
+  const members = (presentation.groups || []).flatMap(g => g.members || []);
+  ok(members.length > 0, `${members.length} modules are placed in groups`);
+  eq(members.filter(k => !inCatalog.has(k)), [],
+     "every module named in a group exists in the committed catalog");
+
+  const dupes = members.filter((k, i) => members.indexOf(k) !== i);
+  eq(dupes, [], "and none is placed in two groups at once");
+
+  /* The other direction: a module in the catalog with no home on the page
+     would be one nobody can find. */
+  eq([...inCatalog].filter(k => !members.includes(k)), [],
+     "every catalog module is placed in a group");
+
+  /* And the thing that actually broke: the build must agree. */
+  const r = cp.spawnSync("python3", ["modules_data.py"],
+    { cwd: root, encoding: "utf8" });
+  eq(r.status, 0, "modules_data builds every view from the two files");
+  ok(!/CatalogProblem/.test(r.stdout + r.stderr),
+     "with no complaint about a key it cannot match");
+}
+
 /* ------------------------------------------- what it must refuse --- */
 console.log("What it refuses, writing nothing");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cs-"));
