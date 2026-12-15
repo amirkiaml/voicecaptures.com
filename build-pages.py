@@ -3300,6 +3300,14 @@ def _money(n, cur="USD") -> str:
     return ("CA$" if cur == "CAD" else "$") + format(int(round(n)), ",")
 
 
+def _amount(usd, cad) -> str:
+    """A price inside a sentence, tagged so the currency switch reaches it.
+    Without this the headline keeps saying $19 while the panel says CA$26,
+    which is the page disagreeing with itself in two places at once."""
+    return (f'<span data-role="base" data-usd="{usd}" data-cad="{cad}">'
+            f'{_money(usd)}</span>')
+
+
 def _per_minute(pack, cur="USD") -> str:
     """Computed, never written down, so a pack price change cannot leave a
     stale per-minute figure beside it."""
@@ -3415,7 +3423,7 @@ def _modular_body():
 
 <section class="pr-hero mp-hero">
   <div class="wrap">
-    <h1>One assistant, {_money(b["price"])}.<br>
+    <h1>One assistant, {_amount(b["price"], b["price_cad"])}.<br>
     <span class="pay">Add what you need.</span></h1>
     <p class="lede">{b["name"]}: {b["minutes"]} minutes a month.
     {b["trial_line"].capitalize()}. Start with the assistant, turn on a module
@@ -3437,8 +3445,9 @@ def _modular_body():
       <div class="mp-cols">
         <h2 class="mp-h">Start here, <span class="pay">add as you go.</span></h2>
         <p class="lede">Each one is a monthly price on top of the
-        {_money(b["price"])}. Tap to add it, tap again to take it off. You can
-        turn them on and off from your dashboard later, too.</p>
+        {_amount(b["price"], b["price_cad"])}. Tap to add it, tap again to
+        take it off. You can turn them on and off from your dashboard later,
+        too.</p>
         {_module_groups()}
 
         <section class="mp-group mp-packs-group">
@@ -3519,6 +3528,39 @@ MODULAR_SCRIPT = """
   var steps = [].slice.call(document.querySelectorAll(".mp-step"));
   var packNote = document.getElementById("mp-packnote");
   var MAX_PACKS = 9;
+
+  /* Which currency to open in. Canadians are the ones who would otherwise
+     have to go and find the switch, so the browser is asked two cheap
+     questions: what time zone is this, and what locales does this person
+     read. Either one saying Canada is enough.
+
+     This is a guess about what is useful to SHOW, and nothing more. It does
+     not decide what anyone is charged -- Stripe does that at checkout from
+     the real billing country -- so being wrong costs a visitor one tap on a
+     switch that is still right there. That is also why there is no IP
+     lookup: a third-party request on every page view to save that one tap
+     is not a trade worth making.
+
+     Every Canadian IANA zone, including the aliases browsers still report.
+     A list rather than a clever rule, because there is no standard API that
+     maps a zone to a country. */
+  var CA_ZONES = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Swift_Current|Moncton|Glace_Bay|Goose_Bay|Blanc-Sablon|Atikokan|Thunder_Bay|Nipigon|Rainy_River|Iqaluit|Pangnirtung|Resolute|Rankin_Inlet|Cambridge_Bay|Yellowknife|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Coral_Harbour)$/;
+
+  function guessCurrency(){
+    try {
+      var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+      if (CA_ZONES.test(tz)) return "CAD";
+    } catch (e) { /* no Intl, or a browser that refuses to say: fall through */ }
+    try {
+      // Any Canadian locale, not only en-CA -- fr-CA is as Canadian as it
+      // gets, and so is the iu-CA a few people actually have set.
+      var langs = navigator.languages || [navigator.language || ""];
+      for (var i = 0; i < langs.length; i++) {
+        if (/-CA\\b/i.test(langs[i] || "")) return "CAD";
+      }
+    } catch (e) { /* ditto */ }
+    return "USD";
+  }
   var peek = document.getElementById("mp-peek");
   var peekT = document.getElementById("mp-peek-t");
   var BASE_HREF = go.getAttribute("href");
@@ -3730,16 +3772,25 @@ MODULAR_SCRIPT = """
 
   [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
     btn.addEventListener("click", function(){
-      cur = btn.getAttribute("data-cur");
-      shown = null;                 // snap, do not roll across currencies
-      [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
-        o.setAttribute("aria-pressed", o === btn ? "true" : "false");
-      });
+      setCurrency(btn.getAttribute("data-cur"));
       render();
     });
   });
 
+  function setCurrency(next){
+    cur = next;
+    [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
+      o.setAttribute("aria-pressed",
+        o.getAttribute("data-cur") === next ? "true" : "false");
+    });
+    shown = null;              // snap, never roll across currencies
+  }
+
   fold();
+  // The page ships rendered in USD, so a visitor without JavaScript sees the
+  // base currency and the note under it. With script, Canadians open on CAD
+  // and never go looking for the switch.
+  setCurrency(guessCurrency());
   render();
 })();
 </script>
