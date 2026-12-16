@@ -117,8 +117,16 @@ const CONTRACT = {
 
    The picks avoid taking two members of one `one_of` group, which would
    clear each other and quietly break the arithmetic. */
-const CLICKABLE = catalog.modules.filter(m => m.available !== false).map(m => m.key);
-const UNAVAILABLE = CONTRACT.comingSoon;
+/* Sold somewhere other than this page. Knowledge base is sold from the
+   dashboard and approved by a person within 48 hours, so the calculator must
+   not sell it -- the catalog says so with `sold_via`, and nothing here names
+   a module or a channel. */
+const SELF_SERVE = [null, undefined, "", "self_serve", "calculator"];
+const soldElsewhere = m => !SELF_SERVE.includes(m.sold_via);
+const SOLD_ELSEWHERE = catalog.modules.filter(soldElsewhere).map(m => m.key);
+const CLICKABLE = catalog.modules
+  .filter(m => m.available !== false && !soldElsewhere(m)).map(m => m.key);
+const UNAVAILABLE = CONTRACT.comingSoon.filter(k => !SOLD_ELSEWHERE.includes(k));
 const groupOf = k => CONTRACT.modules[k][4];
 const distinct = n => {
   const out = [];
@@ -224,17 +232,60 @@ const pages = cp.execFileSync("git", ["ls-files", "*.html"], { cwd: root })
   .toString().trim().split("\n").map(f => path.join(root, f))
   .filter(f => fs.existsSync(f));
 const before = new Map(pages.map(f => [f, fs.readFileSync(f)]));
-let built;
-try {
-  cp.execFileSync("python3", ["build-pages.py"], {
-    cwd: root, env: { ...process.env, MODULAR_PRICING: "1" }, stdio: "pipe" });
-  built = fs.readFileSync(target, "utf8");
-} finally {
-  for (const [f, bytes] of before) fs.writeFileSync(f, bytes);   // even on a throw
-}
+/* One build, one restore, however many times it is called: the flag-on build
+   writes over every committed page, and a second build for a fixture catalog
+   must leave the tree exactly as it found it too. */
+const buildFlagOn = (env = {}) => {
+  try {
+    cp.execFileSync("python3", ["build-pages.py"], {
+      cwd: root, env: { ...process.env, MODULAR_PRICING: "1", ...env },
+      stdio: "pipe" });
+    return fs.readFileSync(target, "utf8");
+  } finally {
+    for (const [f, bytes] of before) fs.writeFileSync(f, bytes);   // even on a throw
+  }
+};
+const built = buildFlagOn();
 eq([...before].filter(([f, bytes]) => !fs.readFileSync(f).equals(bytes)).map(
      ([f]) => path.relative(root, f)), [],
    `every committed page (${before.size}) is byte-identical after the test builds over them`);
+
+/* One card, sold somewhere other than this page. Used twice: once over
+   whatever the committed catalog marks, once over a fixture catalog that
+   marks knowledge base `sold_via: dashboard_request`, which is what the
+   dashboard will publish. */
+const noteFor = chan => (presentation.sold_via_notes || {})[chan];
+async function soldElsewhereCard(p, m, label) {
+  const key = m.key, sel = card(key);
+  eq(await p.getAttribute(sel, "data-sold"), m.sold_via,
+     `${label}: ${key} says which channel sells it`);
+  eq(await p.getAttribute(sel, "aria-disabled"), "true",
+     `${label}: ${key} cannot be switched on here`);
+  eq((await p.textContent(sel + " .mp-sold")).trim(), noteFor(m.sold_via),
+     `${label}: ${key} carries the sentence from the wording file, word for word`);
+  eq(await p.$eval(sel + " .mp-box", e => getComputedStyle(e).display), "none",
+     `${label}: and no tick box, because there is nothing to tick`);
+  const totalBefore = await total(p);
+  const hrefBefore = await p.getAttribute("#mp-go", "href");
+  await p.dispatchEvent(sel, "click");
+  eq(await p.getAttribute(sel, "aria-pressed"), "false",
+     `${label}: a click does not switch ${key} on`);
+  await p.focus(sel);
+  await p.keyboard.press("Space");
+  eq(await p.getAttribute(sel, "aria-pressed"), "false",
+     `${label}: nor does Space`);
+  eq(await total(p), totalBefore,
+     `${label}: ${key} never enters the total`);
+  eq(await p.getAttribute("#mp-go", "href"), hrefBefore,
+     `${label}: or the self-serve link`);
+  ok(!(await p.getAttribute("#mp-go", "href")).includes(key),
+     `${label}: ${key} is not in the link at all`);
+  /* The price stays public: it is what the module costs once approved, and
+     hiding it would mean asking people to request a thing with no price. */
+  eq((await p.textContent(sel + ' [data-role="price"]')).trim(),
+     "+$" + m.price_month.USD + "/mo",
+     `${label}: ${key}'s price is still on the card`);
+}
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mp-"));
 const page_path = path.join(tmp, "index.html");
@@ -384,6 +435,13 @@ fs.writeFileSync(page_path, built);
     }
     eq(await total(p), "$" + CONTRACT.base.price,
        `${label}: so none of them reach the total`);
+
+    /* Sold somewhere else: a sentence saying where, and no way to buy it
+       here. Driven by the catalog's `sold_via`, so this loop is empty until
+       a catalog carries one -- the fixture build further down proves the
+       behaviour today. */
+    for (const key of SOLD_ELSEWHERE)
+      await soldElsewhereCard(p, byKey[key], label);
 
     /* And the other direction: everything the catalog says is available is
        on offer. A module silently disabled is a module nobody can buy. */
@@ -741,6 +799,56 @@ fs.writeFileSync(page_path, built);
      "both the sector Service and the modular Service read it");
   eq(svc.areaServed.map(a => a.name), ["Canada", "United States"],
      "the pricing page's own Service agrees");
+
+  /* ------------------------------------------- sold from the dashboard --
+   * Knowledge base is sold from the dashboard and approved by a person
+   * within 48 hours. The published catalog does not carry `sold_via` yet, so
+   * the page is built once more against a fixture catalog that does -- the
+   * committed copy with the field added, nothing else touched, and
+   * `available` left TRUE so what is being proved is that `sold_via` alone
+   * takes the module out of the calculator.
+   *
+   * MODULES_CATALOG points the build at the fixture. The synced file is not
+   * edited: it is TorontoLeads' bytes and nobody edits it by hand.
+   */
+  console.log("A module the catalog sells from the dashboard, not here");
+  {
+    const fixture = JSON.parse(JSON.stringify(catalog));
+    const subject = fixture.modules.find(m => m.key === "knowledge_base")
+                 || fixture.modules[0];
+    subject.sold_via = "dashboard_request";
+    subject.available = true;
+    const fpath = path.join(tmp, "catalog-sold-via.json");
+    fs.writeFileSync(fpath, JSON.stringify(fixture, null, 2));
+    const fbuilt = buildFlagOn({ MODULES_CATALOG: fpath });
+    const fpage = path.join(tmp, "sold-via.html");
+    fs.writeFileSync(fpage, fbuilt);
+
+    ok(fbuilt.includes(presentation.sold_via_notes.dashboard_request),
+       "the dashboard sentence is on the page, word for word from the wording file");
+    ok(!py.includes(presentation.sold_via_notes.dashboard_request),
+       "and the sentence is not written into build-pages.py, so changing it is a copy edit");
+
+    const fctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
+    const fp = await fctx.newPage();
+    const ferr = [];
+    fp.on("pageerror", e => ferr.push(String(e)));
+    await fp.goto("file://" + fpage);
+    await soldElsewhereCard(fp, subject, "dashboard-sold");
+
+    /* The rest of the calculator is unharmed: a self-serve module beside it
+       still adds up, so this is one card going read-only rather than the
+       page losing its nerve. */
+    const other = fixture.modules.find(
+      m => m.key !== subject.key && m.available !== false && !m.sold_via);
+    await fp.click(card(other.key));
+    eq(await total(fp), "$" + (catalog.base.price_month.USD + other.price_month.USD),
+       "dashboard-sold: the modules beside it still add up");
+    eq(new URL(await fp.getAttribute("#mp-go", "href")).searchParams.get("modules"),
+       other.key, "dashboard-sold: and only they travel to self-serve");
+    eq(ferr, [], "dashboard-sold: no console errors");
+    await fp.close();
+  }
 
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });

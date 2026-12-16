@@ -35,10 +35,17 @@ appear at all.
 """
 
 import json
+import os
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
-CATALOG_PATH = ROOT / "pricing" / "modules-catalog.json"
+# MODULES_CATALOG points the build at another catalog file. It exists so a
+# test can build the page against a catalog shape the committed copy does not
+# carry yet -- a module sold from the dashboard, say -- without editing the
+# synced file, which nobody edits by hand. Unset in every real build.
+CATALOG_PATH = pathlib.Path(
+    os.environ.get("MODULES_CATALOG")
+    or ROOT / "pricing" / "modules-catalog.json")
 PRESENTATION_PATH = ROOT / "pricing" / "modules-presentation.json"
 
 
@@ -46,16 +53,25 @@ class CatalogProblem(Exception):
     """Say what is wrong with the catalog, rather than build a broken page."""
 
 
+def _rel(path):
+    """The path as it reads in an error message, even when it came from
+    MODULES_CATALOG and sits outside the repo."""
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
+
+
 def _load(path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise CatalogProblem(
-            f"{path.relative_to(ROOT)} is missing. It is written by the "
+            f"{_rel(path)} is missing. It is written by the "
             "catalog-sync workflow; run `python3 scripts/catalog_sync.py "
             "--fetch` or restore it from git.")
     except json.JSONDecodeError as e:
-        raise CatalogProblem(f"{path.relative_to(ROOT)} is not valid JSON: {e}")
+        raise CatalogProblem(f"{_rel(path)} is not valid JSON: {e}")
 
 
 CATALOG = _load(CATALOG_PATH)
@@ -65,6 +81,14 @@ PRESENTATION = _load(PRESENTATION_PATH)
 VERSION = CATALOG.get("version", "unknown")
 #: True while nobody has run the sync yet. The seeded copy carries this.
 UNSYNCED = VERSION == "0" * 16
+
+
+#: How a module reaches a customer, read from the catalog's `sold_via`. A
+#: module with none is sold on the page, which is every module today. Anything
+#: else is not for sale in the calculator, and the note it shows instead is
+#: wording, so it lives in the presentation file keyed by the catalog's own
+#: value -- a new channel needs copy, not code.
+SELF_SERVE = (None, "", "self_serve", "calculator")
 
 
 def _price(block, currency, what):
@@ -167,6 +191,15 @@ def modules() -> list:
             # The catalog decides what is sellable. "Coming soon" is simply a
             # module that exists and is not available yet.
             "coming_soon": m.get("available", True) is False,
+            # Knowledge base is sold from the dashboard and approved by a
+            # person, so the calculator must not sell it: the catalog says
+            # `sold_via: dashboard_request` and the card goes read-only,
+            # showing how to get it instead of a toggle. Driven by the field,
+            # so a module that becomes self-serve needs no edit here.
+            "sold_via": m.get("sold_via"),
+            "self_serve": m.get("sold_via") in SELF_SERVE,
+            "sold_note": (PRESENTATION.get("sold_via_notes") or {}).get(
+                m.get("sold_via")),
             "lookup_key": m.get("lookup_key"),
             "exclusive_group": EXCLUSIVE.get(key),
             # The catalog carries a one-line description. It is the fallback
@@ -270,6 +303,8 @@ if __name__ == "__main__":
     for m in modules():
         flags = [f for f, on in (("Canada only", m["canada_only"]),
                                  ("coming soon", m["coming_soon"]),
+                                 (f"sold via {m['sold_via']}",
+                                  not m["self_serve"]),
                                  (f"+{m['bonus_minutes']} min", m["bonus_minutes"]))
                  if on]
         print(f"  {m['key']:<24} ${m['price']:>3} / CA${m['price_cad']:>3}"

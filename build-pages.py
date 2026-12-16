@@ -3116,8 +3116,17 @@ MODULAR_CSS = """
 .mp-card[aria-disabled="true"]:hover{border-color:var(--line);
   background:var(--bg)}
 .mp-card[aria-disabled="true"] .mp-box{opacity:.4}
+/* Not sold here at all: no tick box, because there is nothing to tick -- as
+   opposed to "Coming soon", which keeps a dimmed one because it will be. */
+.mp-card[data-sold] .mp-box{display:none}
+.mp-card[data-sold]{padding-right:var(--s6)}
 .mp-card .mp-foot{display:block;margin-top:var(--s3);font-size:13px;
   line-height:1.5;color:var(--ink-2);opacity:.85}
+/* Sold somewhere else: the one sentence that says where, in the card, where
+   the toggle's promise used to be. Not a badge -- it is an instruction, and
+   it has to be readable at a glance rather than shouted in 10px caps. */
+.mp-card .mp-sold{display:block;margin-top:var(--s3);font-size:13px;
+  line-height:1.5;color:var(--ink-2);font-weight:600}
 /* The box on the right. Empty until chosen, a blue tick once it is -- the
    state is never colour alone. */
 .mp-card .mp-box{position:absolute;top:var(--s6);right:var(--s6);
@@ -3373,10 +3382,21 @@ def _module_card(m, tint="blue", rv="") -> str:
     # aria-disabled, not disabled: a disabled button drops out of the tab
     # order, so a keyboard user would never learn the module is coming. This
     # one stays reachable and readable, and the script refuses the click.
-    soon = ' aria-disabled="true"' if m.get("coming_soon") else ""
+    # A module the catalog does not sell on this page -- knowledge base is
+    # sold from the dashboard and approved by a person -- carries its own
+    # sentence instead of a price toggle, and is read-only for the same
+    # reason "Coming soon" is. The script refuses a click on either.
+    if not m.get("self_serve", True) and m.get("sold_note"):
+        foot = f'{foot}<span class="mp-sold">{m["sold_note"]}</span>'
+    soon = (' aria-disabled="true"'
+            if m.get("coming_soon") or not m.get("self_serve", True) else "")
+    # The channel rides on the element, so the stylesheet and anything
+    # reading the page can tell "not sold here" from "not ready yet".
+    sold = (f' data-sold="{m["sold_via"]}"'
+            if not m.get("self_serve", True) and m.get("sold_via") else "")
     return (f'<li class="{rv}">'
             f'<button type="button" class="mp-card mp-tint-{tint}"'
-            f' aria-pressed="false"{soon}'
+            f' aria-pressed="false"{soon}{sold}'
             f' data-key="{m["key"]}" data-usd="{m["price"]}"'
             f' data-cad="{m["price_cad"]}"'
             f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'

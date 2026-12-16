@@ -129,5 +129,8 @@
     "cta": "Book a call",
     "href": "https://calendly.com/hello-voicecaptures/30min"
   },
-  "coming_soon_note": "A module with coming_soon set still shows its card and its price, so the price is public before launch, but the card cannot be switched on: it is not in the total, not in the minutes, and not in the ?modules= link. Clear the flag the day the dashboard can turn it on."
+  "coming_soon_note": "A module with coming_soon set still shows its card and its price, so the price is public before launch, but the card cannot be switched on: it is not in the total, not in the minutes, and not in the ?modules= link. Clear the flag the day the dashboard can turn it on.",
+  "sold_via_notes": {
+    "dashboard_request": "Add from your dashboard after signup. Reviewed within 48 hours, charged only once approved"
+  }
 }
