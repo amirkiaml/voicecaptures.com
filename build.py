@@ -282,6 +282,7 @@ def stamp_assets() -> None:
 # silently leaving the home page saying Canada while the pricing page, the
 # sector pages and the waitlist all say Canada and the United States.
 import demo_gate
+import announcements
 import testimonials
 
 # The self-serve origin, the same one build-pages.py writes into links. Read
@@ -387,6 +388,21 @@ def main():
             print("  index.html  (TESTIMONIALS on, but no approved reviews "
                   "in the feed — section not emitted)")
         SRC.write_text(src, encoding="utf-8")
+
+    # Announcements on the legacy dashboard. Same arrangement again: the
+    # page is hand-maintained, so the mount, the stylesheet and the script
+    # tag go in at build time and the committed page stays as it is with the
+    # flag off.
+    if announcements.enabled():
+        page = announcements.PAGE
+        before = page.read_text(encoding="utf-8")
+        try:
+            after = announcements.apply(before)
+        except announcements.PatchProblem as e:
+            sys.exit(f"ANNOUNCEMENTS: {e}")
+        if after != before:
+            page.write_text(after, encoding="utf-8")
+        print("  dashboard/index.html  (ANNOUNCEMENTS on)")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]
