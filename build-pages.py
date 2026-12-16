@@ -3092,8 +3092,14 @@ MODULAR_CSS = """
   line-height:23px;color:var(--ink-2)}
 /* Last in the card and pushed to the bottom: the price is the thing people
    compare across a row, so it must not drift with the length of the blurb. */
-.mp-card .mp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  margin-top:auto;padding-top:10px}
+.mp-card .mp-meta{display:flex;flex-direction:column;align-items:flex-start;
+  gap:6px;margin-top:auto;padding-top:10px}
+/* The badges sit in their own row ABOVE the price. They used to share the
+   price's line and wrap when a module carried two of them, which pushed the
+   price up by a line and left the row's prices out of step -- the one thing
+   the price is pinned to the bottom to avoid. */
+.mp-card .mp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mp-card .mp-tags:empty{display:none}
 .mp-card .mp-p{font-size:17px;font-weight:800;letter-spacing:-.02em;
   color:var(--ink)}
 .mp-card .mp-bonus,.mp-card .mp-only,.mp-card .mp-soon{font-size:10.5px;font-weight:700;
@@ -3352,8 +3358,9 @@ def _module_card(m, tint="blue", rv="") -> str:
     """One toggle. The prices ride on the element as data-usd/data-cad so the
     currency switch reads them off the DOM; the rendered text is USD, which is
     what a visitor without JavaScript keeps."""
-    bits = [f'<span class="mp-p" data-role="price">'
-            f'+{_money(m["price"])}<span class="mp-per">/mo</span></span>']
+    price = (f'<span class="mp-p" data-role="price">'
+             f'+{_money(m["price"])}<span class="mp-per">/mo</span></span>')
+    bits = []
     if m.get("bonus_minutes"):
         bits.append(f'<span class="mp-bonus">+{m["bonus_minutes"]} min</span>')
     if m.get("canada_only"):
@@ -3377,7 +3384,8 @@ def _module_card(m, tint="blue", rv="") -> str:
             f'<span class="mp-name">{m["name"]}</span>'
             f'<span class="mp-ben">{m["benefit"]}</span>'
             f'{foot}'
-            f'<span class="mp-meta">{"".join(bits)}</span>'
+            f'<span class="mp-meta">'
+            f'<span class="mp-tags">{"".join(bits)}</span>{price}</span>'
             f'</button>'
             f'</li>')
 
