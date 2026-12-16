@@ -109,6 +109,42 @@ const CONTRACT = {
   ]])),
   comingSoon: catalog.modules.filter(m => m.available === false).map(m => m.key),
 };
+/* Which modules a visitor can switch on is the catalog's business, not this
+   test's. knowledge_base was named here as a clickable module; a later
+   catalog marked it available:false and CI failed on a page that was right.
+   So the clickable ones are read off the catalog, and nothing below names a
+   module key.
+
+   The picks avoid taking two members of one `one_of` group, which would
+   clear each other and quietly break the arithmetic. */
+const CLICKABLE = catalog.modules.filter(m => m.available !== false).map(m => m.key);
+const UNAVAILABLE = CONTRACT.comingSoon;
+const groupOf = k => CONTRACT.modules[k][4];
+const distinct = n => {
+  const out = [];
+  for (const k of CLICKABLE) {
+    const g = groupOf(k);
+    if (g && out.some(o => groupOf(o) === g)) continue;
+    out.push(k);
+    if (out.length === n) break;
+  }
+  return out;
+};
+const [PICK_A, PICK_B, PICK_C] = distinct(3);
+/* A pair that must never bill together: the first `one_of` group with two
+   clickable members. Null if the catalog has none, and the checks skip. */
+const PAIR = (() => {
+  for (const g of (catalog.one_of || [])) {
+    const keys = (Array.isArray(g) ? g : (g.keys || [])).filter(k => CLICKABLE.includes(k));
+    if (keys.length >= 2) return keys.slice(0, 2);
+  }
+  return null;
+})();
+const card = k => `.mp-card[data-key="${k}"]`;
+ok(CLICKABLE.length >= 3 && PICK_C,
+   `${CLICKABLE.length} of ${catalog.modules.length} modules are available to click` +
+   ` (${UNAVAILABLE.length} marked coming soon)`);
+
 CONTRACT.base.trial_line = CONTRACT.base.trial_minutes_cap
   ? `${CONTRACT.base.trial_days}-day free trial, up to ${CONTRACT.base.trial_minutes_cap} minutes, add-ons included`
   : `${CONTRACT.base.trial_days}-day free trial, add-ons included`;
@@ -318,42 +354,54 @@ fs.writeFileSync(page_path, built);
     ok((await p.textContent(".mp-hero .lede")).includes("up to 15 minutes"),
        `${label}: and so does the hero, so the cap is not only in the small print`);
 
-    /* Coming soon: priced, readable, reachable by keyboard -- and never on.
-       Playwright will not even click an aria-disabled element, so the click
-       is dispatched directly to prove the handler refuses it too. */
-    const soon = '.mp-card[data-key="backup_assistant"]';
-    eq(await p.getAttribute(soon, "aria-disabled"), "true",
-       `${label}: backup assistant is marked unavailable`);
-    eq((await p.textContent(soon + " .mp-soon")).trim(), "Coming soon",
-       `${label}: and says so on the card`);
-    eq((await p.textContent(soon + ' [data-role="price"]')).trim(),
-       "+$" + CONTRACT.modules.backup_assistant[0] + "/mo",
-       `${label}: its price is still public`);
-    await p.dispatchEvent(soon, "click");
-    eq(await p.getAttribute(soon, "aria-pressed"), "false",
-       `${label}: a click does not switch it on`);
-    await p.focus(soon);
-    eq(await p.evaluate(s => document.activeElement.matches(s), soon), true,
-       `${label}: it is still reachable by keyboard, not dropped from the tab order`);
-    await p.keyboard.press("Space");
-    eq(await p.getAttribute(soon, "aria-pressed"), "false",
-       `${label}: and Space does not either`);
+    /* Unavailable: priced, readable, reachable by keyboard -- and never on,
+       for every module the catalog marks available:false, whichever those
+       are. Playwright will not even click an aria-disabled element, so the
+       click is dispatched directly to prove the handler refuses it too. */
+    ok(UNAVAILABLE.length > 0,
+       `${label}: the catalog marks ${UNAVAILABLE.length || "no"} module(s) unavailable` +
+       ` (${UNAVAILABLE.join(", ") || "none"})`);
+    for (const key of UNAVAILABLE) {
+      const soon = card(key);
+      eq(await p.getAttribute(soon, "aria-disabled"), "true",
+         `${label}: ${key} is marked unavailable`);
+      eq((await p.textContent(soon + " .mp-soon")).trim(), "Coming soon",
+         `${label}: ${key} says so on the card`);
+      eq((await p.textContent(soon + ' [data-role="price"]')).trim(),
+         "+$" + CONTRACT.modules[key][0] + "/mo",
+         `${label}: ${key}'s price is still public`);
+      await p.dispatchEvent(soon, "click");
+      eq(await p.getAttribute(soon, "aria-pressed"), "false",
+         `${label}: a click does not switch ${key} on`);
+      await p.focus(soon);
+      eq(await p.evaluate(s => document.activeElement.matches(s), soon), true,
+         `${label}: ${key} is still reachable by keyboard, not dropped from the tab order`);
+      await p.keyboard.press("Space");
+      eq(await p.getAttribute(soon, "aria-pressed"), "false",
+         `${label}: and Space does not switch ${key} on either`);
+      ok(!(await p.getAttribute("#mp-go", "href")).includes(key),
+         `${label}: ${key} never reaches the checkout link`);
+    }
     eq(await total(p), "$" + CONTRACT.base.price,
-       `${label}: so it never reaches the total`);
-    ok(!(await p.getAttribute("#mp-go", "href")).includes("backup_assistant"),
-       `${label}: or the checkout link`);
+       `${label}: so none of them reach the total`);
+
+    /* And the other direction: everything the catalog says is available is
+       on offer. A module silently disabled is a module nobody can buy. */
+    for (const key of CLICKABLE)
+      ok(await p.$eval(card(key), e => e.getAttribute("aria-disabled") !== "true"),
+         `${label}: ${key} is available and switchable`);
 
     /* Add two and check the arithmetic against the contract, not the page. */
-    await p.click('.mp-card[data-key="calendar_booking"]');
-    await p.click('.mp-card[data-key="knowledge_base"]');
-    const want = CONTRACT.base.price + CONTRACT.modules.calendar_booking[0] +
-                 CONTRACT.modules.knowledge_base[0];
-    const wantMin = CONTRACT.base.minutes + CONTRACT.modules.calendar_booking[2] +
-                    CONTRACT.modules.knowledge_base[2];
+    await p.click(card(PICK_A));
+    await p.click(card(PICK_B));
+    const want = CONTRACT.base.price + CONTRACT.modules[PICK_A][0] +
+                 CONTRACT.modules[PICK_B][0];
+    const wantMin = CONTRACT.base.minutes + CONTRACT.modules[PICK_A][2] +
+                    CONTRACT.modules[PICK_B][2];
     eq(await total(p), "$" + want,
-       `${label}: 19 + 25 + 40 = ${want}`);
+       `${label}: ${CONTRACT.base.price} + ${CONTRACT.modules[PICK_A][0]} + ${CONTRACT.modules[PICK_B][0]} = ${want}`);
     eq(await p.textContent("#mp-mins"), wantMin + " minutes a month",
-       `${label}: 30 + 20 + 20 = ${wantMin} minutes`);
+       `${label}: ${CONTRACT.base.minutes} + ${CONTRACT.modules[PICK_A][2]} + ${CONTRACT.modules[PICK_B][2]} = ${wantMin} minutes`);
     eq(await p.$$eval(".mp-l-mod", n => n.length), 2,
        `${label}: both show up as lines in the summary`);
 
@@ -362,37 +410,39 @@ fs.writeFileSync(page_path, built);
     ok(href.startsWith(presentation.base.href),
        `${label}: the button still goes to self-serve`);
     const picked = new URL(href).searchParams.get("modules").split(",");
-    eq(picked.sort(), ["calendar_booking", "knowledge_base"],
+    eq(picked.sort(), [PICK_A, PICK_B].sort(),
        `${label}: the selection travels as module keys`);
 
     /* Keyboard: Space toggles, because a div never would. */
-    await p.focus('.mp-card[data-key="live_transfer"]');
+    await p.focus(card(PICK_C));
     await p.keyboard.press("Space");
-    eq(await p.getAttribute('.mp-card[data-key="live_transfer"]', "aria-pressed"), "true",
-       `${label}: Space adds a module from the keyboard`);
+    eq(await p.getAttribute(card(PICK_C), "aria-pressed"), "true",
+       `${label}: Space adds ${PICK_C} from the keyboard`);
     await p.keyboard.press("Space");
-    eq(await p.getAttribute('.mp-card[data-key="live_transfer"]', "aria-pressed"), "false",
+    eq(await p.getAttribute(card(PICK_C), "aria-pressed"), "false",
        `${label}: and Space again takes it off`);
 
     /* Two lengths of one feature never bill together. */
-    await p.click('.mp-card[data-key="history_365"]');
-    await p.click('.mp-card[data-key="history_90"]');
-    eq(await p.getAttribute('.mp-card[data-key="history_365"]', "aria-pressed"), "false",
-       `${label}: choosing 90-day history clears the one-year`);
-    eq(await total(p), "$" + (want + CONTRACT.modules.history_90[0]),
-       `${label}: and the total charges for one of them, not both`);
-    await p.click('.mp-card[data-key="history_90"]');
+    if (PAIR) {
+      await p.click(card(PAIR[1]));
+      await p.click(card(PAIR[0]));
+      eq(await p.getAttribute(card(PAIR[1]), "aria-pressed"), "false",
+         `${label}: choosing ${PAIR[0]} clears ${PAIR[1]}`);
+      eq(await total(p), "$" + (want + CONTRACT.modules[PAIR[0]][0]),
+         `${label}: and the total charges for one of them, not both`);
+      await p.click(card(PAIR[0]));
+    }
 
     /* The currency switch reads figures off the page. It must never compute:
        a rate in the script would drift away from what Stripe charges. */
     await openSummary(p);
     await p.click('.mp-cur-b[data-cur="CAD"]');
-    const wantCad = CONTRACT.base.price_cad + CONTRACT.modules.calendar_booking[1] +
-                    CONTRACT.modules.knowledge_base[1];
+    const wantCad = CONTRACT.base.price_cad + CONTRACT.modules[PICK_A][1] +
+                    CONTRACT.modules[PICK_B][1];
     eq(await total(p), "CA$" + wantCad,
        `${label}: CAD total is the catalog's own figures, ${wantCad}`);
-    eq((await p.textContent('.mp-card[data-key="knowledge_base"] [data-role="price"]')).trim(),
-       "+CA$" + CONTRACT.modules.knowledge_base[1] + "/mo",
+    eq((await p.textContent(card(PICK_B) + ' [data-role="price"]')).trim(),
+       "+CA$" + CONTRACT.modules[PICK_B][1] + "/mo",
        `${label}: the cards switch currency too, so the page never shows both`);
     eq(await p.textContent(".mp-packs .mp-pack .mp-pack-p"), "CA$" + CONTRACT.packs[0][2],
        `${label}: so do the minute packs`);
@@ -420,11 +470,22 @@ fs.writeFileSync(page_path, built);
        n.every(e => getComputedStyle(e).paddingTop !== "72px")),
      "nothing else on the page is carrying it either");
   /* Prices line up across a row, whatever the blurbs and footnotes do. */
-  eq(await p.$$eval(".mp-group:first-of-type .mp-grid > li", n => {
-       const tops = n.slice(0, 2).map(li =>
-         Math.round(li.querySelector(".mp-meta").getBoundingClientRect().top));
-       return tops[0] === tops[1];
-     }), true, "desktop: the prices in a row sit on one line");
+  /* Every card in a row, not the first two: a module carrying two badges
+     used to wrap them onto the price's line and push the price up, so the
+     prices in that row stopped lining up. Rows are read off the geometry,
+     since which modules share one depends on the catalog. */
+  eq(await p.$$eval(".mp-grid > li", n => {
+       const rows = new Map();
+       for (const li of n) {
+         const top = Math.round(li.getBoundingClientRect().top);
+         const price = Math.round(
+           li.querySelector(".mp-p").getBoundingClientRect().top);
+         (rows.get(top) || rows.set(top, []).get(top)).push(price);
+       }
+       return [...rows.values()]
+         .filter(r => r.length > 1)
+         .filter(r => new Set(r).size !== 1).length;
+     }), 0, "desktop: the prices in every row sit on one line");
   await p.close();
 
   pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ...US });
@@ -439,10 +500,10 @@ fs.writeFileSync(page_path, built);
      "mobile: and the toggle says so");
   await p.click("#mp-peek");
   eq(await p.$eval("#mp-lines", e => e.hidden), false, "mobile: the toggle opens it");
-  await p.click('.mp-card[data-key="live_transfer"]');
+  await p.click(card(PICK_A));
   eq(await p.textContent("#mp-peek-t"), "1 item added",
      "mobile: the bar says how many are on, singular");
-  await p.click('.mp-card[data-key="backup_voice"]');
+  await p.click(card(PICK_B));
   eq(await p.textContent("#mp-peek-t"), "2 items added", "mobile: and plural");
   await p.click('.mp-step[data-pack="pack20"] [data-step="1"]');
   eq(await p.textContent("#mp-peek-t"), "3 items added",
@@ -584,12 +645,12 @@ fs.writeFileSync(page_path, built);
        n => new Set(n.map(e => [...e.classList].find(c => /^rv-s\d$/.test(c)))).size > 1),
      "and a beat apart, not all at once");
   /* The rolling total: catch it mid-flight, then let it land. */
-  await mp.click('.mp-card[data-key="knowledge_base"]');
+  await mp.click(card(PICK_A));
   const midway = await mp.textContent("#mp-total");
   ok(await mp.$eval("#mp-total", e => e.hasAttribute("data-rolling")),
      "the total marks itself as moving while it rolls");
   const landed = await total(mp);
-  eq(landed, "$" + (CONTRACT.base.price + CONTRACT.modules.knowledge_base[0]),
+  eq(landed, "$" + (CONTRACT.base.price + CONTRACT.modules[PICK_A][0]),
      "and lands on the right number");
   ok(midway !== landed, "it rolls to it rather than cutting");
   await mp.close();
@@ -600,9 +661,9 @@ fs.writeFileSync(page_path, built);
   mp = await mctx.newPage();
   await mp.goto("file://" + page_path);
   await mp.waitForTimeout(250);
-  await mp.click('.mp-card[data-key="knowledge_base"]');
+  await mp.click(card(PICK_A));
   eq(await mp.textContent("#mp-total"),
-     "$" + (CONTRACT.base.price + CONTRACT.modules.knowledge_base[0]),
+     "$" + (CONTRACT.base.price + CONTRACT.modules[PICK_A][0]),
      "with reduced motion the total is simply correct, immediately");
   eq(await mp.$eval("#mp-total", e => e.hasAttribute("data-rolling")), false,
      "and never claims to be rolling");
