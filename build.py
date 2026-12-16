@@ -282,6 +282,7 @@ def stamp_assets() -> None:
 # silently leaving the home page saying Canada while the pricing page, the
 # sector pages and the waitlist all say Canada and the United States.
 import demo_gate
+import testimonials
 
 # The self-serve origin, the same one build-pages.py writes into links. Read
 # from there rather than repeated, so there is still one place it is written.
@@ -362,6 +363,30 @@ def main():
             demo_gate.block("en", DEMO_HOST, "home", wrap_vctalk=True) + marker)
         SRC.write_text(src, encoding="utf-8")
         print("  index.html  (demo gate written: DEMO_GATE on)")
+
+    # Testimonials, same arrangement again: approved reviews come from the
+    # dashboard's feed, committed as reviews/approved.json, and the section
+    # goes into the hand-maintained home page at build time. Strip first, so
+    # a rebuild replaces the section instead of stacking a second one.
+    if testimonials.enabled():
+        src = testimonials.strip(src)
+        reviews = testimonials.load()
+        section = testimonials.block(reviews)
+        if section:
+            marker = '<section id="contact"'
+            if src.count(marker) != 1:
+                sys.exit(f"TESTIMONIALS: expected exactly one {marker} in "
+                         f"index.html, found {src.count(marker)}.")
+            src = src.replace(marker, section + marker)
+            print(f"  index.html  ({len(reviews)} testimonial(s) written: "
+                  "TESTIMONIALS on)")
+        else:
+            # Nothing approved yet. Not an error: it is every build until the
+            # first review clears the queue, and a heading over no quotes
+            # reads worse than no section.
+            print("  index.html  (TESTIMONIALS on, but no approved reviews "
+                  "in the feed — section not emitted)")
+        SRC.write_text(src, encoding="utf-8")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]
