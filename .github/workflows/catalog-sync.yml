@@ -60,38 +60,52 @@ jobs:
           MODULAR_PRICING=1 python3 build.py
           git checkout -- . ':!pricing/modules-catalog.json'
 
+      - name: Put it on the branch
+        id: push
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.fetch.outputs.version }}
+        run: |
+          bash scripts/catalog_sync_push.sh catalog-sync "$VERSION" >> "$GITHUB_OUTPUT"
+
+      # The pull request is opened with a personal access token, not with
+      # GITHUB_TOKEN. GitHub deliberately does not start workflow runs for
+      # events raised by GITHUB_TOKEN -- it is how it stops a workflow
+      # triggering itself forever -- and this repo's tests run on
+      # `pull_request`, so a pull request opened by the default token arrives
+      # with no checks at all. Which is the one thing a pricing change should
+      # never arrive without.
+      #
+      # Without the secret the job still works and still opens the pull
+      # request; it just says plainly that the checks will not run, rather
+      # than leaving someone to notice the blank checks tab.
       - name: Open or update the pull request
         if: steps.fetch.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          HAVE_PAT: ${{ secrets.CATALOG_SYNC_TOKEN != '' }}
           VERSION: ${{ steps.fetch.outputs.version }}
           BODY: ${{ steps.fetch.outputs.body }}
+          PUSHED: ${{ steps.push.outputs.pushed }}
         run: |
           set -euo pipefail
-          git config user.name "catalog-sync"
-          git config user.email "noreply@voicecaptures.com"
+          if [ "$HAVE_PAT" != "true" ]; then
+            echo "::warning::CATALOG_SYNC_TOKEN is not set, so this pull request" \
+                 "will have no checks. See .github/workflows/catalog-sync.yml."
+          fi
 
-          # One branch, reused. A second price change before the first is
-          # merged updates the same pull request rather than opening another.
-          git checkout -B catalog-sync
-          git add pricing/modules-catalog.json
-          git commit -m "Catalog ${VERSION}
-
-          Published module catalog, copied byte for byte from
-          api.voicecaptures.com. Opened automatically by catalog-sync.
-
-          Merge AFTER the live reprice, not before."
-          git push --force-with-lease origin catalog-sync
-
-          if gh pr view catalog-sync --json number >/dev/null 2>&1; then
-            gh pr edit catalog-sync \
-              --title "Catalog ${VERSION}" \
-              --body "${BODY}"
-            echo "updated the open pull request"
+          # An existing open pull request is updated rather than duplicated,
+          # and one is opened even when nothing was pushed -- the branch can
+          # be sitting there correct with its pull request closed by hand.
+          NUM=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY%%/*}:catalog-sync&state=open" \
+                  --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/pulls/${NUM}" \
+              -f title="Catalog ${VERSION}" -f body="${BODY}" >/dev/null
+            echo "updated #${NUM} (pushed=${PUSHED})"
           else
-            gh pr create \
-              --base main --head catalog-sync \
-              --title "Catalog ${VERSION}" \
-              --body "${BODY}"
-            echo "opened a pull request"
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pulls" \
+              -f title="Catalog ${VERSION}" -f head="catalog-sync" \
+              -f base="main" -f body="${BODY}" --jq '.number' \
+              | xargs -I{} echo "opened #{} (pushed=${PUSHED})"
           fi
