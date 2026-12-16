@@ -1,0 +1,204 @@
+# Launch day: every flag on this site, what it moves, and how to put it back
+
+Last checked against `main` on 16 December 2026.
+
+Every flag here is a **build flag**, not a runtime switch. Nothing on the live
+site reads an environment variable: the flag changes what the build writes
+into the committed HTML, and GitHub Pages serves whatever is committed on
+`main`. So flipping a flag means *run the build with it, commit the result,
+push*, and rolling back means *rebuild without it and commit*, or revert that
+commit. There is no switch to flick in a hosting panel, and nothing to redeploy.
+
+Two consequences worth holding on to:
+
+- **A flag that is on and a build that is not run are the same as off.** The
+  flag only affects a build you actually run.
+- **Rollback is a git operation**, which means it is instant, reviewable, and
+  can be done from a phone (`git revert`). That is the point of doing it this
+  way.
+
+## The order to flip them
+
+Each one stands on its own, but three of them wait on something outside this
+repo. Suggested order, least coupled first:
+
+| # | Flag | Waits on |
+|---|---|---|
+| 1 | `TESTIMONIALS` | an approved review in the feed |
+| 2 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` |
+| 3 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` |
+| 4 | `DEMO_GATE` | the self-serve `/demo-gate` endpoint |
+| 5 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
+
+`MODULAR_PRICING` is last because it is the only one a visitor cannot miss.
+
+---
+
+## 1. `TESTIMONIALS` — customer reviews on the home page
+
+```bash
+TESTIMONIALS=1 python3 build.py
+git add -A && git commit -m "Testimonials on" && git push
+```
+
+**What moves:** a "What customers say" section on `index.html`, above the
+contact form, built from `reviews/approved.json`. Three cards per row on
+desktop, stacked on a phone. Every card carries "Received bonus minutes for
+leaving a review."
+
+**What it needs first:** an approved review in the feed. The committed feed is
+empty, and with an empty feed the build writes **nothing** — no heading, no
+empty card. So turning this on today is a no-op, which is also the cheapest
+way to test it: run the build, see `index.html` unchanged.
+
+**Check it worked:** `git diff --stat` shows `index.html`, and the page has one
+`<!--testimonials:start-->` marker.
+
+**Roll back:** `git revert` the commit. Taking a single review down is not a
+rollback — remove it from `reviews/approved.json` and rebuild, and the section
+disappears by itself when the last one goes.
+
+## 2. `ANNOUNCEMENTS` — product news on the legacy dashboard
+
+```bash
+ANNOUNCEMENTS=1 python3 build.py
+git add -A && git commit -m "Announcements on" && git push
+```
+
+**What moves:** about 40 lines into `dashboard/index.html` — a mount point, a
+stylesheet and a `<script>` tag for `dashboard/announcements.js`, plus one call
+in `load()`. Legacy and hand-built lines then see the announcements sent to the
+"Legacy and hand-built lines" audience: a dismissible banner and a What's new
+list.
+
+**What it needs first:** nothing, strictly. While the Dashboard's
+`FEATURE_ANNOUNCEMENTS` is off the endpoint 404s and the page renders nothing
+and says nothing, so this can go on before they do. It is only *visible* once
+they turn theirs on and publish something.
+
+**Check it worked:** sign in to `/dashboard/`, and the network tab shows one
+`GET /api/dashboard/v2/announcements` per page load.
+
+**Roll back:** `git revert`. Nothing is stored in the browser, so there is no
+state to clear.
+
+## 3. `MODULES_BILLING_VIEW` — Billing for a customer on modules
+
+*Lands with PR #174; the commands below work once that is merged.*
+
+```bash
+MODULES_BILLING_VIEW=1 python3 build.py
+git add -A && git commit -m "Modular billing on" && git push
+```
+
+**What moves:** about 27 lines into `dashboard/index.html` — the stylesheet,
+the `<script>` tag for `dashboard/billing-modular.js` and one call inside
+`renderV2Bill()`. A customer on modules then sees what they pay for, the
+total with tax named, the minute packs and Manage my plan, in place of a card
+that had a usage meter and little else.
+
+**What it needs first:** the Dashboard's own `MODULES_BILLING_VIEW` (their
+#277) and `FEATURE_MINUTE_PACKS` (their #273). Without them the payload
+carries neither `modular` nor `minutePacks` and this renders nothing, so again
+it is safe to go first.
+
+**Check it worked:** a modular customer's Billing card shows "What you pay for"
+with amounts in their own currency; a Lite customer's card is unchanged.
+
+**Roll back:** `git revert`. Nobody is mid-purchase in this code: the buy
+button hands off to Stripe, which does not care what the page says.
+
+## 4. `DEMO_GATE` — the form in front of the demo
+
+```bash
+DEMO_GATE=1 python3 build.py          # home page
+DEMO_GATE=1 python3 build_persian.py  # /persian
+git add -A && git commit -m "Demo gate on" && git push
+```
+
+**Both commands.** The Persian page is built by its own script, and running
+only the first leaves `/persian` ungated — an open demo next to a gated one.
+
+**What moves:** ~334 lines into `index.html` and ~339 into `persian/index.html`:
+a dialog asking for an email, an optional phone number and an optional consent
+tick, in English and in Farsi. The demo does not start until the endpoint
+accepts the submission. A returning visitor is remembered and not asked again.
+
+**What it needs first:** the self-serve `/demo-gate` endpoint live with its own
+flag on. Until then every visitor is refused and **nobody can try the demo** —
+this is the one flag that can cost you leads if it goes first. Flip the
+endpoint on, test it, then flip this.
+
+**The companion flag, `DEMO_GATE_FAIL_OPEN`:** off by default, meaning a
+visitor whose submission fails sees an error and can retry. On means nobody is
+ever refused a demo because the server had a bad minute, and the lead is lost
+silently instead. It is a product call. Leave it off unless the endpoint
+proves flaky in the field.
+
+**Check it worked:** open the home page in a private window — the demo asks for
+an email first, and `hello@voicecaptures.com` gets a note when the call ends.
+Then do the same on `/persian`, in Farsi.
+
+**Roll back:** `git revert`. Submissions already made stay in the self-serve
+database under their own 12-month retention; the website holds none of it.
+
+## 5. `MODULAR_PRICING` — the calculator in place of the plan grid
+
+```bash
+MODULAR_PRICING=1 python3 build-pages.py   # writes the pages
+MODULAR_PRICING=1 python3 build.py         # then guards them, feed, schema
+git add -A && git commit -m "Modular pricing on" && git push
+```
+
+**Both commands, in this order.** `build.py` does not build the pages: run it
+alone and it will happily guard the old ones and tell you nothing.
+
+**What moves — the largest flag here, eight files:**
+
+| File | Off | On |
+|---|---|---|
+| `pricing/index.html` | Personal / Lite / Pro grid, CAD | the calculator, USD with a CAD switch |
+| pricing structured data | three CAD plan Offers | one USD Offer, the base line |
+| `products.csv` (the ChatGPT feed) | three CAD rows, `["CA"]` | one row, `19.00 USD`, `["CA","US"]` |
+| `index.html` | `areaServed` Canada | Canada + United States |
+| five sector pages | `areaServed` Canada, "in Canada" | Canada + United States, "in Canada or the US" |
+
+**What it needs first:** the backend actually selling modules, Stripe prices
+matching the catalog's CAD figures, and self-serve reading `?modules=` and
+`&minutes=` from the calculator's trial button. The page is the shop window;
+everything behind it has to be open.
+
+**Check it worked:** `/pricing/` shows the calculator, the currency switch
+defaults to CAD on a Canadian browser, and the trial button carries the chosen
+modules into self-serve.
+
+**Roll back:** `git revert` the commit. This is the flag most worth reverting
+rather than rebuilding, because it moves eight files at once and a revert puts
+all eight back together.
+
+---
+
+## Flags that are not launch switches
+
+- `MODULES_CATALOG` — points the build at another catalog file. For tests and
+  dry runs. Never set in a real build.
+- `REVIEWS_FEED` — the same, for the reviews feed.
+
+## The dependency map in one place
+
+| This flag | is useless until | and is harmless before it |
+|---|---|---|
+| `TESTIMONIALS` | a review is approved and in the feed | yes — no reviews, no section |
+| `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` | yes — a 404 renders nothing |
+| `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` + `FEATURE_MINUTE_PACKS` | yes — no payload, no sections |
+| `DEMO_GATE` | the self-serve `/demo-gate` endpoint | **no — it blocks the demo** |
+| `MODULAR_PRICING` | modules sellable end to end | **no — it is the whole pricing page** |
+
+## Before you flip anything
+
+```bash
+for t in tests/*.test.js; do node "$t" > /dev/null || echo "FAIL $t"; done
+```
+
+Every test runs against both states of every flag it covers, so a green suite
+means the flag-on page is the one that was tested, not a guess.

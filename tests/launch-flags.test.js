@@ -1,0 +1,99 @@
+/* docs/launch-flags.md says how to turn this site on. This keeps it true.
+ *   node tests/launch-flags.test.js
+ *
+ * A launch-day list is read once, under pressure, by somebody who will not
+ * be reading the source next to it. The failure it has to be protected from
+ * is quiet: a flag added or renamed in the build and never written down, so
+ * the list looks complete and is not. Every flag the build reads must appear
+ * in the doc, with the command that flips it and the way back.
+ */
+const fs = require("fs"), path = require("path"), assert = require("assert");
+let pass = 0;
+const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  \u2713", m); };
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  \u2713", m); };
+
+const root = path.join(__dirname, "..");
+const doc = fs.readFileSync(path.join(root, "docs/launch-flags.md"), "utf8");
+
+/* Every environment variable the build reads, from the build itself. */
+const flags = new Set();
+for (const f of fs.readdirSync(root).filter(f => f.endsWith(".py"))) {
+  const src = fs.readFileSync(path.join(root, f), "utf8");
+  for (const m of src.matchAll(/os\.environ(?:\.get)?\(\s*"([A-Z][A-Z_0-9]*)"/g))
+    flags.add(m[1]);
+}
+ok(flags.size >= 5, `the build reads ${flags.size} flags: ${[...flags].sort().join(", ")}`);
+
+console.log("Every flag the build reads is in the launch list");
+for (const f of [...flags].sort())
+  ok(doc.includes("`" + f + "`"), `${f} is written down`);
+
+console.log("Each launch flag says how to flip it and how to get back");
+for (const f of [...flags].sort()) {
+  /* The two test-only overrides are named in their own section; they are not
+     launch switches and have no commands. */
+  if (/^(MODULES_CATALOG|REVIEWS_FEED)$/.test(f)) {
+    ok(doc.split(/\n## /).some(s =>
+         s.startsWith("Flags that are not launch switches") &&
+         s.includes("`" + f + "`")),
+       `${f} is marked as a test override, not a switch`);
+    continue;
+  }
+  /* Its own section, found by its heading -- the flag's name also appears
+     in the order table and the dependency map, which carry no commands. */
+  const sections = doc.split(/\n## /);
+  const section = sections.find(s => s.split("\n")[0].includes("`" + f + "`"))
+               || sections.find(s => s.includes("`" + f + "`"));
+  /* The companion flag has no command of its own: it changes how the gate
+     behaves when the endpoint fails, and what it needs written down is the
+     default and what the other setting costs. */
+  if (f === "DEMO_GATE_FAIL_OPEN") {
+    ok(section && /off by default/.test(section),
+       "DEMO_GATE_FAIL_OPEN says which way it sits by default");
+    ok(section && /lost silently|lose the lead|lost/.test(section),
+       "and what turning it on costs");
+    continue;
+  }
+  ok(section && new RegExp(f + "=1").test(section),
+     `${f} has the command that turns it on`);
+  ok(section && /Roll back|roll back/.test(section),
+     `${f} says how to roll it back`);
+}
+
+console.log("The things that cost money if they go first are marked");
+{
+  /* DEMO_GATE before the endpoint means nobody can try the demo, and
+     MODULAR_PRICING before the backend means a shop window onto a shut shop.
+     Both are called out, in bold, in the dependency table. */
+  const table = doc.split(/\n## /).find(s => s.startsWith("The dependency map"));
+  ok(table, "there is a dependency map");
+  ok(/DEMO_GATE[^\n]*\*\*no/.test(table),
+     "DEMO_GATE is marked as NOT harmless before its endpoint");
+  ok(/MODULAR_PRICING[^\n]*\*\*no/.test(table),
+     "and so is MODULAR_PRICING");
+}
+
+console.log("The build order that has caught people out is in there");
+{
+  const own = f => doc.split(/\n## /).find(s => s.split("\n")[0].includes("`" + f + "`"));
+  const sec = own("MODULAR_PRICING");
+  ok(/build-pages\.py[\s\S]*build\.py/.test(sec),
+     "build-pages.py comes before build.py, in that order");
+  ok(/does not build the pages/.test(sec),
+     "with the reason spelled out");
+  const gate = own("DEMO_GATE");
+  ok(/build_persian\.py/.test(gate),
+     "and the demo gate names the Persian build, which is a second command");
+}
+
+console.log("It does not promise a switch that does not exist");
+{
+  ok(/build flag/.test(doc) && /committed/.test(doc),
+     "it says plainly that flipping means building and committing");
+  /* "Render" the hosting service, not "renders nothing": matched as a whole
+     word, case-sensitive, and not when it is a verb. */
+  ok(!/Cloudflare dashboard|environment variable on the host|\bRender\b(?! nothing)/.test(doc),
+     "and never sends anyone to a hosting panel to flick something");
+}
+
+console.log(`\n${pass} checks passed`);
