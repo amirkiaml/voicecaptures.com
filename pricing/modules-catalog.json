@@ -1,8 +1,10 @@
 {
-  "version": "0000000000000000",
+  "version": "b998e22fe0c67600",
   "schema": 1,
   "base": {
     "key": "personal_line",
+    "label": "Personal line",
+    "plan_key": "personal",
     "price_month": {
       "USD": 19,
       "CAD": 26
@@ -13,22 +15,20 @@
       "days": 7,
       "minutes": 15,
       "modules_included": true
-    },
-    "label": "Personal line",
-    "plan_key": "personal"
+    }
   },
   "modules": [
     {
       "key": "caller_confirmation",
       "label": "Caller confirmation",
+      "description": "Callers get a confirmation after they leave a message (a text in Canada; email elsewhere, later).",
       "price_month": {
         "USD": 15,
         "CAD": 21
       },
       "bonus_minutes": 0,
       "countries": [
-        "CA",
-        "US"
+        "CA"
       ],
       "available": true,
       "lookup_key": "mod_caller_confirmation_month"
@@ -36,6 +36,7 @@
     {
       "key": "calendar_booking",
       "label": "Calendar booking",
+      "description": "Callers book straight into your Google Calendar.",
       "price_month": {
         "USD": 25,
         "CAD": 34
@@ -50,7 +51,8 @@
     },
     {
       "key": "owner_email",
-      "label": "Email to you and your team",
+      "label": "Email to owner and team",
+      "description": "Every message emailed to you and your team.",
       "price_month": {
         "USD": 10,
         "CAD": 14
@@ -71,6 +73,7 @@
     {
       "key": "knowledge_base",
       "label": "Knowledge base",
+      "description": "Answers questions about your business: services, prices, hours.",
       "price_month": {
         "USD": 40,
         "CAD": 55
@@ -80,12 +83,13 @@
         "CA",
         "US"
       ],
-      "available": true,
+      "available": false,
       "lookup_key": "mod_knowledge_base_month"
     },
     {
       "key": "live_transfer",
       "label": "Live transfer",
+      "description": "Urgent calls ring through to you live.",
       "price_month": {
         "USD": 15,
         "CAD": 21
@@ -101,6 +105,7 @@
     {
       "key": "missed_call_textback",
       "label": "Missed-call text-back",
+      "description": "Texts back people who hang up before leaving a message.",
       "price_month": {
         "USD": 10,
         "CAD": 14
@@ -115,6 +120,7 @@
     {
       "key": "history_90",
       "label": "90-day history",
+      "description": "Keep your calls and messages for 90 days.",
       "price_month": {
         "USD": 19,
         "CAD": 26
@@ -129,7 +135,8 @@
     },
     {
       "key": "history_365",
-      "label": "One-year history",
+      "label": "1-year history",
+      "description": "Keep your calls and messages for a year.",
       "price_month": {
         "USD": 49,
         "CAD": 67
@@ -145,6 +152,7 @@
     {
       "key": "audio_recordings",
       "label": "Audio recordings",
+      "description": "Listen to every call's recording (the dashboard's Recordings & transcripts).",
       "price_month": {
         "USD": 15,
         "CAD": 21
@@ -160,6 +168,7 @@
     {
       "key": "caller_sentiment",
       "label": "Caller sentiment",
+      "description": "See how each caller felt about the call.",
       "price_month": {
         "USD": 9,
         "CAD": 12
@@ -175,6 +184,7 @@
     {
       "key": "backup_voice",
       "label": "Backup voice",
+      "description": "A second voice that takes over if the first one fails (Vapi's voice fallback).",
       "price_month": {
         "USD": 9,
         "CAD": 12
@@ -190,6 +200,7 @@
     {
       "key": "backup_assistant",
       "label": "Backup assistant",
+      "description": "A standby assistant that answers if yours is down.",
       "price_month": {
         "USD": 50,
         "CAD": 69
