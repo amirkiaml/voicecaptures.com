@@ -47,6 +47,81 @@ if (committed.version === "0".repeat(16)) {
   console.log("    note: never synced yet — the first sync run replaces it");
 }
 
+/* ------------------------------ the names the catalog actually uses --- */
+/* Four field names in modules_data.py were guessed from the brief before
+ * the published catalog could be read, and two were wrong in the worst way:
+ * they lost data instead of failing. `bonus_minutes` was read as
+ * `minutes_included`, so calendar booking silently dropped its +20 minutes,
+ * and the extra-BCC price was read as a nested `extra` object rather than
+ * `price_per_extra_bcc_month`, so it was never read at all. Nothing was red:
+ * a field that is not there just reads as absent.
+ *
+ * This feeds the adapter a catalog written the way the real one is written
+ * and checks the values come out, so the next guess fails here instead of on
+ * the page. The fixture is deliberately NOT the synced file: it is a small
+ * one with known numbers, so it asserts the reading and not the prices. */
+console.log("The adapter reads the published field names");
+{
+  const fixture = {
+    version: "1234567890abcdef", schema: 1,
+    base: { key: "personal_line", label: "Fixture line", plan_key: "personal",
+            price_month: { USD: 11, CAD: 12 }, minutes: 33,
+            lookup_key: "mod_base_month",
+            trial: { days: 5, minutes: 7, modules_included: true } },
+    modules: [
+      { key: "with_bonus", label: "Bonus module",
+        description: "A described module.",
+        price_month: { USD: 13, CAD: 14 }, bonus_minutes: 42,
+        countries: ["CA", "US"], available: true, lookup_key: "mod_with_bonus_month" },
+      { key: "with_bcc", label: "BCC module", description: "Another.",
+        price_month: { USD: 15, CAD: 16 },
+        price_per_extra_bcc_month: { USD: 17, CAD: 18 },
+        bcc_lookup_key: "mod_with_bcc_bcc_month", bonus_minutes: 0,
+        countries: ["CA"], available: false, lookup_key: "mod_with_bcc_month" },
+    ],
+    one_of: [["with_bonus", "with_bcc"]],   // bare lists, as published
+    packs: [{ minutes: 9, price: { USD: 19, CAD: 20 }, lookup_key: "mod_pack_9" }],
+    countries: { CA: { currency: "CAD", sms: true }, US: { currency: "USD", sms: false } },
+  };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cs-fix-"));
+  fs.mkdirSync(path.join(dir, "pricing"));
+  fs.writeFileSync(path.join(dir, "pricing", "modules-catalog.json"),
+                   JSON.stringify(fixture, null, 2));
+  // No wording at all, so every name and blurb must come from the catalog.
+  fs.writeFileSync(path.join(dir, "pricing", "modules-presentation.json"),
+                   JSON.stringify({ groups: [], modules: {}, notes: [], base: {} }));
+  fs.copyFileSync(path.join(root, "modules_data.py"), path.join(dir, "modules_data.py"));
+
+  const r = cp.spawnSync("python3", ["-c", `
+import json, modules_data as md
+print(json.dumps({"base": md.base(), "modules": md.modules(), "packs": md.packs()}))
+`], { cwd: dir, encoding: "utf8" });
+  eq(r.status, 0, `the adapter reads a published-shaped catalog (${(r.stderr || "").trim().split("\n").pop()})`);
+  const got = JSON.parse(r.stdout);
+  const mod = Object.fromEntries(got.modules.map(m => [m.key, m]));
+
+  eq(mod.with_bonus.bonus_minutes, 42, "bonus_minutes is read (NOT minutes_included)");
+  eq(mod.with_bcc.extra && mod.with_bcc.extra.price, 17,
+     "price_per_extra_bcc_month is read as the extra USD price");
+  eq(mod.with_bcc.extra && mod.with_bcc.extra.price_cad, 18, "and its CAD price");
+  eq(mod.with_bcc.extra && mod.with_bcc.extra.lookup_key, "mod_with_bcc_bcc_month",
+     "with its own Stripe lookup key");
+  eq(mod.with_bonus.name, "Bonus module", "label is the name when there is no wording");
+  eq(mod.with_bonus.benefit, "A described module.",
+     "and description is the blurb, so a new module is not a blank card");
+  eq(got.base.name, "Fixture line", "the base reads its label too");
+  eq([got.base.price, got.base.minutes, got.base.trial_days, got.base.trial_minutes_cap],
+     [11, 33, 5, 7], "and its price, minutes and trial");
+  eq(mod.with_bcc.coming_soon, true, "available:false is what makes a card Coming soon");
+  eq(mod.with_bcc.canada_only, true, "countries:[CA] is what makes it Canada only");
+  eq(mod.with_bonus.exclusive_group, mod.with_bcc.exclusive_group,
+     "one_of written as a bare list still pairs the two");
+  ok(mod.with_bonus.exclusive_group, "under some group name");
+  eq([got.packs[0].minutes, got.packs[0].price, got.packs[0].price_cad], [9, 19, 20],
+     "and a pack's minutes and both prices");
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 /* --------------------------------- the wording file agrees with it --- */
 /* catalog-sync run #2 failed here, in the build step, because the wording
  * file called two modules missed_call_text_back and owner_team_email while

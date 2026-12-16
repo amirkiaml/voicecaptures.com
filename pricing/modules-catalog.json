@@ -1,198 +1,213 @@
 {
-  "schema": 1,
   "version": "0000000000000000",
+  "schema": 1,
   "base": {
-    "key": "personal",
-    "name": "Personal line",
+    "key": "personal_line",
     "price_month": {
       "USD": 19,
       "CAD": 26
     },
     "minutes": 30,
-    "lookup_key": "personal_month",
+    "lookup_key": "mod_base_month",
     "trial": {
       "days": 7,
       "minutes": 15,
-      "includes_modules": true
-    }
+      "modules_included": true
+    },
+    "label": "Personal line",
+    "plan_key": "personal"
   },
   "modules": [
     {
       "key": "caller_confirmation",
-      "name": "Caller confirmation",
+      "label": "Caller confirmation",
       "price_month": {
         "USD": 15,
         "CAD": 21
       },
-      "lookup_key": "module_caller_confirmation_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_caller_confirmation_month"
     },
     {
       "key": "calendar_booking",
-      "name": "Calendar booking",
+      "label": "Calendar booking",
       "price_month": {
         "USD": 25,
         "CAD": 34
       },
-      "lookup_key": "module_calendar_booking_month",
-      "available": true,
+      "bonus_minutes": 20,
       "countries": [
         "CA",
         "US"
       ],
-      "minutes_included": 20
+      "available": true,
+      "lookup_key": "mod_calendar_booking_month"
     },
     {
       "key": "owner_email",
-      "name": "Email to you and your team",
+      "label": "Email to you and your team",
       "price_month": {
         "USD": 10,
         "CAD": 14
       },
-      "lookup_key": "module_owner_email_month",
-      "available": true,
+      "price_per_extra_bcc_month": {
+        "USD": 5,
+        "CAD": 7
+      },
+      "bcc_lookup_key": "mod_owner_email_bcc_month",
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
       ],
-      "extra": {
-        "price_month": {
-          "USD": 5,
-          "CAD": 7
-        },
-        "per": "each extra address"
-      }
+      "available": true,
+      "lookup_key": "mod_owner_email_month"
     },
     {
       "key": "knowledge_base",
-      "name": "Knowledge base",
+      "label": "Knowledge base",
       "price_month": {
         "USD": 40,
         "CAD": 55
       },
-      "lookup_key": "module_knowledge_base_month",
-      "available": true,
+      "bonus_minutes": 20,
       "countries": [
         "CA",
         "US"
       ],
-      "minutes_included": 20
+      "available": true,
+      "lookup_key": "mod_knowledge_base_month"
     },
     {
       "key": "live_transfer",
-      "name": "Live transfer",
+      "label": "Live transfer",
       "price_month": {
         "USD": 15,
         "CAD": 21
       },
-      "lookup_key": "module_live_transfer_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_live_transfer_month"
     },
     {
       "key": "missed_call_textback",
-      "name": "Missed-call text-back",
+      "label": "Missed-call text-back",
       "price_month": {
         "USD": 10,
         "CAD": 14
       },
-      "lookup_key": "module_missed_call_textback_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_missed_call_textback_month"
     },
     {
       "key": "history_90",
-      "name": "90-day history",
+      "label": "90-day history",
       "price_month": {
         "USD": 19,
         "CAD": 26
       },
-      "lookup_key": "module_history_90_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_history_90_month"
     },
     {
       "key": "history_365",
-      "name": "One-year history",
+      "label": "One-year history",
       "price_month": {
         "USD": 49,
         "CAD": 67
       },
-      "lookup_key": "module_history_365_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_history_365_month"
     },
     {
       "key": "audio_recordings",
-      "name": "Audio recordings",
+      "label": "Audio recordings",
       "price_month": {
         "USD": 15,
         "CAD": 21
       },
-      "lookup_key": "module_audio_recordings_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_audio_recordings_month"
     },
     {
       "key": "caller_sentiment",
-      "name": "Caller sentiment",
+      "label": "Caller sentiment",
       "price_month": {
         "USD": 9,
         "CAD": 12
       },
-      "lookup_key": "module_caller_sentiment_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_caller_sentiment_month"
     },
     {
       "key": "backup_voice",
-      "name": "Backup voice",
+      "label": "Backup voice",
       "price_month": {
         "USD": 9,
         "CAD": 12
       },
-      "lookup_key": "module_backup_voice_month",
-      "available": true,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": true,
+      "lookup_key": "mod_backup_voice_month"
     },
     {
       "key": "backup_assistant",
-      "name": "Backup assistant",
+      "label": "Backup assistant",
       "price_month": {
         "USD": 50,
         "CAD": 69
       },
-      "lookup_key": "module_backup_assistant_month",
-      "available": false,
+      "bonus_minutes": 0,
       "countries": [
         "CA",
         "US"
-      ]
+      ],
+      "available": false,
+      "lookup_key": "mod_backup_assistant_month"
     }
+  ],
+  "one_of": [
+    [
+      "history_90",
+      "history_365"
+    ]
   ],
   "packs": [
     {
@@ -201,7 +216,7 @@
         "USD": 20,
         "CAD": 27
       },
-      "lookup_key": "pack_20"
+      "lookup_key": "mod_pack_20"
     },
     {
       "minutes": 50,
@@ -209,7 +224,7 @@
         "USD": 45,
         "CAD": 62
       },
-      "lookup_key": "pack_50"
+      "lookup_key": "mod_pack_50"
     },
     {
       "minutes": 100,
@@ -217,16 +232,7 @@
         "USD": 80,
         "CAD": 110
       },
-      "lookup_key": "pack_100"
-    }
-  ],
-  "one_of": [
-    {
-      "name": "history",
-      "keys": [
-        "history_90",
-        "history_365"
-      ]
+      "lookup_key": "mod_pack_100"
     }
   ],
   "countries": {

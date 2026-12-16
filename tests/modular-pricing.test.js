@@ -101,7 +101,10 @@ const CONTRACT = {
   packs: catalog.packs.map(p => [p.minutes, p.price.USD, p.price.CAD]),
   groups: Object.fromEntries((presentation.groups || []).map(g => [g.key, g.members])),
   modules: Object.fromEntries(catalog.modules.map(m => [m.key, [
-    m.price_month.USD, m.price_month.CAD, m.minutes_included || 0,
+    // `bonus_minutes` is the published name; `minutes_included` was a guess
+    // that silently read as zero and cost calendar booking its +20 minutes.
+    m.price_month.USD, m.price_month.CAD,
+    m.bonus_minutes || m.minutes_included || 0,
     (m.countries || []).join() === "CA", oneOf[m.key] || null,
   ]])),
   comingSoon: catalog.modules.filter(m => m.available === false).map(m => m.key),
