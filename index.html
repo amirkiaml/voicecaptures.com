@@ -2303,7 +2303,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 </script>
 
 <script src="/attr.js?v=be2472c6" defer></script>
-<script type="module" src="/talk.js?v=5d9f3ecc"></script>
+<script type="module" src="/talk.js?v=396bfd83"></script>
 
 <!--demo-gate:start-->
 <style>
@@ -2402,7 +2402,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
    button through it, so neither needs to know any of this. */
 (function(){
   "use strict";
-  var CFG = {"endpoint": "https://build.voicecaptures.com/demo-gate", "consent_version": "demo-gate-2026-12-15", "page": "home", "lang": "en", "fail_open": false, "wrap_vctalk": true, "disposable": ["mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "throwawaymail.com", "sharklasers.com", "trashmail.com", "getnada.com", "dispostable.com", "maildrop.cc", "mailnesia.com", "fakeinbox.com", "moakt.com", "emailondeck.com", "mintemail.com", "spam4.me", "grr.la", "mohmal.com", "tmpmail.org", "discard.email", "mailcatch.com", "inboxbear.com", "burnermail.io"], "copy": {"submit": "Start the demo", "sending": "One moment…", "err_email": "Please enter an email address we can reach you at.", "err_disposable": "That looks like a throwaway address. Please use one you actually read — we only write about the demo.", "err_phone": "That phone number doesn't look right. Leave it blank if you'd rather.", "err_net": "We couldn't reach our end just now. Try again in a moment, or email hello@voicecaptures.com and a person will reply.", "err_busy": "There's already a demo running on this email. Finish that one first.", "err_cap": "That's the demos for today on this email. Email hello@voicecaptures.com and a person will pick it up."}};
+  var CFG = {"endpoint": "https://build.voicecaptures.com/demo-gate", "consent_version": "demo-gate-2026-12-15", "page": "home", "lang": "en", "fail_open": false, "disposable": ["mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "throwawaymail.com", "sharklasers.com", "trashmail.com", "getnada.com", "dispostable.com", "maildrop.cc", "mailnesia.com", "fakeinbox.com", "moakt.com", "emailondeck.com", "mintemail.com", "spam4.me", "grr.la", "mohmal.com", "tmpmail.org", "discard.email", "mailcatch.com", "inboxbear.com", "burnermail.io"], "copy": {"submit": "Start the demo", "sending": "One moment…", "err_email": "Please enter an email address we can reach you at.", "err_bad": "Something went wrong at our end. Try again, or email hello@voicecaptures.com and a person will reply.", "err_disposable": "That looks like a throwaway address. Please use one you actually read — we only write about the demo.", "err_phone": "That phone number doesn't look right. Leave it blank if you'd rather.", "err_net": "We couldn't reach our end just now. Try again in a moment, or email hello@voicecaptures.com and a person will reply.", "err_busy": "There's already a demo running on this email. Finish that one first.", "err_cap": "That's the demos for today on this email. Email hello@voicecaptures.com and a person will pick it up."}};
   var dlg = document.getElementById("dg");
   var form = document.getElementById("dg-form");
   if (!dlg || !form) return;
@@ -2490,6 +2490,12 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); }
   }
 
+  /* An error is about what was submitted. The moment they change it, it is
+     stale: leaving it up under a field they have just fixed reads as a
+     verdict on what they are typing now. */
+  email.addEventListener("input", function(){ say(""); });
+  phone.addEventListener("input", function(){ say(""); });
+
   document.getElementById("dg-no").addEventListener("click", close);
   // Escape closes a native dialog on its own; make sure it drops the pending
   // run too, so a later click does not start a demo nobody asked for.
@@ -2560,7 +2566,14 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       if (res.status === 429 && reason === "active_session") return onFail("busy");
       if (res.status === 429) return onFail("cap");
       if (res.status === 400 && reason === "disposable_email") return onFail("disposable");
-      if (res.status === 400) return onFail("email");
+      /* Only the server saying the email is the problem makes it the
+         email's problem. A 400 for anything else -- a field we got wrong, a
+         consent_version it does not know -- used to read as "Please enter an
+         email address we can reach you at." under a perfectly good address,
+         which sends the visitor off to fix something that is not broken. */
+      if (res.status === 400 &&
+          /email/.test(reason) && !/disposable/.test(reason)) return onFail("email");
+      if (res.status === 400) return onFail("bad");
       onFail("net");
     }).catch(function(){
       done = true; clearTimeout(timer);
@@ -2614,26 +2627,13 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     });
   };
 
-  /* The home page's start button goes through window.vcTalk, so the gate
-     wraps it rather than asking talk.js to know about any of this. The
-     Persian page calls window.vcGate directly, because its button is wired
-     in its own script. */
-  if (CFG.wrap_vctalk){
-    var waits = 0;
-    (function hook(){
-      if (typeof window.vcTalk !== "function"){
-        // talk.js is deferred; wait for it rather than racing it.
-        if (waits++ < 100) return setTimeout(hook, 50);
-        return;
-      }
-      var real = window.vcTalk;
-      window.vcTalk = function(autostart, inPlace){
-        // Opening the panel is not starting a demo. Only gate the start.
-        if (!autostart && !inPlace) { real(autostart, inPlace); return; }
-        window.vcGate(function(){ real(autostart, inPlace); });
-      };
-    })();
-  }
+  /* Both pages now call window.vcGate themselves, at the one place where a
+     call is STARTED -- talk.js's begin() here, go's click handler on the
+     Persian page. The gate used to wrap window.vcTalk instead, which was
+     wrong twice over: a click during a live call means "stop", and wrapping
+     put the form in front of somebody mid-sentence; and the panel's own
+     Start button calls start() directly, so it never went through the
+     wrapper at all and ran the demo ungated. */
 })();
 </script>
 

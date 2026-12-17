@@ -259,7 +259,7 @@ def _gate(body: str) -> str:
         raise SystemExit(f"DEMO_GATE: expected one {marker} in the Persian body.")
     return body.replace(
         marker,
-        demo_gate.block("fa", DEMO_HOST, "/persian", wrap_vctalk=False) + marker)
+        demo_gate.block("fa", DEMO_HOST, "/persian") + marker)
 
 
 def write() -> None:

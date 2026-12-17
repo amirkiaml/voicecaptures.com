@@ -104,6 +104,27 @@ ok(/window\.vcGate \? window\.vcGate\(start\)/.test(fa),
    "the Persian start button goes through the gate");
 ok(/gateMeta \? vapi\.start\(ASSISTANT_ID, gateMeta\)/.test(fa),
    "and its call carries the session id for the end-of-call report");
+ok(/live \? stop\(\)/.test(fa),
+   "and a click during a live call stops it before the gate is consulted");
+
+/* The home page calls the gate at the one place a call begins. It used to be
+   a wrapper around window.vcTalk, which both starts and stops -- so stopping
+   opened the gate -- and which the panel's own Start button went around
+   entirely, running the demo ungated. */
+{
+  const talk = fs.readFileSync(path.join(root, "talk.js"), "utf8");
+  ok(/function begin\(\)\{[\s\S]*?window\.vcGate\(start\)/.test(talk),
+     "talk.js has one place a call begins, and it asks the gate");
+  const starts = talk.split("\n")
+    .filter(l => /(^|[^a-zA-Z.])start\(\);/.test(l) && !/function |vcGate/.test(l));
+  eq(starts.map(l => l.trim()), ["else start();"],
+     "and nothing else calls start() directly, so no button can slip past it");
+  ok(/live \? stop\(\) : begin\(\)/.test(talk),
+     "the panel button stops a live call and otherwise begins one");
+  const gate = fs.readFileSync(path.join(root, "demo_gate.py"), "utf8");
+  ok(!/window\.vcTalk = function/.test(gate),
+     "and the gate no longer wraps window.vcTalk");
+}
 
 /* Serve the tree: /talk.js is absolute, so file:// would not load it. */
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
@@ -131,7 +152,7 @@ const server = http.createServer((req, res) => {
      always routed, so a test can never reach either for real. */
   let sent = null, reply = { status: 200, body: { session_id: "s-1" } };
   async function open(url, { width = 1280, height = 900, abort = false,
-                             noStorage = false } = {}) {
+                             noStorage = false, fakeSdk = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height } });
     if (noStorage) await ctx.addInitScript(() => {
       Object.defineProperty(window, "localStorage", {
@@ -143,7 +164,23 @@ const server = http.createServer((req, res) => {
       r.fulfill({ status: reply.status, contentType: "application/json",
                   body: JSON.stringify(reply.body) });
     });
-    for (const sdk of ["**esm.sh/**", "**jsdelivr.net/**"]) await ctx.route(sdk, r => r.abort());
+    for (const sdk of ["**esm.sh/**", "**jsdelivr.net/**"]) await ctx.route(sdk, r => {
+      if (!fakeSdk) return r.abort();
+      /* A Vapi stand-in, so a call can really go live here. The page imports
+         the SDK by URL, so serving a module is all it takes -- and it keeps
+         the test offline. */
+      r.fulfill({ status: 200, contentType: "text/javascript", body: `
+        export default class Vapi {
+          constructor(){ this.h = {}; window.__vapi = this; }
+          on(ev, f){ (this.h[ev] = this.h[ev] || []).push(f); return this; }
+          emit(ev, a){ (this.h[ev] || []).forEach(f => f(a)); }
+          async start(){ window.__started = (window.__started || 0) + 1;
+                         setTimeout(() => this.emit("call-start"), 10); }
+          stop(){ window.__stopped = (window.__stopped || 0) + 1;
+                  setTimeout(() => this.emit("call-end"), 10); }
+          setMuted(){} isMuted(){ return false; }
+        }` });
+    });
     const p = await ctx.newPage();
     const errors = [];
     p.on("pageerror", e => errors.push(String(e)));
@@ -257,6 +294,135 @@ const server = http.createServer((req, res) => {
     await p2.click(".vc-hero"); await p2.waitForTimeout(250);
     eq(await p2.$eval("#dg", e => e.open), false,
        "a returning visitor is not asked a second time");
+    await ctx.close();
+  }
+
+  /* ------------------------------------------------------------------
+   * Stopping a call is not starting one.
+   *
+   * Reported from the live site: during a gated call, clicking the talking
+   * head put the "Before the demo starts" card in front of somebody who was
+   * mid-sentence, instead of ending the call. The gate wrapped window.vcTalk,
+   * which both starts AND stops; now talk.js calls the gate at the one place
+   * a call begins, so stopping cannot reach it.
+   */
+  /* `isLive` is an expression evaluated in the page: the two pages show a
+     live call differently, and the home page's own "calling" class goes on
+     at the CLICK, before the gate has even opened, so it proves nothing. */
+  for (const [label, url, startSel, isLive] of [
+    ["home", "/", ".vc-hero", '/End/.test(document.getElementById("vc-go").textContent)'],
+    ["persian", "/persian/", "#go", 'document.querySelector(".vc-stage.is-live") !== null'],
+  ]) {
+    console.log(`Stopping a call on ${label}`);
+    reply = { status: 200, body: { session_id: "s-live" } };
+    const { ctx, p, errors } = await open(url, { fakeSdk: true });
+    await p.click(startSel);
+    await p.waitForTimeout(250);
+    eq(await isOpen(p), true, `${label}: the gate opens for the start`);
+    await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+    await p.click("#dg-go");
+    /* Not the hero's own "calling" class: the home page sets that on the
+       CLICK, before the gate has even opened, so waiting for it would prove
+       nothing. Wait for the SDK to have been told to start. */
+    await p.waitForFunction(() => (window.__started || 0) >= 1, null, { timeout: 5000 });
+    await p.waitForFunction(isLive, null, { timeout: 5000 });
+    eq(await isOpen(p), false, `${label}: it closes and the call runs`);
+    eq(await p.evaluate(() => window.__started || 0), 1, `${label}: one call started`);
+
+    await p.click(startSel);                       // the reported click
+    await p.waitForTimeout(400);
+    eq(await isOpen(p), false,
+       `${label}: clicking during a live call does NOT reopen the gate`);
+    eq(await p.evaluate(() => window.__stopped || 0), 1,
+       `${label}: it ends the call`);
+    eq(await p.evaluate(() => window.__started || 0), 1,
+       `${label}: and does not start a second one`);
+    eq(errors, [], `${label}: no script errors`);
+
+    /* And starting again afterwards is not asked for twice: this browser is
+       known by now, so the next start goes through silently. */
+    await p.click(startSel);
+    await p.waitForTimeout(400);
+    eq(await isOpen(p), false, `${label}: a later restart does not ask again`);
+    eq(await p.evaluate(() => window.__started || 0), 2, `${label}: it just starts`);
+    await ctx.close();
+  }
+
+  console.log("The panel's own Start button goes through the gate");
+  {
+    /* It called start() directly, so the wrapper never saw it: open the
+       panel, press Start, and the demo ran with no gate at all. */
+    reply = { status: 200, body: { session_id: "s-panel" } };
+    const { ctx, p } = await open("/", { fakeSdk: true });
+    await p.click("#vc-bubble");
+    await p.waitForTimeout(200);
+    eq(await isOpen(p), false, "opening the panel is not starting a demo");
+    await p.click("#vc-go");
+    await p.waitForTimeout(300);
+    eq(await isOpen(p), true, "pressing Start in the panel opens the gate");
+    eq(await p.evaluate(() => window.__started || 0), 0,
+       "and no call has been started behind it");
+    await ctx.close();
+  }
+
+  console.log("Addresses with a + in them");
+  {
+    /* Reported: "Please enter an email address we can reach you at." under
+       amkoxia+gate2@gmail.com, which is a perfectly good address. */
+    reply = { status: 200, body: { session_id: "s-plus" } };
+    for (const addr of ["amkoxia+gate2@gmail.com", "a.b+tag+two@sub.example.co.uk",
+                        "first.last@example.com", "x+1@y.io"]) {
+      const { ctx, p } = await open("/");
+      await p.click(".vc-hero");
+      await p.waitForTimeout(200);
+      await p.fill("#dg-email", addr);
+      await p.click("#dg-go");
+      await p.waitForTimeout(300);
+      eq(await err(p), "", `${addr} is accepted without complaint`);
+      eq(sent.email, addr, "and reaches the endpoint exactly as typed");
+      await ctx.close();
+    }
+  }
+
+  console.log("An unexplained 400 is not the visitor's fault");
+  {
+    /* The old code read EVERY 400 as a bad email, so a server that refused
+       for its own reasons told the visitor to fix an address that was fine.
+       That is what was seen on the live site. */
+    for (const [body, want, what] of [
+      [{}, /went wrong at our end/, "a 400 with no reason"],
+      [{ reason: "bad_request" }, /went wrong at our end/, "a 400 the gate does not know"],
+      [{ reason: "consent_version" }, /went wrong at our end/, "a 400 about a field we sent"],
+      [{ reason: "invalid_email" }, /email address we can reach you at/, "a 400 that says the email"],
+    ]) {
+      reply = { status: 400, body };
+      const { ctx, p } = await open("/");
+      await p.click(".vc-hero");
+      await p.waitForTimeout(200);
+      await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+      await p.click("#dg-go");
+      await p.waitForTimeout(300);
+      ok(want.test(await err(p)), `${what}: "${await err(p)}"`);
+      eq(await isOpen(p), true, `${what}: the card stays open so they can retry`);
+      await ctx.close();
+    }
+  }
+
+  console.log("An error is about what was sent, not what is being typed");
+  {
+    reply = { status: 400, body: { reason: "invalid_email" } };
+    const { ctx, p } = await open("/");
+    await p.click(".vc-hero");
+    await p.waitForTimeout(200);
+    await p.fill("#dg-email", "nope");
+    await p.click("#dg-go");
+    await p.waitForTimeout(200);
+    ok((await err(p)).length > 0, "a failed submit says what went wrong");
+    await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+    await p.waitForTimeout(100);
+    eq(await err(p), "",
+       "and the moment they change it, the error goes rather than hanging over a good address");
+    eq(await p.$eval("#dg-err", e => e.hidden), true, "the line is hidden, not blank");
     await ctx.close();
   }
 

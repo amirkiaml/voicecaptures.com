@@ -329,6 +329,17 @@ const WINDOW_MINUTES = 15;
   const heroLine = document.getElementById("vc-hero-line");
   let inline = false;
 
+  /* The one way a call is STARTED, from anywhere on this page.
+   *
+   * When a gate is on the page it decides whether the call happens; when
+   * there is none, this is just start(). Stopping never comes through here,
+   * which is the point: a click during a live call ends it, and must not put
+   * a form in front of somebody who is mid-sentence. */
+  function begin(){
+    if (typeof window.vcGate === "function") window.vcGate(start);
+    else start();
+  }
+
   window.vcTalk = function(autostart, inPlace){
     if (inPlace) {
       inline = true;
@@ -339,12 +350,12 @@ const WINDOW_MINUTES = 15;
       heroCalling(true);
       heroSay("Connecting\u2026");
       paintMeter();
-      start();
+      begin();
       return;
     }
     inline = false;
     openPanel(true);
-    if (autostart && !live) start();
+    if (autostart && !live) begin();
   };
   document.querySelectorAll("[data-vc-talk]").forEach((el) => {
     el.addEventListener("click", (e) => {
@@ -552,7 +563,7 @@ const WINDOW_MINUTES = 15;
     paintMeter();   // after live is false, or the bar stays up between calls
   }
 
-  go.addEventListener("click", () => (live ? stop() : start()));
+  go.addEventListener("click", () => (live ? stop() : begin()));
   window.addEventListener("pagehide", () => { if (live) stop(); });
 
   /* ---------------------------------------------------------------------
