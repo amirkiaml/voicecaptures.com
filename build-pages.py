@@ -138,7 +138,7 @@ def _promo_phrases() -> str:
 TERMS_RULES = pricing_data.CATALOG["rules"]
 
 ROOT = pathlib.Path(__file__).parent
-PRIVACY_UPDATED = "25 November 2026"
+PRIVACY_UPDATED = "17 December 2026"
 TERMS_UPDATED = "2 December 2026"
 # Its own date, because this page borrowed the terms' one and so moved whenever the terms
 # did. A "last updated" that changes while the words do not is the one thing a date like
@@ -1775,12 +1775,18 @@ WINBACK_SCRIPT = ""
 # same flag as the gate: with the gate off nothing is collected from the demo,
 # and a privacy page that describes collection that is not happening is wrong
 # in its own way. It appears when the thing it describes does.
+# The demo gate's own paragraph. NOT behind DEMO_GATE: a policy has to be
+# published before the collecting starts, not in the same breath, and the
+# sentence is conditional -- "If you try our demo" -- so it is true on a day
+# when the gate is off and nobody has tried it. It also means the flag moves
+# two files instead of three, and nobody has to remember that the privacy
+# page is built by build-pages.py rather than build.py.
 _DEMO_GATE_PRIVACY = (
     "\n<p><strong>If you try our demo</strong>, we keep your email, optional "
     "phone number and a summary of the demo conversation for 12 months, then "
     "delete them. If you ticked to receive updates, we keep your email until "
     "you unsubscribe.</p>"
-) if demo_gate.enabled() else ""
+)
 
 PRIVACY_BODY = f"""<main class="wrap doc">
 <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Legal</p>
