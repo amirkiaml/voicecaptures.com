@@ -363,7 +363,7 @@ def main():
                      f"index.html, found {src.count(marker)}.")
         src = src.replace(
             marker,
-            demo_gate.block("en", DEMO_HOST, "home", wrap_vctalk=True) + marker)
+            demo_gate.block("en", DEMO_HOST, "home") + marker)
         SRC.write_text(src, encoding="utf-8")
         print("  index.html  (demo gate written: DEMO_GATE on)")
 

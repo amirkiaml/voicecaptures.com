@@ -110,6 +110,8 @@ COPY = {
         "privacy": ('We use this to follow up about the demo. '
                     '<a href="/privacy/">How we handle your details</a>.'),
         "err_email": "Please enter an email address we can reach you at.",
+        "err_bad": ("Something went wrong at our end. Try again, or email "
+                    "hello@voicecaptures.com and a person will reply."),
         "err_disposable": ("That looks like a throwaway address. Please use "
                            "one you actually read — we only write about "
                            "the demo."),
@@ -138,6 +140,8 @@ COPY = {
         "privacy": ('از این اطلاعات برای پیگیری همین دمو استفاده می‌کنیم. '
                     '<a href="/privacy/">نحوه نگهداری اطلاعات شما</a>.'),
         "err_email": "لطفاً یک ایمیل بنویسید که به شما برسد.",
+        "err_bad": ("مشکلی از سمت ما پیش آمد. دوباره امتحان کنید یا به "
+                    "hello@voicecaptures.com ایمیل بزنید."),
         "err_disposable": ("این ایمیل موقتی به نظر می‌رسد. لطفاً ایمیلی "
                            "بنویسید که می‌خوانید — ما فقط درباره همین "
                            "دمو می‌نویسیم."),
@@ -346,6 +350,12 @@ SCRIPT = """
     try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); }
   }
 
+  /* An error is about what was submitted. The moment they change it, it is
+     stale: leaving it up under a field they have just fixed reads as a
+     verdict on what they are typing now. */
+  email.addEventListener("input", function(){ say(""); });
+  phone.addEventListener("input", function(){ say(""); });
+
   document.getElementById("dg-no").addEventListener("click", close);
   // Escape closes a native dialog on its own; make sure it drops the pending
   // run too, so a later click does not start a demo nobody asked for.
@@ -416,7 +426,14 @@ SCRIPT = """
       if (res.status === 429 && reason === "active_session") return onFail("busy");
       if (res.status === 429) return onFail("cap");
       if (res.status === 400 && reason === "disposable_email") return onFail("disposable");
-      if (res.status === 400) return onFail("email");
+      /* Only the server saying the email is the problem makes it the
+         email's problem. A 400 for anything else -- a field we got wrong, a
+         consent_version it does not know -- used to read as "Please enter an
+         email address we can reach you at." under a perfectly good address,
+         which sends the visitor off to fix something that is not broken. */
+      if (res.status === 400 &&
+          /email/.test(reason) && !/disposable/.test(reason)) return onFail("email");
+      if (res.status === 400) return onFail("bad");
       onFail("net");
     }).catch(function(){
       done = true; clearTimeout(timer);
@@ -470,40 +487,24 @@ SCRIPT = """
     });
   };
 
-  /* The home page's start button goes through window.vcTalk, so the gate
-     wraps it rather than asking talk.js to know about any of this. The
-     Persian page calls window.vcGate directly, because its button is wired
-     in its own script. */
-  if (CFG.wrap_vctalk){
-    var waits = 0;
-    (function hook(){
-      if (typeof window.vcTalk !== "function"){
-        // talk.js is deferred; wait for it rather than racing it.
-        if (waits++ < 100) return setTimeout(hook, 50);
-        return;
-      }
-      var real = window.vcTalk;
-      window.vcTalk = function(autostart, inPlace){
-        // Opening the panel is not starting a demo. Only gate the start.
-        if (!autostart && !inPlace) { real(autostart, inPlace); return; }
-        window.vcGate(function(){ real(autostart, inPlace); });
-      };
-    })();
-  }
+  /* Both pages now call window.vcGate themselves, at the one place where a
+     call is STARTED -- talk.js's begin() here, go's click handler on the
+     Persian page. The gate used to wrap window.vcTalk instead, which was
+     wrong twice over: a click during a live call means "stop", and wrapping
+     put the form in front of somebody mid-sentence; and the panel's own
+     Start button calls start() directly, so it never went through the
+     wrapper at all and ran the demo ungated. */
 })();
 </script>
 """
 
 
-def block(lang: str, host: str, page: str, wrap_vctalk: bool) -> str:
+def block(lang: str, host: str, page: str) -> str:
     """The whole gate: styles, dialog and script, for one page.
 
     lang         "en" or "fa", picking the copy and the direction.
     host         the self-serve origin, e.g. https://build.voicecaptures.com
     page         what to report this submission as: "home" or "/persian"
-    wrap_vctalk  True on the home page, where the start button goes through
-                 window.vcTalk; False on the Persian page, which calls
-                 window.vcGate itself.
     """
     c = COPY[lang]
     cfg = {
@@ -512,7 +513,6 @@ def block(lang: str, host: str, page: str, wrap_vctalk: bool) -> str:
         "page": page,
         "lang": lang,
         "fail_open": FAIL_OPEN,
-        "wrap_vctalk": wrap_vctalk,
         "disposable": DISPOSABLE,
         "copy": {k: v for k, v in c.items()
                  if k.startswith("err_") or k in ("submit", "sending")},
