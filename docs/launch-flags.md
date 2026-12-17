@@ -1,6 +1,6 @@
 # Launch day: every flag on this site, what it moves, and how to put it back
 
-Last checked against `main` on 16 December 2026.
+Last checked against `main` on 17 December 2026.
 
 Every flag here is a **build flag**, not a runtime switch. Nothing on the live
 site reads an environment variable: the flag changes what the build writes
@@ -27,8 +27,9 @@ repo. Suggested order, least coupled first:
 | 1 | `TESTIMONIALS` | an approved review in the feed |
 | 2 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` |
 | 3 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` |
-| 4 | `DEMO_GATE` | the self-serve `/demo-gate` endpoint |
-| 5 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
+| 4 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` |
+| 5 | `DEMO_GATE` | the self-serve `/demo-gate` endpoint |
+| 6 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
 
 `MODULAR_PRICING` is last because it is the only one a visitor cannot miss.
 
@@ -108,7 +109,41 @@ with amounts in their own currency; a Lite customer's card is unchanged.
 **Roll back:** `git revert`. Nobody is mid-purchase in this code: the buy
 button hands off to Stripe, which does not care what the page says.
 
-## 4. `DEMO_GATE` — the form in front of the demo
+## 4. `DASHBOARD_MODULES` — the Modules card on the dashboard
+
+```bash
+DASHBOARD_MODULES=1 python3 build.py
+git add -A && git commit -m "Modules card on" && git push
+```
+
+**The flag has the Dashboard's name on purpose.** Their `modules-dashboard.js`
+reads `DASHBOARD_MODULES` too, and with theirs off both routes 404. One name,
+one switch to think about — but two places to set it.
+
+**What moves:** the Modules card, its stylesheet and the `<script>` tag for
+`dashboard/modules.js` go into `dashboard/index.html`, plus one call in
+`load()`. A modular customer then sees every module with its price in their own
+currency, which ones are on their line, and can tick or untick to **ask** for a
+change. It also turns on the "See and change your modules" link in the Billing
+card, which is drawn only when this card is on the page.
+
+**It is not a shop.** The POST files a change request that Amir applies by hand
+— the Dashboard's own TODO says self-service add and remove, with proration and
+the consent step, is a later PR. The card says so, and after a request is sent
+it goes back to showing what is actually on the line rather than what was asked
+for.
+
+**What it needs first:** the Dashboard's `DASHBOARD_MODULES`. Safe before it:
+their 404 leaves the card hidden, as do `{ shown: false }` for a plan customer
+and `{ v2: false }` for a legacy line.
+
+**Check it worked:** a modular customer's dashboard shows "Your modules" under
+Billing; a Lite customer's does not.
+
+**Roll back:** `git revert`. Requests already filed are in their queue and are
+not affected — they are Amir's to apply or ignore.
+
+## 5. `DEMO_GATE` — the form in front of the demo
 
 ```bash
 DEMO_GATE=1 python3 build.py          # home page
@@ -142,7 +177,7 @@ Then do the same on `/persian`, in Farsi.
 **Roll back:** `git revert`. Submissions already made stay in the self-serve
 database under their own 12-month retention; the website holds none of it.
 
-## 5. `MODULAR_PRICING` — the calculator in place of the plan grid
+## 6. `MODULAR_PRICING` — the calculator in place of the plan grid
 
 ```bash
 MODULAR_PRICING=1 python3 build-pages.py   # writes the pages
@@ -191,6 +226,7 @@ all eight back together.
 | `TESTIMONIALS` | a review is approved and in the feed | yes — no reviews, no section |
 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` | yes — a 404 renders nothing |
 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` + `FEATURE_MINUTE_PACKS` | yes — no payload, no sections |
+| `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` | yes — a 404 leaves the card hidden |
 | `DEMO_GATE` | the self-serve `/demo-gate` endpoint | **no — it blocks the demo** |
 | `MODULAR_PRICING` | modules sellable end to end | **no — it is the whole pricing page** |
 
