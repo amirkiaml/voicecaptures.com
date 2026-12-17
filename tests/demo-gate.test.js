@@ -1,9 +1,10 @@
 /* The demo gate, offline.
  *   node tests/demo-gate.test.js
  *
- * The gate renders only with DEMO_GATE on, and the flag is OFF, so this does
- * two jobs: it guards the flag itself, and it builds the pages with the flag
- * on into a scratch copy and drives them in a real browser.
+ * The gate is ON as of 17 December 2026: it is in the committed pages and
+ * DEMO_GATE defaults to on, so an ordinary build cannot strip it out. This
+ * does two jobs: it guards that, and it drives the built pages in a real
+ * browser.
  *
  * The home page needs a server -- it loads /talk.js by absolute path, which
  * on file:// resolves to the filesystem root and silently does not load, so
@@ -23,15 +24,18 @@ const root = path.join(__dirname, "..");
 const ENDPOINT = "https://build.voicecaptures.com/demo-gate";
 
 /* ------------------------------------------------------------- flag --
- * Off, and the committed pages prove it. A gate that switched itself on
- * would put a form in front of every demo on the live site. */
+ * On, in the committed pages AND in the default. Both halves matter: the
+ * pages are what the live site serves, and the default is what stops the
+ * next unrelated build from quietly stripping the gate back out. */
 console.log("Flag");
 const gatePy = fs.readFileSync(path.join(root, "demo_gate.py"), "utf8");
-ok(/os\.environ\.get\("DEMO_GATE", ""\)/.test(gatePy),
-   "the flag defaults to off and is only turned on by the environment");
+ok(/^DEFAULT = True$/m.test(gatePy),
+   "the gate defaults to on, so an ordinary build keeps it");
+ok(/"0", "false", "no", "off"/.test(gatePy),
+   "and DEMO_GATE=0 forces it off, which is how to take it down without a revert");
 for (const f of ["index.html", "persian/index.html"]) {
-  ok(!fs.readFileSync(path.join(root, f), "utf8").includes('id="dg"'),
-     `the committed ${f} carries no gate`);
+  ok(fs.readFileSync(path.join(root, f), "utf8").includes('id="dg"'),
+     `the committed ${f} carries the gate`);
 }
 ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
    "the consent text is versioned, so a reword is a new version");
@@ -64,7 +68,7 @@ const before = new Map(touched.map(f => [f, fs.readFileSync(f)]));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dg-"));
 let home, fa;
 try {
-  const env = { ...process.env, DEMO_GATE: "1" };
+  const env = { ...process.env, DEMO_GATE: "1" };   // explicit; it is also the default
   cp.execFileSync("python3", ["build.py"], { cwd: root, env, stdio: "pipe" });
   cp.execFileSync("python3", ["build_persian.py"], { cwd: root, env, stdio: "pipe" });
   home = fs.readFileSync(path.join(root, "index.html"), "utf8");

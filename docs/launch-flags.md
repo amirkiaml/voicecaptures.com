@@ -1,6 +1,6 @@
 # Launch day: every flag on this site, what it moves, and how to put it back
 
-Last checked against `main` on 17 December 2026.
+Last checked against `main` on 17 December 2026 (demo gate on).
 
 Every flag here is a **build flag**, not a runtime switch. Nothing on the live
 site reads an environment variable: the flag changes what the build writes
@@ -28,7 +28,7 @@ repo. Suggested order, least coupled first:
 | 2 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` |
 | 3 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` |
 | 4 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` |
-| 5 | `DEMO_GATE` | the self-serve `/demo-gate` endpoint |
+| — | `DEMO_GATE` | **already on, 17 Dec 2026** |
 | 6 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
 
 `MODULAR_PRICING` is last because it is the only one a visitor cannot miss.
@@ -145,14 +145,20 @@ not affected — they are Amir's to apply or ignore.
 
 ## 5. `DEMO_GATE` — the form in front of the demo
 
+**Flipped on 17 December 2026.** `DEMO_GATE` now defaults to **on**: the gate
+is in the committed pages, and the default is what stops the next ordinary
+build — a copy edit, a new sector page — from stripping it back out without a
+word. To take it down without reverting:
+
 ```bash
-DEMO_GATE=1 python3 build.py          # home page
-DEMO_GATE=1 python3 build_persian.py  # /persian
-git add -A && git commit -m "Demo gate on" && git push
+DEMO_GATE=0 python3 build.py          # home page
+DEMO_GATE=0 python3 build_persian.py  # /persian
+git add -A && git commit -m "Demo gate off" && git push
 ```
 
-**Both commands.** The Persian page is built by its own script, and running
-only the first leaves `/persian` ungated — an open demo next to a gated one.
+**Both commands, either direction.** The Persian page is built by its own
+script: running only the first leaves `/persian` out of step with the home
+page.
 
 **What moves:** ~334 lines into `index.html` and ~339 into `persian/index.html`
 (the privacy page's demo paragraph is published already and is NOT part of
@@ -230,7 +236,7 @@ all eight back together.
 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` | yes — a 404 renders nothing |
 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` + `FEATURE_MINUTE_PACKS` | yes — no payload, no sections |
 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` | yes — a 404 leaves the card hidden |
-| `DEMO_GATE` | the self-serve `/demo-gate` endpoint | **no — it blocks the demo** |
+| `DEMO_GATE` | *on since 17 Dec 2026* | n/a — it is on; `DEMO_GATE=0` takes it down |
 | `MODULAR_PRICING` | modules sellable end to end | **no — it is the whole pricing page** |
 
 ## Before you flip anything
