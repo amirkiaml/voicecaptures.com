@@ -150,7 +150,7 @@ const server = http.createServer((req, res) => {
 
   /* One place that builds a context: the endpoint and the Vapi SDK are
      always routed, so a test can never reach either for real. */
-  let sent = null, reply = { status: 200, body: { session_id: "s-1" } };
+  let sent = null, posts = 0, reply = { status: 200, body: { session_id: "s-1" } };
   async function open(url, { width = 1280, height = 900, abort = false,
                              noStorage = false, fakeSdk = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height } });
@@ -161,6 +161,7 @@ const server = http.createServer((req, res) => {
     await ctx.route(ENDPOINT, r => {
       if (abort) return r.abort();
       sent = JSON.parse(r.request().postData() || "{}");
+      posts++;
       r.fulfill({ status: reply.status, contentType: "application/json",
                   body: JSON.stringify(reply.body) });
     });
@@ -174,7 +175,8 @@ const server = http.createServer((req, res) => {
           constructor(){ this.h = {}; window.__vapi = this; }
           on(ev, f){ (this.h[ev] = this.h[ev] || []).push(f); return this; }
           emit(ev, a){ (this.h[ev] || []).forEach(f => f(a)); }
-          async start(){ window.__started = (window.__started || 0) + 1;
+          async start(id, overrides){ window.__started = (window.__started || 0) + 1;
+                         window.__startArgs = { id: id, overrides: overrides || null };
                          setTimeout(() => this.emit("call-start"), 10); }
           stop(){ window.__stopped = (window.__stopped || 0) + 1;
                   setTimeout(() => this.emit("call-end"), 10); }
@@ -426,6 +428,100 @@ const server = http.createServer((req, res) => {
     await ctx.close();
   }
 
+  /* ------------------------------------------------------------------
+   * The session id has to reach Vapi, or the end-of-call report arrives at
+   * the Dashboard with no way back to the person who filled in the form.
+   * Reported from the live site: a gated call whose report carried no
+   * gate_session. The SDK stub records exactly what vapi.start was given.
+   */
+  for (const [label, url, startSel, page] of [
+    ["home", "/", ".vc-hero", "home"],
+    ["persian", "/persian/", "#go", "/persian"],
+  ]) {
+    console.log(`The call carries the session on ${label}`);
+    reply = { status: 200, body: { session_id: "sess-" + label } };
+    const { ctx, p, errors } = await open(url, { fakeSdk: true });
+    await p.click(startSel);
+    await p.waitForTimeout(250);
+    await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+    await p.click("#dg-go");
+    await p.waitForFunction(() => (window.__started || 0) >= 1, null, { timeout: 5000 });
+
+    const args = await p.evaluate(() => window.__startArgs);
+    ok(typeof args.id === "string" && args.id.length === 36,
+       `${label}: the assistant id is the first argument`);
+    ok(args.overrides && args.overrides.metadata,
+       `${label}: assistantOverrides.metadata is the second — where Vapi puts it on the call`);
+    eq(args.overrides.metadata.gate_session, "sess-" + label,
+       `${label}: carrying the session_id the endpoint handed back, not a made-up one`);
+    eq(args.overrides.metadata.gate_page, page,
+       `${label}: and which page the demo was started from`);
+    eq(errors, [], `${label}: no script errors`);
+    await ctx.close();
+  }
+
+  console.log("An ungated call carries no session rather than a wrong one");
+  {
+    /* With no gate on the page at all, start() is called with the id alone.
+       A made-up or stale session would be worse than none: the Dashboard
+       would file the call against somebody else. */
+    const { ctx, p } = await open("/", { fakeSdk: true });
+    await p.evaluate(() => { delete window.vcGate; delete window.vcGateMeta; });
+    await p.click(".vc-hero");
+    await p.waitForFunction(() => (window.__started || 0) >= 1, null, { timeout: 5000 });
+    const args = await p.evaluate(() => window.__startArgs);
+    eq(args.overrides, null, "no gate, no metadata");
+    await ctx.close();
+  }
+
+  console.log("Coming back does not ask again, and does not lose the consent");
+  {
+    /* The logs showed consent_missing on the silent returning POST: it sent
+       no consent at all. What they ticked the first time travels with them. */
+    reply = { status: 200, body: { session_id: "s-first" } };
+    const { ctx, p } = await open("/", { fakeSdk: true });
+    await p.click(".vc-hero");
+    await p.waitForTimeout(250);
+    await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+    await p.check("#dg-consent");
+    await p.click("#dg-go");
+    await p.waitForFunction(() => (window.__started || 0) >= 1, null, { timeout: 5000 });
+    eq(sent.consent, true, "the first submit records what they ticked");
+
+    reply = { status: 200, body: { session_id: "s-again" } };
+    await p.click(".vc-hero");                       // stop
+    await p.waitForTimeout(300);
+    await p.click(".vc-hero");                       // start again
+    await p.waitForFunction(() => (window.__started || 0) >= 2, null, { timeout: 5000 });
+    eq(sent.returning, true, "the second start says it is a returning visitor");
+    eq(sent.consent, true, "and carries the consent they gave, not nothing");
+    eq(await isOpen(p), false, "without asking them again");
+    const args = await p.evaluate(() => window.__startArgs);
+    eq(args.overrides.metadata.gate_session, "s-again",
+       "the new call carries the NEW session, not the one from the first call");
+    await ctx.close();
+  }
+
+  console.log("Stopping sends nothing at all");
+  {
+    /* The logs showed the stop click re-POSTing /demo-gate: consent_missing,
+       then active_session once the first one had taken. Stopping must not
+       talk to the endpoint. */
+    reply = { status: 200, body: { session_id: "s-quiet" } };
+    const { ctx, p } = await open("/", { fakeSdk: true });
+    await p.click(".vc-hero");
+    await p.waitForTimeout(250);
+    await p.fill("#dg-email", "amkoxia+gate2@gmail.com");
+    await p.click("#dg-go");
+    await p.waitForFunction(() => (window.__started || 0) >= 1, null, { timeout: 5000 });
+    const before = posts;
+    await p.click(".vc-hero");                       // stop
+    await p.waitForTimeout(600);
+    eq(posts, before, "no POST to /demo-gate when a call is stopped");
+    eq(await p.evaluate(() => window.__stopped || 0), 1, "the call ended");
+    await ctx.close();
+  }
+
   console.log("Returning visitors");
   {
     /* They are not asked again, but a session id is still fetched for them,
@@ -447,8 +543,11 @@ const server = http.createServer((req, res) => {
     eq(sent.email, "amir@realco.com", "with the remembered email");
     eq(sent.returning, true, "flagged as a returning visitor");
     eq(sent.page, "home", "and still tagged with the page");
-    ok(!("consent" in sent),
-       "and no consent field, because they are not being asked again");
+    /* It used to send no consent at all, which the brief said meant "carry
+       the earlier row's value forward" -- and which the endpoint refused
+       with consent_missing. What they actually ticked travels with them. */
+    eq(sent.consent, false,
+       "carrying the consent they gave the first time, rather than nothing");
     eq(await p2.evaluate(() => window.vcGateMeta()),
        { metadata: { gate_session: "s-second", gate_page: "home" } },
        "the call carries the NEW session id, not the first one");

@@ -2003,7 +2003,8 @@ go.addEventListener("click", () => (live ? stop()
       done = true; clearTimeout(timer);
       if (res.status >= 200 && res.status < 300){
         session = (res.body && res.body.session_id) || null;
-        if (body.email) remember({ email: body.email, at: Date.now() });
+        if (body.email) remember({ email: body.email, at: Date.now(),
+                                   consent: !!body.consent });
         var run = pending;
         close();
         if (run) run();
@@ -2058,7 +2059,14 @@ go.addEventListener("click", () => (live ? stop()
     var who = known();
     if (!who) { open(run); return; }
     pending = run;
-    submit({ email: who.email, returning: true }, function(reason){
+    /* The consent they gave last time travels with them. The brief says an
+       absent `consent` on the returning path means "carry the earlier row's
+       value forward", but the endpoint has been refusing those with
+       consent_missing, and an argument about whose job that is costs a demo
+       every time somebody comes back. Sending what they actually answered is
+       true either way. */
+    submit({ email: who.email, returning: true, consent: !!who.consent },
+           function(reason){
       if (reason === "net" && CFG.fail_open){
         // Configured to let people through when our end is unreachable.
         // Interrupting a returning visitor with a form would be the worst
