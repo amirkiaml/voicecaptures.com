@@ -19,6 +19,13 @@
 #   pushed=true    the branch now proposes something new
 #   pushed=false   the branch already proposed exactly these bytes
 #
+# NOTHING ELSE goes to stdout. The workflow appends it straight to
+# $GITHUB_OUTPUT, which takes key=value lines and nothing else: a run died
+# with "Unable to process file command 'output' successfully. Invalid format
+# 'M\tpricing/modules-catalog.json'" because `git checkout -B` prints the
+# files it carried across -- on stdout. Every git command here sends its
+# chatter to stderr, where it is still in the job log and harmless.
+#
 # Exits non-zero if the push itself fails, which should fail the job: a
 # branch that did not move is a pull request that will never arrive.
 set -euo pipefail
@@ -28,8 +35,8 @@ VERSION="${2:?missing version}"
 FILE="${3:-pricing/modules-catalog.json}"
 REMOTE_REF="refs/remotes/origin/${BRANCH}"
 
-git config user.name "catalog-sync"
-git config user.email "noreply@voicecaptures.com"
+git config user.name "catalog-sync" >&2
+git config user.email "noreply@voicecaptures.com" >&2
 
 # The fetch that was missing. It fails when the branch does not exist yet,
 # which is an ordinary first run, so its failure is not ours.
@@ -49,23 +56,23 @@ if remote_has_branch \
   exit 0
 fi
 
-git checkout -B "${BRANCH}"
-git add "${FILE}"
+git checkout -B "${BRANCH}" >&2
+git add "${FILE}" >&2
 git commit --quiet -m "Catalog ${VERSION}
 
 Published module catalog, copied byte for byte from
 api.voicecaptures.com. Opened automatically by catalog-sync.
 
-Merge AFTER the live reprice, not before."
+Merge AFTER the live reprice, not before." >&2
 
 if remote_has_branch; then
   # An explicit expected value, so the lease means something: it is the
   # commit this run actually fetched and compared against, not whatever a
   # bare --force-with-lease would have inferred from a ref that is missing.
   git push --force-with-lease="${BRANCH}:$(git rev-parse "${REMOTE_REF}")" \
-    --quiet origin "${BRANCH}"
+    --quiet origin "${BRANCH}" >&2
 else
-  git push --quiet origin "${BRANCH}"
+  git push --quiet origin "${BRANCH}" >&2
 fi
 
 echo "catalog-sync: pushed ${VERSION} to ${BRANCH}" >&2
