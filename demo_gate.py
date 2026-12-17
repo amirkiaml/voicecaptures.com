@@ -40,9 +40,27 @@ ENDPOINT_PATH = "/demo-gate"
 CONSENT_VERSION = "demo-gate-2026-12-15"
 
 
+#: The gate went live on 17 December 2026, so ON is the default now.
+#:
+#: Leaving the default off and relying on the committed pages would have been
+#: a trap: every flag here is a BUILD flag, so the next ordinary build for an
+#: unrelated change -- a copy edit, a new sector page -- would have stripped
+#: the gate out of index.html and persian/index.html without a word, and the
+#: demo would quietly be open again. The default is the only place that
+#: survives somebody else's build.
+#:
+#: DEMO_GATE=0 (or off/no/false) forces it off, which is how to take it down
+#: without reverting: set it, run both builders, commit.
+DEFAULT = True
+
+
 def enabled() -> bool:
-    return os.environ.get("DEMO_GATE", "").strip().lower() in (
-        "1", "true", "yes", "on")
+    v = os.environ.get("DEMO_GATE", "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    if v in ("1", "true", "yes", "on"):
+        return True
+    return DEFAULT
 
 
 # If the endpoint cannot be reached, does the demo run anyway?

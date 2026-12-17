@@ -54,9 +54,14 @@ for (const f of [...flags].sort()) {
        "and what turning it on costs");
     continue;
   }
-  ok(section && new RegExp(f + "=1").test(section),
-     `${f} has the command that turns it on`);
-  ok(section && /Roll back|roll back/.test(section),
+  /* The command that MOVES it: =1 for a flag still to be flipped, =0 for one
+     already on, which needs the way down rather than the way up. */
+  ok(section && new RegExp(f + "=[01]").test(section),
+     `${f} has the command that changes it`);
+  if (section && new RegExp(f + "=0").test(section))
+    ok(/already on|defaults to \*\*on\*\*|now defaults to \*\*on\*\*/.test(section),
+       `${f} says it is already on, so nobody flips it a second time`);
+  ok(section && /Roll back|roll back|reverting/.test(section),
      `${f} says how to roll it back`);
 }
 
@@ -67,8 +72,10 @@ console.log("The things that cost money if they go first are marked");
      Both are called out, in bold, in the dependency table. */
   const table = doc.split(/\n## /).find(s => s.startsWith("The dependency map"));
   ok(table, "there is a dependency map");
-  ok(/DEMO_GATE[^\n]*\*\*no/.test(table),
-     "DEMO_GATE is marked as NOT harmless before its endpoint");
+  /* DEMO_GATE was the dangerous-if-early one until it went on, on
+     17 December. A flag already on needs the way DOWN called out instead. */
+  ok(/DEMO_GATE[^\n]*(\*\*no|on since|DEMO_GATE=0)/.test(table),
+     "DEMO_GATE says either that it is unsafe early or that it is already on");
   ok(/MODULAR_PRICING[^\n]*\*\*no/.test(table),
      "and so is MODULAR_PRICING");
 }
