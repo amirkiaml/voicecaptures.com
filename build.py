@@ -284,6 +284,7 @@ def stamp_assets() -> None:
 import demo_gate
 import announcements
 import billing_modular
+import dashboard_modules
 import testimonials
 
 # The self-serve origin, the same one build-pages.py writes into links. Read
@@ -416,6 +417,19 @@ def main():
         if after != before:
             page.write_text(after, encoding="utf-8")
         print("  dashboard/index.html  (MODULES_BILLING_VIEW on)")
+
+    # The Modules card, same page again: what is on the line, and asking for
+    # a change. Behind the Dashboard's own flag name.
+    if dashboard_modules.enabled():
+        page = dashboard_modules.PAGE
+        before = page.read_text(encoding="utf-8")
+        try:
+            after = dashboard_modules.apply(before)
+        except dashboard_modules.PatchProblem as e:
+            sys.exit(f"DASHBOARD_MODULES: {e}")
+        if after != before:
+            page.write_text(after, encoding="utf-8")
+        print("  dashboard/index.html  (DASHBOARD_MODULES on)")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]

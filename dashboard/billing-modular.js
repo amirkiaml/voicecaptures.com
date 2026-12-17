@@ -109,13 +109,19 @@
   function manageSection(m) {
     var g = m.manage;
     if (!g || !g.portal) return "";
-    /* TODO(owner): g.modules_page says the customer has a Modules page to be
-       sent to, but the website has no such page yet (the Dashboard's
-       modules-dashboard.js says the website renders it). No link is drawn
-       until there is something to link to. */
+    /* g.modules_page says the customer has modules to look at. The link is
+       drawn only when this page actually carries the Modules card --
+       DASHBOARD_MODULES on, on both sides -- rather than on the payload's
+       say-so, because a link to a card that is not there is worse than no
+       link. */
+    var modules = g.modules_page && document.getElementById("modMount")
+      ? '<div class="v2-row"><a class="anc-link" href="#modCard">' +
+        "See and change your modules</a></div>"
+      : "";
     return '<div class="v2-sec" id="v2Manage"><p class="v2-h">Your plan</p>' +
       '<div class="v2-row"><button type="button" class="btn" id="v2Portal">' +
       esc(g.label || "Manage my plan") + "</button></div>" +
+      modules +
       '<div class="v2-row muted" style="font-size:13px">Your card, your ' +
       "invoices and cancelling are all in the billing portal.</div>" +
       '<div class="v2-msg" id="v2ManageMsg"></div></div>';

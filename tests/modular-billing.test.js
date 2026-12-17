@@ -297,14 +297,18 @@ window.api = async function (p, opts) {
     const odd = { ...CA, manage: { label: "Manage my plan",
                                    portal: "/api/dashboard/v2/portal-two" } };
     const { p } = await open({ modular: odd });
+    /* The harness has no Modules card, so no link: the link follows what is
+       on the page, not what the payload claims. tests/dashboard-modules
+       covers the other half, where the card is there. */
     eq(await p.$$eval("#v2Manage a", n => n.length), 0,
-       "no Modules link is drawn, because the website has no Modules page yet");
+       "no Modules link on a page that carries no Modules card");
     sent = [];
     await p.click("#v2Portal");
     await waitFor(() => sent.length > 0);
     eq(sent[0].path, "/api/dashboard/v2/portal-two",
        "a different portal path is followed, not a hard-coded one");
-    ok(/TODO\(owner\)/.test(client), "which is marked TODO(owner)");
+    ok(/getElementById\("modMount"\)/.test(client),
+       "and the link is decided by the card being present, not by the payload");
     await p.close();
   }
   {
