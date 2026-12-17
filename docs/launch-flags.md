@@ -154,7 +154,10 @@ git add -A && git commit -m "Demo gate on" && git push
 **Both commands.** The Persian page is built by its own script, and running
 only the first leaves `/persian` ungated — an open demo next to a gated one.
 
-**What moves:** ~334 lines into `index.html` and ~339 into `persian/index.html`:
+**What moves:** ~334 lines into `index.html` and ~339 into `persian/index.html`
+(the privacy page's demo paragraph is published already and is NOT part of
+this flip — it has to be live before the collecting starts, not in the same
+commit):
 a dialog asking for an email, an optional phone number and an optional consent
 tick, in English and in Farsi. The demo does not start until the endpoint
 accepts the submission. A returning visitor is remembered and not asked again.

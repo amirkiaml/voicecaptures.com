@@ -36,11 +36,21 @@ for (const f of ["index.html", "persian/index.html"]) {
 ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
    "the consent text is versioned, so a reword is a new version");
 
-/* The privacy page describes the gate only when the gate exists. A policy
-   that promises to keep data nobody is collecting is wrong the other way. */
-ok(!fs.readFileSync(path.join(root, "privacy/index.html"), "utf8")
-     .includes("If you try our demo"),
-   "the committed privacy page says nothing about the demo gate");
+/* The privacy page carries the demo paragraph whether the gate is on or
+   off. A policy has to be published BEFORE the collecting starts -- not in
+   the same commit -- and the sentence is conditional, so it is true on a day
+   when the gate is off and nobody has tried the demo. */
+{
+  const privacy = fs.readFileSync(path.join(root, "privacy/index.html"), "utf8");
+  ok(privacy.includes("<strong>If you try our demo</strong>, we keep your email, " +
+       "optional phone number and a summary of the demo conversation for 12 " +
+       "months, then delete them. If you ticked to receive updates, we keep " +
+       "your email until you unsubscribe."),
+     "the committed privacy page carries the demo wording, word for word");
+  ok(!/demo_gate\.enabled\(\)[^\n]*\n?[^\n]*_DEMO_GATE_PRIVACY|_DEMO_GATE_PRIVACY[\s\S]{0,400}?if demo_gate\.enabled/.test(
+       fs.readFileSync(path.join(root, "build-pages.py"), "utf8")),
+     "and it is not behind the flag, so flipping the gate cannot forget it");
+}
 
 /* ------------------------------------------------- build with it on --
  * Both builders write over committed files, so snapshot and restore the
