@@ -62,6 +62,18 @@ function runner() {
 const remoteFile = () => git(origin, "show", `catalog-sync:${FILE}`);
 const remoteSha = () => git(origin, "rev-parse", "catalog-sync");
 
+/* $GITHUB_OUTPUT takes key=value lines and NOTHING else. A run died with
+   "Unable to process file command 'output' successfully. Invalid format
+   'M\tpricing/modules-catalog.json'": `git checkout -B` prints the files it
+   carries across, on stdout, and the workflow appended the lot. So stdout is
+   checked here on every call, not just read for the word "pushed". */
+const outputLines = r => (r.stdout || "").split("\n").filter(Boolean);
+const checkOutput = (r, what) => {
+  const bad = outputLines(r).filter(l => !/^[a-z][a-z_0-9]*=[^\n]*$/.test(l));
+  eq(bad, [], `${what}: every stdout line is key=value` +
+     (bad.length ? ` (got ${JSON.stringify(bad[0])})` : ""));
+};
+
 console.log("The runner starts without the branch, as actions/checkout leaves it");
 {
   const dir = runner();
@@ -79,6 +91,7 @@ console.log("First run: the branch does not exist yet");
   const r = push(dir, "aaaaaaaaaaaaaaaa");
   eq(r.status, 0, "it succeeds");
   ok(/pushed=true/.test(r.stdout), "and reports that it pushed");
+  checkOutput(r, "first run");
   eq(remoteFile(), catalog("aaaaaaaaaaaaaaaa").trimEnd(),
      "the branch carries the new catalog");
   ok(/Catalog aaaaaaaaaaaaaaaa/.test(git(origin, "log", "-1", "--format=%s", "catalog-sync")),
@@ -97,6 +110,7 @@ console.log("Second run, same bytes — the six-hourly no-op");
   const r = push(dir, "aaaaaaaaaaaaaaaa");
   eq(r.status, 0, "it succeeds rather than failing on the lease");
   ok(/pushed=false/.test(r.stdout), "and reports that it pushed nothing");
+  checkOutput(r, "the no-op");
   ok(/already proposes these bytes/.test(r.stderr), "saying why");
   eq(remoteSha(), before,
      "the branch is not force-pushed to an identical file every six hours");
@@ -111,6 +125,7 @@ console.log("Third run, a new catalog, branch already there — THE CASE THAT FA
   eq(r.status, 0,
      `it succeeds where "failed to push some refs" used to be (${(r.stderr || "").trim().split("\n").pop()})`);
   ok(/pushed=true/.test(r.stdout), "and reports that it pushed");
+  checkOutput(r, "the re-run");
   eq(remoteFile(), catalog("bbbbbbbbbbbbbbbb").trimEnd(),
      "the branch carries the newer catalog");
   eq(git(origin, "rev-list", "--count", "catalog-sync"), "2",
@@ -136,6 +151,45 @@ console.log("The push itself");
      "and nothing in the script force-pushes unconditionally");
   ok(/git fetch --no-tags --quiet origin/.test(sh),
      "the fetch that was missing is there");
+  /* Every git command that can print goes to stderr. Checked in the source
+     as well as in the behaviour, because the next person to add a git line
+     here will copy the one above it. */
+  const gitLines = sh.split("\n")
+    .filter(l => /^\s*git (config|checkout|add|push)\b/.test(l));
+  ok(gitLines.length >= 5, `${gitLines.length} one-line git commands that can print`);
+  const loud = gitLines.filter(l => !/>&2/.test(l) && !/\\$/.test(l));
+  eq(loud, [], "none of them writes to stdout");
+  /* The commit message spans lines, so its redirect sits on the last one. */
+  ok(/Merge AFTER the live reprice, not before\." >&2/.test(sh),
+     "and nor does the commit, whose message runs over several lines");
+}
+
+console.log("Nothing but key=value reaches GITHUB_OUTPUT");
+{
+  /* The shape of a real run: the fetch step has written the new catalog into
+     the working tree, so `git checkout -B` carries a MODIFIED file across and
+     prints "M\tpricing/modules-catalog.json" -- on stdout, which is what
+     killed run after run with "Invalid format". */
+  const dir = runner();
+  fs.writeFileSync(path.join(dir, FILE), catalog("eeeeeeeeeeeeeeee"));
+  const r = push(dir, "eeeeeeeeeeeeeeee");
+  eq(r.status, 0, "it succeeds");
+  const dirty = git(dir, "status", "--porcelain");
+  eq(dirty, "", "the file is committed, so it really was carried across");
+  eq(outputLines(r), ["pushed=true"],
+     "stdout is exactly one key=value line, with no git chatter in it");
+  ok(/M\s+pricing\/modules-catalog\.json|Switched to|branch/.test(r.stderr || ""),
+     "git's own output went to stderr, where the job log still shows it");
+
+  /* And the real consumer: GitHub parses $GITHUB_OUTPUT this way. */
+  const parsed = {};
+  for (const line of outputLines(r)) {
+    const i = line.indexOf("=");
+    ok(i > 0, `"${line}" parses as GITHUB_OUTPUT`);
+    parsed[line.slice(0, i)] = line.slice(i + 1);
+  }
+  eq(parsed, { pushed: "true" }, "which gives the workflow the one value it reads");
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 
 /* ------------------------------------------------- the workflow --- */
