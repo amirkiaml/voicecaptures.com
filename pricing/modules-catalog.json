@@ -1,10 +1,20 @@
 {
-  "version": "b998e22fe0c67600",
+  "version": "2a8f1816edceee2b",
   "schema": 1,
   "base": {
     "key": "personal_line",
     "label": "Personal line",
     "plan_key": "personal",
+    "line_types": {
+      "personal": {
+        "plan_key": "personal",
+        "label": "Personal line"
+      },
+      "business": {
+        "plan_key": "business_line",
+        "label": "Business line"
+      }
+    },
     "price_month": {
       "USD": 19,
       "CAD": 26
