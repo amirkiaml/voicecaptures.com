@@ -283,6 +283,7 @@ def stamp_assets() -> None:
 # sector pages and the waitlist all say Canada and the United States.
 import demo_gate
 import announcements
+import billing_modular
 import testimonials
 
 # The self-serve origin, the same one build-pages.py writes into links. Read
@@ -403,6 +404,18 @@ def main():
         if after != before:
             page.write_text(after, encoding="utf-8")
         print("  dashboard/index.html  (ANNOUNCEMENTS on)")
+
+    # The modular Billing card, same arrangement, same page.
+    if billing_modular.enabled():
+        page = billing_modular.PAGE
+        before = page.read_text(encoding="utf-8")
+        try:
+            after = billing_modular.apply(before)
+        except billing_modular.PatchProblem as e:
+            sys.exit(f"MODULES_BILLING_VIEW: {e}")
+        if after != before:
+            page.write_text(after, encoding="utf-8")
+        print("  dashboard/index.html  (MODULES_BILLING_VIEW on)")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]
