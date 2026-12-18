@@ -366,6 +366,13 @@ def main():
             demo_gate.block("en", DEMO_HOST, "home") + marker)
         SRC.write_text(src, encoding="utf-8")
         print("  index.html  (demo gate written: DEMO_GATE on)")
+    else:
+        # Same again: DEMO_GATE=0 is the documented way to take the gate
+        # down, so it has to remove what a previous build put in.
+        out = demo_gate.strip(src)
+        if out != src:
+            SRC.write_text(out, encoding="utf-8")
+            print("  index.html  (DEMO_GATE off: gate removed)")
 
     # Testimonials, same arrangement again: approved reviews come from the
     # dashboard's feed, committed as reviews/approved.json, and the section
@@ -407,9 +414,9 @@ def main():
         print("  dashboard/index.html  (ANNOUNCEMENTS on)")
 
     # The modular Billing card, same arrangement, same page.
+    page = billing_modular.PAGE
+    before = page.read_text(encoding="utf-8")
     if billing_modular.enabled():
-        page = billing_modular.PAGE
-        before = page.read_text(encoding="utf-8")
         try:
             after = billing_modular.apply(before)
         except billing_modular.PatchProblem as e:
@@ -417,6 +424,15 @@ def main():
         if after != before:
             page.write_text(after, encoding="utf-8")
         print("  dashboard/index.html  (MODULES_BILLING_VIEW on)")
+    else:
+        # Off means OFF, not "skipped". The card is in the committed page
+        # now, so a build with the flag off has to take it out again --
+        # otherwise MODULES_BILLING_VIEW=0 would quietly leave it there and
+        # the documented way down would not work.
+        after = billing_modular.strip(before)
+        if after != before:
+            page.write_text(after, encoding="utf-8")
+            print("  dashboard/index.html  (MODULES_BILLING_VIEW off: card removed)")
 
     # The Modules card, same page again: what is on the line, and asking for
     # a change. Behind the Dashboard's own flag name.

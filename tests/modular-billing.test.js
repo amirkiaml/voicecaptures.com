@@ -39,11 +39,18 @@ function build(env = {}) {
 
 console.log("The build flag");
 {
-  const off = build({});
-  eq(off.html, original.toString("utf8"),
-     "flag off: dashboard/index.html is byte-identical");
+  /* ON since 18 December 2026: the card is in the committed page and the
+     default carries it, so an ordinary build keeps it. MODULES_BILLING_VIEW=0
+     is the way down, and it REMOVES the card rather than merely skipping the
+     injection -- skipping would have left the page exactly as committed. */
+  ok(/^DEFAULT = True$/m.test(py), "the flag defaults to on");
+  ok(original.toString("utf8").includes("billing-modular.js"),
+     "and the committed page loads the client");
+  const off = build({ MODULES_BILLING_VIEW: "0" });
   ok(!off.html.includes("billing-modular.js"),
-     "and the committed page does not reference the client");
+     "flag off: the card is taken back out");
+  ok(!off.html.includes("vcModularBill(b)"),
+     "including the call inside renderV2Bill");
 
   const on = build({ MODULES_BILLING_VIEW: "1" });
   eq(on.status, 0, "flag on: the build runs");
@@ -63,8 +70,8 @@ console.log("The build flag");
     "import billing_modular,sys;" +
     "sys.stdout.write(billing_modular.strip(open(sys.argv[1],encoding='utf-8').read()))",
     path.join(tmp, "built.html")], { cwd: root, encoding: "utf8" });
-  eq(back.stdout, original.toString("utf8"),
-     "and strip() gives the committed page back byte for byte");
+  eq(back.stdout, off.html,
+     "and strip() gives back exactly what a flag-off build writes");
 }
 
 console.log("The page moving is caught");

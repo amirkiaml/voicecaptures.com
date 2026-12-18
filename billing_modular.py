@@ -25,9 +25,23 @@ class PatchProblem(Exception):
     """The page moved. Stop, rather than ship a flag that renders nothing."""
 
 
+#: On since 18 December 2026. The default carries the flip, not just the
+#: committed page: every flag here is a BUILD flag, so with the default left
+#: off the next ordinary build for an unrelated change would strip the card
+#: back out of dashboard/index.html without a word, and modular customers
+#: would be back on the Personal package view.
+#:
+#: MODULES_BILLING_VIEW=0 forces it off: set it, run build.py, commit.
+DEFAULT = True
+
+
 def enabled() -> bool:
-    return os.environ.get("MODULES_BILLING_VIEW", "").strip().lower() in (
-        "1", "true", "yes", "on")
+    v = os.environ.get("MODULES_BILLING_VIEW", "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    if v in ("1", "true", "yes", "on"):
+        return True
+    return DEFAULT
 
 
 CSS = """
@@ -62,7 +76,10 @@ CALL = (
 )
 
 #: The script tag goes at the end of the body, with the page's own scripts.
-BEFORE = "</body>"
+#: Ahead of layout-v2.js, which the page keeps as the LAST script
+#: before </body> -- tests/dashboard-layout-v2.test.js holds it to that,
+#: and it reads the finished card, so it has to run after this one.
+BEFORE = '<script src="/dashboard/layout-v2.js"></script>'
 
 START = "\n<!--modular-billing:start-->\n"
 END = "\n<!--modular-billing:end-->\n"
@@ -86,7 +103,7 @@ def strip(src: str) -> str:
 def apply(src: str) -> str:
     src = strip(src)
     for what, text in (("the minutes section", AFTER_MINUTES),
-                       ("the closing </body>", BEFORE)):
+                       ("the layout-v2 script tag", BEFORE)):
         if src.count(text) != 1:
             raise PatchProblem(
                 f"expected exactly one {what} in dashboard/index.html, found "
