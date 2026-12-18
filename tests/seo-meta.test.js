@@ -18,8 +18,10 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 /* Pages that carry app chrome and are deliberately noindex. */
 const APP = ["admin", "dashboard", "login"];
-/* /fa/ is the noindex alias for /persian/. */
-const SKIP = [...APP, "fa"];
+/* /fa/ is the noindex alias for /persian/. /demo/ became a redirect to
+   build.voicecaptures.com on 18 December: it is noindex and carries no
+   heading or description of its own on purpose. */
+const SKIP = [...APP, "fa", "demo"];
 
 const dirs = fs.readdirSync(root).filter(d =>
   fs.existsSync(path.join(root, d, "index.html")) && !SKIP.includes(d));

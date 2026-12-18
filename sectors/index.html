@@ -610,16 +610,6 @@ html.mnav-open .vc-bubble{display:none}
   .hero-cta .btn{width:auto; min-width:min(280px, 100%)}
 }
 .hero-fine{margin-top:var(--s4); text-align:center}
-/* Canada-only notice under the hero CTA. Remove with the notice when a new country opens. */
-/* Centred when this notice lived under the home page's centred hero. It only
-   appears on /demo/ now, whose hero is left-aligned, so centring left it
-   floating in the middle of the column with the heading, lede, button and
-   phone number all ranged left around it. align-items stays centre: that is
-   the flag against the line of text, not the block against the page. */
-.ca-note{display:flex; align-items:center; justify-content:flex-start; gap:8px;
-  margin:var(--s3) 0 0}
-.ca-flag{flex:none; border-radius:1.5px; box-shadow:0 0 0 1px rgba(13,23,41,.18)}
-html[data-theme="dark"] .ca-flag{box-shadow:none}
 .hero-split{margin-top:var(--s16)}
 .hero-caps{display:grid; gap:var(--s8); grid-template-columns:1fr;
   max-width:820px; margin:0 auto}
@@ -2407,7 +2397,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         <ul>
           <li><a href="/privacy/">Privacy Policy</a></li>
           <li><a href="/caller-texts/">Caller texts</a></li>
-          <li><a href="/pricing/#waitlist">Not in Canada?</a></li>
+          <li><a href="/pricing/#waitlist">Not in Canada or the US?</a></li>
           <li><a href="/terms/">Terms of Service</a></li>
         </ul>
       </div>

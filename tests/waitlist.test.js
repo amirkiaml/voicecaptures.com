@@ -19,8 +19,8 @@ const PAGE = path.join(root, "pricing/index.html");
    Amir approved, and the version that goes with it. */
 const CONSENT = "Email me when VoiceCaptures launches in my country. I can unsubscribe at any time.";
 const VERSION = "waitlist-2026-11-17";
-const COPY_ON = "VoiceCaptures is live in Canada. We’re rolling out to more countries soon. Join the waitlist and we’ll email you the moment it opens in yours.";
-const COPY_OFF = "VoiceCaptures is live in Canada. We’re rolling out to more countries soon.";
+const COPY_ON = "VoiceCaptures is live in Canada and the United States. We’re rolling out to more countries soon. Join the waitlist and we’ll email you the moment it opens in yours.";
+const COPY_OFF = "VoiceCaptures is live in Canada and the United States. We’re rolling out to more countries soon.";
 
 const build = enabled => {
   const src = fs.readFileSync(SRC, "utf8");
@@ -68,8 +68,17 @@ try {
   ok(/<input type="email" id="wl-email"[^>]*required/.test(html), "email is required");
   ok(/<select id="wl-country"[^>]*required/.test(html), "country is required");
   const countries = JSON.parse(fs.readFileSync(path.join(root, "pricing/countries.json"), "utf8")).countries;
-  ok(!countries.some(c => c.code === "CA"), "Canada is not in the country list");
-  ok(!/<option value="CA">/.test(html), "Canada is not offered in the dropdown");
+  /* Neither country we sell in is on the list: a waitlist for somewhere
+     somebody can buy today tells a paying customer to come back later.
+     Canada was never in countries.json; the US left it on 18 December. */
+  const live = /LIVE_IN = \(([^)]*)\)/.exec(
+    fs.readFileSync(path.join(root, "build-pages.py"), "utf8"))[1];
+  for (const code of ["CA", "US"]) {
+    ok(!new RegExp(`<option value="${code}">`).test(html),
+       `${code} is not offered in the dropdown`);
+    ok(!countries.some(c => c.code === code) || live.includes(`"${code}"`),
+       `${code} is either absent from countries.json or named in LIVE_IN`);
+  }
   ok(countries.length > 200, `${countries.length} countries offered`);
   ok(!/id="wl-type"[^>]*required/.test(html), "business type is optional");
   ok(!/id="wl-site"[^>]*required/.test(html), "website is optional");
