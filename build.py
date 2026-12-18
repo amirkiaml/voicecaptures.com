@@ -83,14 +83,15 @@ def sitemap(slugs) -> str:
                         ("home-services/", "0.9"), ("restaurants/", "0.9"),
                         ("salons/", "0.9"), ("professional-services/", "0.9"),
                         ("personal-line/", "0.9"),
-                        ("demo/", "0.9"), ("persian/", "0.9"),
+                        ("persian/", "0.9"),
                         ("playground/", "0.8"), ("faq/", "0.8"),
                         ("win-back/", "0.8"), ("contact/", "0.8"), ("about/", "0.7"), ("careers/", "0.7"),
                         ("privacy/", "0.3"), ("terms/", "0.3"),
                         ("caller-texts/", "0.3")]
         # /login is deliberately absent: it carries noindex, and asking a
         # crawler to fetch a page we have told it to ignore is a contradiction
-        # that costs crawl budget and earns nothing.
+        # that costs crawl budget and earns nothing. /demo/ left for the same
+        # reason the day it became a redirect to build.voicecaptures.com.
 
     )
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}\n</urlset>\n'

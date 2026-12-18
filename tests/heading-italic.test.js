@@ -2,7 +2,7 @@
  *   node tests/heading-italic.test.js
  * The ported stylesheet carries a .pay rule that is a card -- display:flex, a
  * tinted background, a border, 24px of padding -- for a pricing block of the
- * same name. The headings on /demo/, /terms/ and /privacy/ use .pay for their
+ * same name. The headings on /terms/ and /privacy/ use .pay for their
  * italic half and were getting both: the right typeface inside a grey box.
  * Offline. Needs Playwright with a Chromium. */
 const path = require("path"), assert = require("assert");
@@ -12,7 +12,8 @@ const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
 const eq = (a, b, m) => { assert.strictEqual(a, b, m); pass++; console.log("  ✓", m); };
 
 const root = path.join(__dirname, "..");
-const PAGES = ["demo", "terms", "privacy"];
+/* /demo/ was here until it became a redirect with no heading at all. */
+const PAGES = ["terms", "privacy"];
 
 (async () => {
   const browser = await chromium.launch();

@@ -84,13 +84,9 @@ const scrollDown = p => p.evaluate(() => window.scrollTo(0, document.documentEle
     eq(await nudge(p), null, "home page: never, the hero already asks");
     await ctx.close();
   }
-  {
-    const ctx = await browser.newContext();
-    const p = await open(ctx, base, "/demo/");
-    await scrollDown(p); await p.waitForTimeout(300);
-    eq(await nudge(p), null, "the builder: never, they are already doing it");
-    await ctx.close();
-  }
+  /* /demo/ used to be the builder page and was checked here. It is a
+     redirect to build.voicecaptures.com now, with no page of its own to
+     nudge on; tests/demo-redirect.test.js covers it. */
 
   console.log("Once in a visitor's life");
   {
