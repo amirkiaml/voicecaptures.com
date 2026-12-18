@@ -107,8 +107,14 @@ const CONTRACT = {
     m.bonus_minutes || m.minutes_included || 0,
     (m.countries || []).join() === "CA", oneOf[m.key] || null,
   ]])),
-  comingSoon: catalog.modules.filter(m => m.available === false).map(m => m.key),
+  /* available:false in the catalog, minus anything the wording file sells
+     ahead of it (sell_before_catalog). That list is meant to be empty; see
+     the check further down that makes it remove itself. */
+  comingSoon: catalog.modules.filter(m => m.available === false)
+    .map(m => m.key)
+    .filter(k => !(presentation.sell_before_catalog || {})[k]),
 };
+const SELL_EARLY = presentation.sell_before_catalog || {};
 /* Which modules a visitor can switch on is the catalog's business, not this
    test's. knowledge_base was named here as a clickable module; a later
    catalog marked it available:false and CI failed on a page that was right.
@@ -117,16 +123,9 @@ const CONTRACT = {
 
    The picks avoid taking two members of one `one_of` group, which would
    clear each other and quietly break the arithmetic. */
-/* Sold somewhere other than this page. Knowledge base is sold from the
-   dashboard and approved by a person within 48 hours, so the calculator must
-   not sell it -- the catalog says so with `sold_via`, and nothing here names
-   a module or a channel. */
-const SELF_SERVE = [null, undefined, "", "self_serve", "calculator"];
-const soldElsewhere = m => !SELF_SERVE.includes(m.sold_via);
-const SOLD_ELSEWHERE = catalog.modules.filter(soldElsewhere).map(m => m.key);
 const CLICKABLE = catalog.modules
-  .filter(m => m.available !== false && !soldElsewhere(m)).map(m => m.key);
-const UNAVAILABLE = CONTRACT.comingSoon.filter(k => !SOLD_ELSEWHERE.includes(k));
+  .filter(m => m.available !== false || SELL_EARLY[m.key]).map(m => m.key);
+const UNAVAILABLE = CONTRACT.comingSoon;
 const groupOf = k => CONTRACT.modules[k][4];
 const distinct = n => {
   const out = [];
@@ -180,10 +179,25 @@ for (const [, usd, cad] of CONTRACT.packs) {
   figures.add(String(usd)); figures.add(String(cad));
 }
 const presText = JSON.stringify(presentation.base) +
-  JSON.stringify(presentation.modules) + JSON.stringify(presentation.notes) +
-  JSON.stringify(presentation.enterprise);
+  JSON.stringify(presentation.modules) + JSON.stringify(presentation.notes);
+ok(!presentation.enterprise,
+   "one product: no enterprise plan in the wording file");
 const leaked = [...figures].filter(n => new RegExp(`[^0-9]${n}[^0-9]`).test(presText));
 eq(leaked, [], "no catalog figure is written into the wording file");
+
+/* An override that outlives its reason is how a page starts lying. Each
+   entry in sell_before_catalog is a module the website sells before the
+   catalog says it is available -- so the day the catalog agrees, the entry
+   has to go, and this fails until it does. */
+for (const [key, why] of Object.entries(SELL_EARLY)) {
+  const m = catalog.modules.find(x => x.key === key);
+  ok(m, `sell_before_catalog names ${key}, which the catalog carries`);
+  ok(m.available === false,
+     `sell_before_catalog still has a reason to exist for ${key}` +
+     (m.available === false ? "" : " — the catalog now says available:true, so delete that entry"));
+  ok(/\d{4}/.test(why) && why.length > 60,
+     `${key}'s entry says when it was decided and what removes it`);
+}
 
 /* Every module in the catalog is placed in a row, or the page would carry a
    module nobody can find. */
@@ -212,8 +226,10 @@ ok(/_NO_CARRY_OVER = pricing_data\.PRESENTATION\["rules"\]\["no_carry_over"\]/.t
 /* ----------------------------------------------------------------- flag --
  * Off, and the committed page proves it. */
 console.log("Flag");
-ok(/MODULAR_PRICING = \{\s*\n\s*"enabled": os\.environ\.get\("MODULAR_PRICING", ""\)/.test(py),
-   "the flag defaults to off and is only turned on by the environment");
+ok(/^MODULAR_PRICING_DEFAULT = False$/m.test(py),
+   "the flag defaults to off -- the one line the launch flip changes");
+ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
+   "and the environment can force it either way, for previews and for a way back");
 const committed = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
 ok(!committed.includes("mp-card"), "the committed pricing page carries no calculator");
 ok(committed.includes("Business Lite"), "the committed pricing page is still the plan grid");
@@ -250,43 +266,6 @@ eq([...before].filter(([f, bytes]) => !fs.readFileSync(f).equals(bytes)).map(
      ([f]) => path.relative(root, f)), [],
    `every committed page (${before.size}) is byte-identical after the test builds over them`);
 
-/* One card, sold somewhere other than this page. Used twice: once over
-   whatever the committed catalog marks, once over a fixture catalog that
-   marks knowledge base `sold_via: dashboard_request`, which is what the
-   dashboard will publish. */
-const noteFor = chan => (presentation.sold_via_notes || {})[chan];
-async function soldElsewhereCard(p, m, label) {
-  const key = m.key, sel = card(key);
-  eq(await p.getAttribute(sel, "data-sold"), m.sold_via,
-     `${label}: ${key} says which channel sells it`);
-  eq(await p.getAttribute(sel, "aria-disabled"), "true",
-     `${label}: ${key} cannot be switched on here`);
-  eq((await p.textContent(sel + " .mp-sold")).trim(), noteFor(m.sold_via),
-     `${label}: ${key} carries the sentence from the wording file, word for word`);
-  eq(await p.$eval(sel + " .mp-box", e => getComputedStyle(e).display), "none",
-     `${label}: and no tick box, because there is nothing to tick`);
-  const totalBefore = await total(p);
-  const hrefBefore = await p.getAttribute("#mp-go", "href");
-  await p.dispatchEvent(sel, "click");
-  eq(await p.getAttribute(sel, "aria-pressed"), "false",
-     `${label}: a click does not switch ${key} on`);
-  await p.focus(sel);
-  await p.keyboard.press("Space");
-  eq(await p.getAttribute(sel, "aria-pressed"), "false",
-     `${label}: nor does Space`);
-  eq(await total(p), totalBefore,
-     `${label}: ${key} never enters the total`);
-  eq(await p.getAttribute("#mp-go", "href"), hrefBefore,
-     `${label}: or the self-serve link`);
-  ok(!(await p.getAttribute("#mp-go", "href")).includes(key),
-     `${label}: ${key} is not in the link at all`);
-  /* The price stays public: it is what the module costs once approved, and
-     hiding it would mean asking people to request a thing with no price. */
-  eq((await p.textContent(sel + ' [data-role="price"]')).trim(),
-     "+$" + m.price_month.USD + "/mo",
-     `${label}: ${key}'s price is still on the card`);
-}
-
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mp-"));
 const page_path = path.join(tmp, "index.html");
 fs.writeFileSync(page_path, built);
@@ -302,14 +281,18 @@ fs.writeFileSync(page_path, built);
      "the page does not claim minutes carry over -- catalog.json says they do not");
   ok(built.includes(pres.rules.no_carry_over),
      "it carries the canonical carry-over sentence instead");
-  ok(built.includes("Prices in USD. Canadian customers are charged the CAD equivalent"),
-     "the USD/CAD note is on the page, word for word");
+  ok(built.includes("Prices are charged in your own currency: Canadian dollars " +
+       "in Canada, US dollars in the United States, plus applicable taxes."),
+     "the two-currency note is on the page, word for word");
   ok(built.includes("In the US, messages are sent by email; text messages are available in Canada."),
      "the US/Canada messaging note is on the page, word for word");
-  ok(built.includes("Multi-location or custom?") && built.includes("Talk to us."),
-     "Enterprise says talk to us");
-  ok(!/Enterprise[\s\S]{0,400}\$\d/.test(built.split("Multi-location")[1] || ""),
-     "Enterprise carries no price");
+  /* One product: the line and its modules. No second plan, no "talk to us",
+     nothing a visitor has to ask the price of. */
+  const page = built.split("<footer")[0];   // the footer's "Book a call" is
+                                            // the company link, not a plan
+  for (const gone of ["Multi-location", "Talk to us", "Business Lite",
+                      "Business Pro", "Enterprise", "Book a call"])
+    ok(!page.includes(gone), `the page does not offer "${gone}"`);
   ok(built.includes('id="wl-form"') || built.includes("Not in Canada or the US?"),
      "the waitlist block survives, so /pricing/#waitlist still lands somewhere");
   /* The structured data has to move with the page. _pricing_ld() advertises
@@ -435,13 +418,6 @@ fs.writeFileSync(page_path, built);
     }
     eq(await total(p), "$" + CONTRACT.base.price,
        `${label}: so none of them reach the total`);
-
-    /* Sold somewhere else: a sentence saying where, and no way to buy it
-       here. Driven by the catalog's `sold_via`, so this loop is empty until
-       a catalog carries one -- the fixture build further down proves the
-       behaviour today. */
-    for (const key of SOLD_ELSEWHERE)
-      await soldElsewhereCard(p, byKey[key], label);
 
     /* And the other direction: everything the catalog says is available is
        on offer. A module silently disabled is a module nobody can buy. */
@@ -590,6 +566,65 @@ fs.writeFileSync(page_path, built);
    * These run in real browser contexts with the zone and locale set, which
    * is the only way to know the guess works: a unit test of the regex would
    * have passed happily while the page shipped a broken one. */
+  /* ------------------------------------------- the launch decisions ----
+   * 18 December 2026, Canada and the US on one page:
+   *   one product -- the line, plus modules. No second plan, no quote.
+   *   knowledge base sold at checkout, set up within 24 hours, charged on
+   *     approval, at the price of whichever currency is showing.
+   *   the US gets email; the two text modules say Canada only.
+   */
+  console.log("The launch decisions");
+  {
+    const kb = '.mp-card[data-key="knowledge_base"]';
+    const note = presentation.modules.knowledge_base.note;
+    ok(note && note.includes("{price}"),
+       "the knowledge base sentence lives in the wording file, with a {price} hole");
+    ok(!py.includes("within 24 hours"),
+       "and not in build-pages.py, so changing it is a copy edit");
+    for (const [tz, locale, want, base] of [
+      ["America/New_York", "en-US", "$40", "$19"],
+      ["America/Toronto",  "en-CA", "CA$55", "CA$26"],
+    ]) {
+      const c = await browser.newContext({ viewport: { width: 1280, height: 1000 },
+                                           timezoneId: tz, locale });
+      const q = await c.newPage();
+      await q.goto("file://" + page_path);
+      eq(await q.getAttribute(kb, "aria-disabled"), null,
+         `${want}: knowledge base can be added at checkout`);
+      const text = (await q.textContent(kb + " .mp-note")).replace(/\s+/g, " ").trim();
+      eq(text, note.replace("{price}", want),
+         `${want}: its sentence reads word for word, with the price filled in`);
+      await q.click(kb);
+      await total(q);                       // waits out the rolling total
+      eq(await q.getAttribute(kb, "aria-pressed"), "true",
+         `${want}: and it goes on the line`);
+      ok((await q.getAttribute("#mp-go", "href")).includes("knowledge_base"),
+         `${want}: and travels to checkout`);
+      /* One product: the base line is the only thing priced above the modules. */
+      ok((await q.textContent(".mp-base-price")).trim().startsWith(base),
+         `${want}: the line is ${base}`);
+      await c.close();
+    }
+    /* The two text modules are the only Canada-only ones, and the page says
+       what a US customer gets instead. */
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+    const q2 = await c2.newPage();
+    await q2.goto("file://" + page_path);
+    const onlyCA = await q2.$$eval(".mp-only",
+      n => n.map(x => x.closest(".mp-card").dataset.key));
+    await c2.close();
+    eq(onlyCA.sort(), ["caller_confirmation", "missed_call_textback"],
+       "the two text modules are marked Canada only, and nothing else is");
+    ok(built.includes("In the US, messages are sent by email"),
+       "and the page says what the US gets instead");
+    /* No promise that we build the assistant from their website. */
+    const body = built.split("<footer")[0];
+    ok(!/(build|built|builds)[^.]{0,80}from your (website|site)/i.test(body),
+       "the page does not promise we build it from your website");
+    ok(!/paste (your|the) (website|url)/i.test(body),
+       "or ask for a URL");
+  }
+
   console.log("Opening currency");
   for (const [tz, locale, want, why] of [
     ["America/Toronto",     "en-US", "CAD", "Canadian zone, American locale"],
@@ -799,56 +834,6 @@ fs.writeFileSync(page_path, built);
      "both the sector Service and the modular Service read it");
   eq(svc.areaServed.map(a => a.name), ["Canada", "United States"],
      "the pricing page's own Service agrees");
-
-  /* ------------------------------------------- sold from the dashboard --
-   * Knowledge base is sold from the dashboard and approved by a person
-   * within 48 hours. The published catalog does not carry `sold_via` yet, so
-   * the page is built once more against a fixture catalog that does -- the
-   * committed copy with the field added, nothing else touched, and
-   * `available` left TRUE so what is being proved is that `sold_via` alone
-   * takes the module out of the calculator.
-   *
-   * MODULES_CATALOG points the build at the fixture. The synced file is not
-   * edited: it is TorontoLeads' bytes and nobody edits it by hand.
-   */
-  console.log("A module the catalog sells from the dashboard, not here");
-  {
-    const fixture = JSON.parse(JSON.stringify(catalog));
-    const subject = fixture.modules.find(m => m.key === "knowledge_base")
-                 || fixture.modules[0];
-    subject.sold_via = "dashboard_request";
-    subject.available = true;
-    const fpath = path.join(tmp, "catalog-sold-via.json");
-    fs.writeFileSync(fpath, JSON.stringify(fixture, null, 2));
-    const fbuilt = buildFlagOn({ MODULES_CATALOG: fpath });
-    const fpage = path.join(tmp, "sold-via.html");
-    fs.writeFileSync(fpage, fbuilt);
-
-    ok(fbuilt.includes(presentation.sold_via_notes.dashboard_request),
-       "the dashboard sentence is on the page, word for word from the wording file");
-    ok(!py.includes(presentation.sold_via_notes.dashboard_request),
-       "and the sentence is not written into build-pages.py, so changing it is a copy edit");
-
-    const fctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...US });
-    const fp = await fctx.newPage();
-    const ferr = [];
-    fp.on("pageerror", e => ferr.push(String(e)));
-    await fp.goto("file://" + fpage);
-    await soldElsewhereCard(fp, subject, "dashboard-sold");
-
-    /* The rest of the calculator is unharmed: a self-serve module beside it
-       still adds up, so this is one card going read-only rather than the
-       page losing its nerve. */
-    const other = fixture.modules.find(
-      m => m.key !== subject.key && m.available !== false && !m.sold_via);
-    await fp.click(card(other.key));
-    eq(await total(fp), "$" + (catalog.base.price_month.USD + other.price_month.USD),
-       "dashboard-sold: the modules beside it still add up");
-    eq(new URL(await fp.getAttribute("#mp-go", "href")).searchParams.get("modules"),
-       other.key, "dashboard-sold: and only they travel to self-serve");
-    eq(ferr, [], "dashboard-sold: no console errors");
-    await fp.close();
-  }
 
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });
