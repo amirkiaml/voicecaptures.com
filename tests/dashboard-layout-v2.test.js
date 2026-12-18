@@ -23,7 +23,14 @@ const html = fs.readFileSync(path.join(ROOT, "dashboard", "index.html"), "utf8")
 const LOAD_SHA256 = "9199277a530350d48b944be029960e0dae3e5283bf18fc660ab83a448426edbc";
 const loadSrc = /\nasync function load\(\) \{[\s\S]*?\n\}\n/.exec(html)[0];
 eq(require("crypto").createHash("sha256").update(loadSrc).digest("hex"), LOAD_SHA256, "load() byte for byte as before V2");
-ok(/<\/script>\n<script src="\/dashboard\/layout-v2\.js"><\/script>\n<\/body>/.test(html), "index.html: the one added line, after the page's own script");
+/* layout-v2.js stays the LAST script before </body>: it reads the finished
+   page, so anything that draws a card has to run before it. Flag-on builds
+   now put their own <script> tags in between -- the modular billing card,
+   the modules card -- which is fine as long as they land ahead of it. */
+ok(/<script src="\/dashboard\/layout-v2\.js"><\/script>\n<\/body>/.test(html),
+   "index.html: layout-v2.js is the last script before </body>");
+ok(!/<script src="\/dashboard\/layout-v2\.js"><\/script>[\s\S]*<script/.test(html),
+   "and nothing is loaded after it");
 
 const DAYS = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
 const call = (i, o) => ({ id: `c${i}`, created_at: new Date(Date.UTC(2026, 10, 25, 14 + i)).toISOString(), vapi_call_id: `v${i}`, caller_name: "Dana", phone: "+14165550100", caller_id: "+14165550100",

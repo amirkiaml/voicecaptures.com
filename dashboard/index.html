@@ -2006,6 +2006,14 @@ function renderV2Bill() {
     <div class="v2-row muted" style="font-size:13px">Spam and calls under 10 seconds don't count.</div>
     ${pk && !b.outOfMinutes && !(cx && cx.cancelled) ? `<div class="v2-row"><button type="button" class="btn" data-buy="1">Buy ${pk.minutes} extra minutes for ${v2Money(pk.price_cad)}</button></div>` : ""}
     <div class="v2-msg" id="v2BuyMsg"></div></div>`);
+  /* Modules: the base, the modules and the extra emails in the
+     customer's own currency, the packs, and the portal. Empty for
+     everyone else. */
+  if (typeof vcModularBill === "function") sec.push(...vcModularBill(b));
+  if (typeof vcModularBought === "function") {
+    const bought = vcModularBought();
+    if (bought) sec.unshift(bought);
+  }
   /* Not drawn at all until the server has it switched on: it was a "Rolling out" badge
      over a disabled checkbox, which is a row that asks to be read and then does nothing. */
   if (b.autoPackage.available && pk && b.autoPackage.running) sec.push(`<div class="v2-sec"><p class="v2-h">Automatic extra minutes</p>
@@ -2870,6 +2878,25 @@ if ("serviceWorker" in navigator) {
   addEventListener("load", () => navigator.serviceWorker.register("/dashboard/sw.js", { scope: "/dashboard/" }).catch(() => {}));
 }
 </script>
+<!--modular-billing:start-->
+<style>
+/* The card's own .v2-row is a flex row; these only add what a priced list
+   needs -- the amount pushed to the right, and a ruled total. */
+.v2-sec#v2Modular .v2-row,.v2-sec#v2Manage .v2-row{display:flex;
+  justify-content:space-between;align-items:baseline;gap:12px}
+.v2-sec#v2Modular .v2-row.muted{justify-content:flex-start}
+.v2-sec#v2Modular .v2-total{border-top:1px solid var(--line,#dfe3ea);
+  margin-top:6px;padding-top:8px}
+.v2-packs{display:flex;flex-wrap:wrap;gap:8px}
+.v2-packs .btn-ghost{white-space:nowrap}
+@media (max-width:520px){
+  .v2-sec#v2Modular .v2-row{align-items:flex-start}
+  .v2-packs .btn-ghost{flex:1 1 100%}
+}
+</style>
+<script src="/dashboard/billing-modular.js"></script>
+<!--modular-billing:end-->
+
 <script src="/dashboard/layout-v2.js"></script>
 </body>
 </html>

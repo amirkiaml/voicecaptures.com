@@ -81,7 +81,10 @@ CARD = """
 CALL_AFTER = "    loadV2();"
 CALL = '\n    if (typeof loadModules === "function") loadModules();'
 
-BEFORE = "</body>"
+#: Ahead of layout-v2.js, which the page keeps as the LAST script
+#: before </body> -- tests/dashboard-layout-v2.test.js holds it to that,
+#: and it reads the finished card, so it has to run after this one.
+BEFORE = '<script src="/dashboard/layout-v2.js"></script>'
 
 START = "\n<!--dashboard-modules:start-->\n"
 END = "\n<!--dashboard-modules:end-->\n"
@@ -106,7 +109,7 @@ def apply(src: str) -> str:
     src = strip(src)
     for what, text in (("the billing card", AFTER_CARD),
                        ("the loadV2() call", CALL_AFTER),
-                       ("the closing </body>", BEFORE)):
+                       ("the layout-v2 script tag", BEFORE)):
         if src.count(text) != 1:
             raise PatchProblem(
                 f"expected exactly one {what} in dashboard/index.html, found "

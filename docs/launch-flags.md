@@ -1,6 +1,6 @@
 # Launch day: every flag on this site, what it moves, and how to put it back
 
-Last checked against `main` on 17 December 2026 (demo gate on).
+Last checked against `main` on 18 December 2026 (demo gate and modular billing on).
 
 Every flag here is a **build flag**, not a runtime switch. Nothing on the live
 site reads an environment variable: the flag changes what the build writes
@@ -26,7 +26,7 @@ repo. Suggested order, least coupled first:
 |---|---|---|
 | 1 | `TESTIMONIALS` | an approved review in the feed |
 | 2 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` |
-| 3 | `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` |
+| — | `MODULES_BILLING_VIEW` | **already on, 18 Dec 2026** |
 | 4 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` |
 | — | `DEMO_GATE` | **already on, 17 Dec 2026** |
 | 6 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
@@ -87,10 +87,19 @@ state to clear.
 
 *Lands with PR #174; the commands below work once that is merged.*
 
+**Flipped on 18 December 2026.** `MODULES_BILLING_VIEW` defaults to **on**: the
+card is in the committed page, and the default is what stops the next
+ordinary build from stripping it back out. To take it down without reverting:
+
 ```bash
-MODULES_BILLING_VIEW=1 python3 build.py
-git add -A && git commit -m "Modular billing on" && git push
+MODULES_BILLING_VIEW=0 python3 build.py
+git add -A && git commit -m "Modular billing off" && git push
 ```
+
+That really does remove it now. Until today a build with the flag off
+*skipped* the injection rather than undoing it, so `=0` left whatever was
+already committed in place — the documented way down did not work, for this
+flag or for `DEMO_GATE`. Both strip when their flag is off.
 
 **What moves:** about 27 lines into `dashboard/index.html` — the stylesheet,
 the `<script>` tag for `dashboard/billing-modular.js` and one call inside
@@ -98,10 +107,15 @@ the `<script>` tag for `dashboard/billing-modular.js` and one call inside
 total with tax named, the minute packs and Manage my plan, in place of a card
 that had a usage meter and little else.
 
-**What it needs first:** the Dashboard's own `MODULES_BILLING_VIEW` (their
-#277) and `FEATURE_MINUTE_PACKS` (their #273). Without them the payload
-carries neither `modular` nor `minutePacks` and this renders nothing, so again
-it is safe to go first.
+**What it needed first:** the Dashboard's own `MODULES_BILLING_VIEW` (their
+#277) and `FEATURE_MINUTE_PACKS` (their #273) — both on. Without them the
+payload carries neither `modular` nor `minutePacks` and the card renders
+nothing, which is also why it was safe to flip.
+
+**Who is affected:** only customers whose billing payload carries `modular`.
+`tests/modules-billing-flip.test.js` builds the page both ways and renders the
+same payloads through each: for Business Lite, Personal, a hand-built line, a
+trial and legacy, the Billing card is byte-identical.
 
 **Check it worked:** a modular customer's Billing card shows "What you pay for"
 with amounts in their own currency; a Lite customer's card is unchanged.
@@ -234,7 +248,7 @@ all eight back together.
 |---|---|---|
 | `TESTIMONIALS` | a review is approved and in the feed | yes — no reviews, no section |
 | `ANNOUNCEMENTS` | the Dashboard's `FEATURE_ANNOUNCEMENTS` | yes — a 404 renders nothing |
-| `MODULES_BILLING_VIEW` | the Dashboard's `MODULES_BILLING_VIEW` + `FEATURE_MINUTE_PACKS` | yes — no payload, no sections |
+| `MODULES_BILLING_VIEW` | *on since 18 Dec 2026* | n/a — it is on; `MODULES_BILLING_VIEW=0` takes it down |
 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` | yes — a 404 leaves the card hidden |
 | `DEMO_GATE` | *on since 17 Dec 2026* | n/a — it is on; `DEMO_GATE=0` takes it down |
 | `MODULAR_PRICING` | modules sellable end to end | **no — it is the whole pricing page** |
