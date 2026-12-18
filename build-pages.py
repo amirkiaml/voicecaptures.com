@@ -12,6 +12,7 @@ Replaces the older build-legal.py. Delete that file; deploy.ps1 calls this one.
     python build-pages.py
 """
 
+import html
 import json
 import os
 
@@ -158,9 +159,11 @@ CONSENT_VERSION = "2026-11-25.1"
 # everything else uses the default. The filenames are versioned because
 # LinkedIn, Facebook, Slack and iMessage each cache a preview by URL -- swapping
 # an image in place leaves every link already in the wild on the old one.
+# "Sent", not "texted": the line texts in Canada and emails in the US, and
+# this one string is the alt text on every page's share card.
 OG_DEFAULT = ("og-image-2.png",
               "VoiceCaptures \u2014 every call answered, every job booked, "
-              "details texted to you.")
+              "details sent to you.")
 OG_BY_SLUG = {
     "win-back": ("og-win-back.png",
                  "VoiceCaptures \u2014 send us the customers you haven\u2019t seen "
@@ -2977,10 +2980,32 @@ def _triggers():
 # Americans the service is not available in their country. The waitlist copy
 # is handled here. The other two are not this repo's page builder and need
 # their own change.
-MODULAR_PRICING = {
-    "enabled": os.environ.get("MODULAR_PRICING", "").strip().lower()
-               in ("1", "true", "yes", "on"),
-}
+# ------------------------------------------------------------- the flip ---
+# The modular pricing page. OFF until Amir flips it at launch.
+#
+# THE FLIP IS THIS ONE LINE: MODULAR_PRICING_DEFAULT = True, then run
+# build-pages.py and build.py and commit what they write.
+#
+# The default is what carries it, not the committed HTML. This page is
+# GENERATED: an ordinary build with the default off rewrites pricing/index.html
+# back to the old plan grid, so committing a flag-on build and leaving the
+# default alone would last exactly until the next build of any kind.
+#
+# MODULAR_PRICING=1 in the environment is for previewing without committing
+# the flip; MODULAR_PRICING=0 forces the old page back once the default is on.
+MODULAR_PRICING_DEFAULT = False
+
+
+def _modular_on() -> bool:
+    v = os.environ.get("MODULAR_PRICING", "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    if v in ("1", "true", "yes", "on"):
+        return True
+    return MODULAR_PRICING_DEFAULT
+
+
+MODULAR_PRICING = {"enabled": _modular_on()}
 
 
 # Figures from TorontoLeads' published catalog (copied in by catalog-sync),
@@ -3122,17 +3147,13 @@ MODULAR_CSS = """
 .mp-card[aria-disabled="true"]:hover{border-color:var(--line);
   background:var(--bg)}
 .mp-card[aria-disabled="true"] .mp-box{opacity:.4}
-/* Not sold here at all: no tick box, because there is nothing to tick -- as
-   opposed to "Coming soon", which keeps a dimmed one because it will be. */
-.mp-card[data-sold] .mp-box{display:none}
-.mp-card[data-sold]{padding-right:var(--s6)}
 .mp-card .mp-foot{display:block;margin-top:var(--s3);font-size:13px;
   line-height:1.5;color:var(--ink-2);opacity:.85}
-/* Sold somewhere else: the one sentence that says where, in the card, where
-   the toggle's promise used to be. Not a badge -- it is an instruction, and
-   it has to be readable at a glance rather than shouted in 10px caps. */
-.mp-card .mp-sold{display:block;margin-top:var(--s3);font-size:13px;
-  line-height:1.5;color:var(--ink-2);font-weight:600}
+/* A module's own note -- how it is set up, when it is charged. Same size as
+   the foot, a shade darker, because it carries a price and a promise. */
+.mp-card .mp-note{display:block;margin-top:var(--s2);font-size:13px;
+  line-height:1.5;color:var(--ink-2)}
+.mp-card .mp-np{font-weight:700;white-space:nowrap}
 /* The box on the right. Empty until chosen, a blue tick once it is -- the
    state is never colour alone. */
 .mp-card .mp-box{position:absolute;top:var(--s6);right:var(--s6);
@@ -3245,10 +3266,6 @@ MODULAR_CSS = """
 .ported .mp-packs-group{margin-top:36px;padding:0;
   border-top:1px solid var(--line);padding-top:28px}
 
-.mp-ent{background:var(--bg-soft);border:1px solid var(--line);
-  border-radius:var(--r-card);padding:26px;text-align:center}
-.mp-ent h2{margin:0 0 6px}
-.mp-ent p{margin:0 0 16px;color:var(--muted)}
 .mp-notes{list-style:none;padding:0;margin:26px 0 0;max-width:72ch}
 .mp-notes li{color:var(--muted);font-size:13.5px;line-height:1.7;
   margin-bottom:6px}
@@ -3388,21 +3405,21 @@ def _module_card(m, tint="blue", rv="") -> str:
     # aria-disabled, not disabled: a disabled button drops out of the tab
     # order, so a keyboard user would never learn the module is coming. This
     # one stays reachable and readable, and the script refuses the click.
-    # A module the catalog does not sell on this page -- knowledge base is
-    # sold from the dashboard and approved by a person -- carries its own
-    # sentence instead of a price toggle, and is read-only for the same
-    # reason "Coming soon" is. The script refuses a click on either.
-    if not m.get("self_serve", True) and m.get("sold_note"):
-        foot = f'{foot}<span class="mp-sold">{m["sold_note"]}</span>'
-    soon = (' aria-disabled="true"'
-            if m.get("coming_soon") or not m.get("self_serve", True) else "")
-    # The channel rides on the element, so the stylesheet and anything
-    # reading the page can tell "not sold here" from "not ready yet".
-    sold = (f' data-sold="{m["sold_via"]}"'
-            if not m.get("self_serve", True) and m.get("sold_via") else "")
+    # A note of its own -- knowledge base says how it is set up and when it is
+    # charged. {price} is a hole the page fills in whichever currency is
+    # showing: the sentence lives in the wording file, the figure in the
+    # catalog, and neither has to know the other's business.
+    if m.get("note"):
+        note = html.escape(m["note"]).replace(
+            "{price}",
+            f'<span class="mp-np" data-role="note-price"'
+            f' data-usd="{m["price"]}" data-cad="{m["price_cad"]}">'
+            f'{_money(m["price"])}</span>')
+        foot = f'{foot}<span class="mp-note">{note}</span>'
+    soon = ' aria-disabled="true"' if m.get("coming_soon") else ""
     return (f'<li class="{rv}">'
             f'<button type="button" class="mp-card mp-tint-{tint}"'
-            f' aria-pressed="false"{soon}{sold}'
+            f' aria-pressed="false"{soon}'
             f' data-key="{m["key"]}" data-usd="{m["price"]}"'
             f' data-cad="{m["price_cad"]}"'
             f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'
@@ -3470,7 +3487,6 @@ def _modular_body():
     does = "".join(f"<li>{x}</li>" for x in b["does"])
     packs = "".join(_pack_card(p) for p in d["packs"])
     notes = "".join(f"<li>{n}</li>" for n in d["notes"])
-    e = d["enterprise"]
     # The styles ride with the page rather than going into the shared sheet.
     # SHELL is built once from OLD_BODY_CSS for all 18 pages, so there is no
     # per-page hook, and putting them there would have shipped them everywhere.
@@ -3552,12 +3568,6 @@ def _modular_body():
 
 <section class="mp-sec">
   <div class="wrap">
-    <div class="mp-ent">
-      <h2><span class="pay">{e["heading"]}</span></h2>
-      <p>{e["copy"]}</p>
-      <a class="btn btn-ghost" href="{e["href"]}" target="_blank"
-         rel="noopener">{e["cta"]}</a>
-    </div>
     <ul class="mp-notes">{notes}</ul>
   </div>
 </section>
@@ -3707,6 +3717,10 @@ MODULAR_SCRIPT = """
       if (small) el.appendChild(small);
     });
     [].forEach.call(document.querySelectorAll('[data-role="pack"]'), function(el){
+      el.textContent = money(amount(el));
+    });
+    // A price inside a sentence ("charged CA$55 a month"), not on a card.
+    [].forEach.call(document.querySelectorAll('[data-role="note-price"]'), function(el){
       el.textContent = money(amount(el));
     });
     [].forEach.call(document.querySelectorAll('[data-role="pack-unit"]'), function(el){
@@ -5073,7 +5087,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
       </div>
       <div class="card">
         <h3>3. Read what it did</h3>
-        <p>Every call written down, texted and emailed, with the recording and
+        <p>Every call written down and sent to you, with the recording and
         the transcript on your dashboard.</p>
       </div>
     </div>
@@ -5291,7 +5305,7 @@ ME_BODY = sector_page(
       "The ones that waste a minute each and the ones designed to take money "
       "from you, both handled before your phone rings."),
      ("The message, in writing",
-      "Who called, why, and their number, texted to you and kept on your "
+      "Who called, why, and their number, sent to you and kept on your "
       "dashboard."),
      ("Calls you were waiting for",
       "The clinic, the landlord, the contractor &mdash; answered properly "
@@ -5348,7 +5362,7 @@ SECTORS = [
      "An oval meeting table with leather chairs around it."),
     ("Just you",
      "The Personal line. One number, screened and answered, with the message "
-     "and the caller&rsquo;s number texted to you.",
+     "and the caller&rsquo;s number sent to you.",
      "/personal-line/", "sx-ink", "sx-me",
      "Someone working alone at a laptop, taking a call on their phone."),
 ]
@@ -5407,7 +5421,7 @@ SECTORS_BODY = f"""
       <li><strong>It answers in your name.</strong> Your hours, your services,
       your area, your way of saying things.</li>
       <li><strong>It writes everything down.</strong> Who called, what they
-      wanted, what happened, texted and emailed to whoever should see it.</li>
+      wanted, what happened, sent to whoever should see it.</li>
       <li><strong>It books into your calendar.</strong> While the caller is
       still on the line, with a confirmation text.</li>
       <li><strong>It never pretends to be a person.</strong> Callers are told at

@@ -202,11 +202,26 @@ database under their own 12-month retention; the website holds none of it.
 
 ## 6. `MODULAR_PRICING` — the calculator in place of the plan grid
 
+**The flip is one line, then two builds.** In `build-pages.py`:
+
+```python
+MODULAR_PRICING_DEFAULT = True      # was False
+```
+
+then
+
 ```bash
-MODULAR_PRICING=1 python3 build-pages.py   # writes the pages
-MODULAR_PRICING=1 python3 build.py         # then guards them, feed, schema
+python3 build-pages.py   # writes the pages
+python3 build.py         # then guards them, feed, schema
 git add -A && git commit -m "Modular pricing on" && git push
 ```
+
+**Why the line and not just `MODULAR_PRICING=1`:** this page is *generated*.
+A flag-on build committed with the default left off lasts until the next
+build of any kind — a copy edit anywhere on the site rewrites
+`pricing/index.html` back to the plan grid. `MODULAR_PRICING=1` in the
+environment is for previewing without committing; `MODULAR_PRICING=0` forces
+the old page back once the default is on.
 
 **Both commands, in this order.** `build.py` does not build the pages: run it
 alone and it will happily guard the old ones and tell you nothing.

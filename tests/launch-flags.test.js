@@ -22,6 +22,19 @@ for (const f of fs.readdirSync(root).filter(f => f.endsWith(".py"))) {
   for (const m of src.matchAll(/os\.environ(?:\.get)?\(\s*"([A-Z][A-Z_0-9]*)"/g))
     flags.add(m[1]);
 }
+/* What each flag actually defaults to, read out of the Python. */
+const flagDefaults = {};
+for (const f of fs.readdirSync(root).filter(f => f.endsWith(".py"))) {
+  const src = fs.readFileSync(path.join(root, f), "utf8");
+  for (const m of src.matchAll(/^([A-Z][A-Z_0-9]*_)?DEFAULT = (True|False)$/gm)) {
+    const envs = [...src.matchAll(/os\.environ(?:\.get)?\(\s*"([A-Z][A-Z_0-9]*)"/g)]
+      .map(x => x[1]);
+    const name = m[1] ? m[1].replace(/_$/, "") : envs[0];
+    if (name) flagDefaults[name] = m[2] === "True";
+  }
+}
+ok(Object.keys(flagDefaults).length >= 3,
+   `the Python says which flags are on: ${JSON.stringify(flagDefaults)}`);
 ok(flags.size >= 5, `the build reads ${flags.size} flags: ${[...flags].sort().join(", ")}`);
 
 console.log("Every flag the build reads is in the launch list");
@@ -56,11 +69,19 @@ for (const f of [...flags].sort()) {
   }
   /* The command that MOVES it: =1 for a flag still to be flipped, =0 for one
      already on, which needs the way down rather than the way up. */
-  ok(section && new RegExp(f + "=[01]").test(section),
+  ok(section && (new RegExp(f + "=[01]").test(section) ||
+                 /_DEFAULT = True/.test(section)),
      `${f} has the command that changes it`);
-  if (section && new RegExp(f + "=0").test(section))
+  /* On or off is the Python's business; the doc has to agree with it. A
+     launch list that says "flip this" for a flag that is already on is how
+     somebody flips it twice and reverts it. */
+  const onInCode = flagDefaults[f];
+  if (onInCode === true)
     ok(/already on|defaults to \*\*on\*\*|now defaults to \*\*on\*\*/.test(section),
-       `${f} says it is already on, so nobody flips it a second time`);
+       `${f} is ON in the code, and the list says so`);
+  if (onInCode === false)
+    ok(new RegExp(f + "=1|_DEFAULT = True").test(section),
+       `${f} is OFF in the code, and the list says how to turn it on`);
   ok(section && /Roll back|roll back|reverting/.test(section),
      `${f} says how to roll it back`);
 }

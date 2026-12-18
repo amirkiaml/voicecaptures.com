@@ -76,7 +76,8 @@
     "knowledge_base": {
       "name": "Knowledge base",
       "benefit": "Answers questions about your business, not just takes messages.",
-      "blurb": "Answers questions about your business: hours, prices, what you do and do not take on."
+      "blurb": "Answers questions about your business: hours, prices, what you do and do not take on.",
+      "note": "Add it at checkout or later. We set it up within 24 hours from your website or documents; you’re charged {price} a month only once it’s approved."
     },
     "live_transfer": {
       "name": "Live transfer",
@@ -120,17 +121,11 @@
     }
   },
   "notes": [
-    "Prices in USD. Canadian customers are charged the CAD equivalent at checkout, plus applicable taxes.",
+    "Prices are charged in your own currency: Canadian dollars in Canada, US dollars in the United States, plus applicable taxes.",
     "In the US, messages are sent by email; text messages are available in Canada."
   ],
-  "enterprise": {
-    "heading": "Multi-location or custom?",
-    "copy": "Talk to us.",
-    "cta": "Book a call",
-    "href": "https://calendly.com/hello-voicecaptures/30min"
-  },
   "coming_soon_note": "A module with coming_soon set still shows its card and its price, so the price is public before launch, but the card cannot be switched on: it is not in the total, not in the minutes, and not in the ?modules= link. Clear the flag the day the dashboard can turn it on.",
-  "sold_via_notes": {
-    "dashboard_request": "Add from your dashboard after signup. Reviewed within 48 hours, charged only once approved"
+  "sell_before_catalog": {
+    "knowledge_base": "Launch decision, 18 December 2026: sold at checkout with a 24-hour approval. The published catalog still says available:false. Remove this entry the day it says true -- tests/modular-pricing.test.js fails while both are set, so it cannot be forgotten."
   }
 }

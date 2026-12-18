@@ -83,12 +83,10 @@ VERSION = CATALOG.get("version", "unknown")
 UNSYNCED = VERSION == "0" * 16
 
 
-#: How a module reaches a customer, read from the catalog's `sold_via`. A
-#: module with none is sold on the page, which is every module today. Anything
-#: else is not for sale in the calculator, and the note it shows instead is
-#: wording, so it lives in the presentation file keyed by the catalog's own
-#: value -- a new channel needs copy, not code.
-SELF_SERVE = (None, "", "self_serve", "calculator")
+#: Modules the website sells before the published catalog says they are
+#: available, with the reason, from the wording file. Empty is the normal
+#: state; anything in here is a note to remove something.
+_SELL_EARLY = PRESENTATION.get("sell_before_catalog") or {}
 
 
 def _price(block, currency, what):
@@ -190,16 +188,12 @@ def modules() -> list:
             "countries": countries,
             # The catalog decides what is sellable. "Coming soon" is simply a
             # module that exists and is not available yet.
-            "coming_soon": m.get("available", True) is False,
-            # Knowledge base is sold from the dashboard and approved by a
-            # person, so the calculator must not sell it: the catalog says
-            # `sold_via: dashboard_request` and the card goes read-only,
-            # showing how to get it instead of a toggle. Driven by the field,
-            # so a module that becomes self-serve needs no edit here.
-            "sold_via": m.get("sold_via"),
-            "self_serve": m.get("sold_via") in SELF_SERVE,
-            "sold_note": (PRESENTATION.get("sold_via_notes") or {}).get(
-                m.get("sold_via")),
+            # A module the catalog has not caught up with: the wording file
+            # names it, dates it, and says what has to happen for the entry
+            # to go. See sell_before_catalog there.
+            "coming_soon": (m.get("available", True) is False
+                            and key not in _SELL_EARLY),
+            "sold_early": key in _SELL_EARLY,
             "lookup_key": m.get("lookup_key"),
             "exclusive_group": EXCLUSIVE.get(key),
             # The catalog carries a one-line description. It is the fallback
@@ -207,6 +201,10 @@ def modules() -> list:
             # arrives with words rather than a blank card.
             "benefit": w.get("benefit") or m.get("description", ""),
             "blurb": w.get("blurb") or m.get("description", ""),
+            # Wording with a {price} hole in it, filled in by the page in
+            # whichever currency is showing, so the figure stays in the
+            # catalog and the sentence stays in the wording file.
+            "note": w.get("note") or "",
             "foot": w.get("foot"),
             "extra": _extra(m),
         })
@@ -303,8 +301,6 @@ if __name__ == "__main__":
     for m in modules():
         flags = [f for f, on in (("Canada only", m["canada_only"]),
                                  ("coming soon", m["coming_soon"]),
-                                 (f"sold via {m['sold_via']}",
-                                  not m["self_serve"]),
                                  (f"+{m['bonus_minutes']} min", m["bonus_minutes"]))
                  if on]
         print(f"  {m['key']:<24} ${m['price']:>3} / CA${m['price_cad']:>3}"
