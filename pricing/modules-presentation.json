@@ -77,7 +77,8 @@
       "name": "Knowledge base",
       "benefit": "Answers questions about your business, not just takes messages.",
       "blurb": "Answers questions about your business: hours, prices, what you do and do not take on.",
-      "note": "Add it at checkout or later. We set it up within 24 hours from your website or documents; you’re charged {price} a month only once it’s approved."
+      "note": "Add it at checkout or later. We set it up within 24 hours from your website or documents; you’re charged {price} a month only once it’s approved.",
+      "approval": true
     },
     "live_transfer": {
       "name": "Live transfer",
@@ -127,5 +128,6 @@
   "coming_soon_note": "A module with coming_soon set still shows its card and its price, so the price is public before launch, but the card cannot be switched on: it is not in the total, not in the minutes, and not in the ?modules= link. Clear the flag the day the dashboard can turn it on.",
   "sell_before_catalog": {
     "knowledge_base": "Launch decision, 18 December 2026: sold at checkout with a 24-hour approval. The published catalog still says available:false. Remove this entry the day it says true -- tests/modular-pricing.test.js fails while both are set, so it cannot be forgotten."
-  }
+  },
+  "approval_line": "{name}: {price} a month, charged only once approved."
 }
