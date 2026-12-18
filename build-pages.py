@@ -3154,6 +3154,9 @@ MODULAR_CSS = """
 .mp-card .mp-note{display:block;margin-top:var(--s2);font-size:13px;
   line-height:1.5;color:var(--ink-2)}
 .mp-card .mp-np{font-weight:700;white-space:nowrap}
+/* Under the total, not in it. Same quiet weight as the minutes line. */
+.mp-appr{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);
+  font-size:13px;line-height:1.5;color:var(--ink-2)}
 /* The box on the right. Empty until chosen, a blue tick once it is -- the
    state is never colour alone. */
 .mp-card .mp-box{position:absolute;top:var(--s6);right:var(--s6);
@@ -3417,9 +3420,12 @@ def _module_card(m, tint="blue", rv="") -> str:
             f'{_money(m["price"])}</span>')
         foot = f'{foot}<span class="mp-note">{note}</span>'
     soon = ' aria-disabled="true"' if m.get("coming_soon") else ""
+    # Charged only once a person approves it, so the calculator keeps it out
+    # of the total and names it underneath instead.
+    appr = ' data-approval="1"' if m.get("approval") else ""
     return (f'<li class="{rv}">'
             f'<button type="button" class="mp-card mp-tint-{tint}"'
-            f' aria-pressed="false"{soon}'
+            f' aria-pressed="false"{soon}{appr}'
             f' data-key="{m["key"]}" data-usd="{m["price"]}"'
             f' data-cad="{m["price_cad"]}"'
             f' data-min="{m.get("bonus_minutes", 0)}"{excl}>'
@@ -3554,6 +3560,7 @@ def _modular_body():
           <p class="mp-total"><span>Total</span>
             <b id="mp-total">{_money(b["price"])}</b><small>/mo</small></p>
           <p class="mp-mins" id="mp-mins">{b["minutes"]} minutes a month</p>
+          <p class="mp-appr" id="mp-appr" hidden></p>
           <p class="mp-packnote" id="mp-packnote" hidden>{_NO_CARRY_OVER}</p>
           <a class="btn btn-primary btn-shine mp-go" id="mp-go"
              href="{b["href"]}"><span class="mp-go-long">{b["cta"]}</span><span
@@ -3588,6 +3595,8 @@ MODULAR_SCRIPT = """
   var cards = [].slice.call(document.querySelectorAll(".mp-card"));
   var lines = document.getElementById("mp-lines");
   var totalEl = document.getElementById("mp-total");
+  var apprEl = document.getElementById("mp-appr");
+  var APPROVAL_LINE = "@@APPROVAL_LINE@@";
   var minsEl = document.getElementById("mp-mins");
   var go = document.getElementById("mp-go");
   var curBox = document.getElementById("mp-cur");
@@ -3734,7 +3743,17 @@ MODULAR_SCRIPT = """
     });
     var total = amount(lines.querySelector('[data-role="base"]'));
     var mins = BASE_MIN;
+    var waiting = [];        // added, but not charged until somebody approves
     on.forEach(function(c){
+      /* A module charged on approval is not part of this month's bill, and
+         its minutes are not on the line yet either. The total on this page
+         has to be what Stripe takes today -- anything else is a number the
+         customer will not recognise on their card. It still goes to
+         checkout, so the request is on the record. */
+      if (c.hasAttribute("data-approval")) {
+        waiting.push(c);
+        return;
+      }
       total += amount(c);
       mins += parseInt(c.getAttribute("data-min"), 10) || 0;
       var li = document.createElement("li");
@@ -3746,6 +3765,14 @@ MODULAR_SCRIPT = """
       li.appendChild(name); li.appendChild(b);
       lines.appendChild(li);
     });
+
+    // Named under the total, one line each, in the currency showing.
+    apprEl.textContent = waiting.map(function(c){
+      return APPROVAL_LINE
+        .replace("{name}", c.querySelector(".mp-name").textContent)
+        .replace("{price}", money(amount(c)));
+    }).join(" ");
+    apprEl.hidden = !waiting.length;
 
     /* Minute packs. They are bought per month and do not carry over, so they
        belong in the month's total rather than in a separate one-off figure --
@@ -3890,6 +3917,9 @@ MODULAR_SCRIPT = """
 """
 MODULAR_SCRIPT = MODULAR_SCRIPT.replace("@@BASE_MIN@@",
                                         str(MODULES["base"]["minutes"]))
+MODULAR_SCRIPT = MODULAR_SCRIPT.replace(
+    "@@APPROVAL_LINE@@",
+    json.dumps(modules_data.PRESENTATION["approval_line"])[1:-1])
 
 
 # ------------------------------------------------------------- waitlist ----

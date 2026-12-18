@@ -205,6 +205,10 @@ def modules() -> list:
             # whichever currency is showing, so the figure stays in the
             # catalog and the sentence stays in the wording file.
             "note": w.get("note") or "",
+            # Charged only once a person approves it, so the calculator
+            # shows it under the total rather than inside it: the figure on
+            # this page has to be what Stripe takes this month.
+            "approval": bool(w.get("approval")),
             "foot": w.get("foot"),
             "extra": _extra(m),
         })

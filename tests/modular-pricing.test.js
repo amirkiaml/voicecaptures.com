@@ -127,9 +127,14 @@ const CLICKABLE = catalog.modules
   .filter(m => m.available !== false || SELL_EARLY[m.key]).map(m => m.key);
 const UNAVAILABLE = CONTRACT.comingSoon;
 const groupOf = k => CONTRACT.modules[k][4];
+/* Charged only once somebody approves it, so it is not in the total: the
+   arithmetic checks below would be wrong about it on purpose. */
+const ON_APPROVAL = Object.keys(presentation.modules)
+  .filter(k => presentation.modules[k].approval);
 const distinct = n => {
   const out = [];
   for (const k of CLICKABLE) {
+    if (ON_APPROVAL.includes(k)) continue;
     const g = groupOf(k);
     if (g && out.some(o => groupOf(o) === g)) continue;
     out.push(k);
@@ -594,12 +599,34 @@ fs.writeFileSync(page_path, built);
       const text = (await q.textContent(kb + " .mp-note")).replace(/\s+/g, " ").trim();
       eq(text, note.replace("{price}", want),
          `${want}: its sentence reads word for word, with the price filled in`);
+      const before = (await total(q)).trim();
+      const mins = (await q.textContent("#mp-mins")).trim();
       await q.click(kb);
-      await total(q);                       // waits out the rolling total
+      const after = (await total(q)).trim();
       eq(await q.getAttribute(kb, "aria-pressed"), "true",
          `${want}: and it goes on the line`);
       ok((await q.getAttribute("#mp-go", "href")).includes("knowledge_base"),
          `${want}: and travels to checkout`);
+      /* NOT in the total. Self-serve and the Dashboard charge it only once
+         Amir approves it, so the figure on this page has to be what Stripe
+         takes today -- and its +20 minutes are not on the line yet either. */
+      eq(after, before, `${want}: the total does not move when it is added`);
+      eq((await q.textContent("#mp-mins")).trim(), mins,
+         `${want}: and neither do the minutes`);
+      eq((await q.textContent("#mp-appr")).trim(),
+         presentation.approval_line
+           .replace("{name}", presentation.modules.knowledge_base.name)
+           .replace("{price}", want),
+         `${want}: it is named under the total, word for word from the wording file`);
+      eq(await q.$$eval(".mp-lines .mp-l-mod",
+           n => n.map(x => x.querySelector("span").textContent)), [],
+         `${want}: and it is not an itemised line, which would read as billed`);
+      await q.click(kb);
+      await total(q);
+      eq(await q.$eval("#mp-appr", e => e.hidden), true,
+         `${want}: taking it off takes the line away`);
+      await q.click(kb);
+      await total(q);
       /* One product: the base line is the only thing priced above the modules. */
       ok((await q.textContent(".mp-base-price")).trim().startsWith(base),
          `${want}: the line is ${base}`);
