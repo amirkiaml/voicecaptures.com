@@ -96,21 +96,23 @@ const shown = (p, ms = 6000) =>
     await ctx.close();
   }
 
-  console.log("\nthe demo page it leads to");
+  console.log("\nwhere that link now goes");
   {
+    /* /demo/ is a redirect to build.voicecaptures.com since 18 December. The
+       card's own link still points at /demo/ -- which is the point: the
+       redirect carries ?src= across, so the printed-code source survives the
+       hop. tests/demo-redirect.test.js checks the hop itself. */
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(base + "/demo/");
-    eq(await page.$$eval(".demo-hero .demo-cta-row .btn", n => n.length), 1,
-       "one button in the hero, not two");
-    ok(!/Call the live line instead/.test(await page.content()),
-       "the second button is gone");
-    eq(await page.evaluate(() =>
-         getComputedStyle(document.getElementById("demo-go")).animationName),
-       "vc-shine", "and the one that is left shines");
-    /* The number itself stays: it is the fine print under the button, which
-       is where a live line belongs rather than competing with the CTA. */
-    ok(/692-1081/.test(await page.content()), "the live line is still offered");
+    let asked = null;
+    await ctx.route("**build.voicecaptures.com/**", r => {
+      asked = r.request().url();
+      return r.fulfill({ status: 200, contentType: "text/html", body: "<p>build</p>" });
+    });
+    await page.goto(base + "/demo/?src=tradeshow");
+    await page.waitForTimeout(250);
+    eq(asked, "https://build.voicecaptures.com/?src=tradeshow",
+       "the card's source survives the redirect");
     await ctx.close();
   }
 

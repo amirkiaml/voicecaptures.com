@@ -251,6 +251,27 @@ all eight back together.
 
 ---
 
+## /demo/ is a redirect, not a 301
+
+`/demo/` sends people to `build.voicecaptures.com`, keeping `?src=` so we still
+know which of the twenty links on this site brought them.
+
+It is a **meta refresh plus a script**, not a real redirect: GitHub Pages serves
+static files and cannot send a `301` header. That is fine for people — the
+script fires immediately and carries the query string — but a crawler treats it
+as a weak signal, which is why the page also carries `rel="canonical"` and
+`noindex,follow`, and why `/demo/` is out of the sitemap.
+
+**To make it a real 301**, add a redirect rule at the edge (Cloudflare →
+the voicecaptures.com zone → Rules → Redirect Rules):
+
+- When: `URI Path` equals `/demo/` (and `/demo`)
+- Then: Static redirect to `https://build.voicecaptures.com/`, status **301**,
+  **Preserve query string: on**
+
+Then this page never gets served, and `tests/demo-redirect.test.js` keeps the
+fallback honest for as long as it is the only thing standing.
+
 ## Flags that are not launch switches
 
 - `MODULES_CATALOG` — points the build at another catalog file. For tests and

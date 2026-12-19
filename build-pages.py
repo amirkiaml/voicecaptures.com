@@ -2532,20 +2532,22 @@ CONTACT_SCRIPT = f"""
 
 # ----------------------------------------------------------------- demo ----
 
+# DEAD as of 18 December 2026. /demo/ is a redirect to
+# build.voicecaptures.com (see DEMO_REDIRECT, near main()), and this body is
+# not written to any page. It is kept for one release in case the redirect has
+# to be rolled back in a hurry; delete it, DEMO_SCRIPT and the .demo-* rules
+# in OLD_BODY_CSS once that stops being a worry. Editing it does nothing.
 DEMO_BODY = f"""
 <section class="demo-hero">
   <div class="wrap demo-in">
     <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Live demo</p>
     <h1>Hear it answer <span class="pay">as your own business.</span></h1>
-    <p class="lede">Give it your website or a few details, and talk to the
+    <p class="lede">Answer a few questions about your business, and talk to the
     assistant it builds &mdash; in your browser, on this page, about thirty
     seconds from now. No call, no signup, no card.</p>
     <p class="demo-cta-row">
       <a class="btn btn-primary btn-shine demo-go" id="demo-go" href="{DEMO}">Build your assistant</a>
     </p>
-    <!-- Canada-only notice, same wording as the self-serve start screen. Static copy:
-         remove or change this line when self-serve opens in a new country. -->
-    <p class="fine ca-note"><svg class="ca-flag" viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" focusable="false"><path fill="#FFFFFF" d="M0 0h20v10H0z"/><path fill="#D52B1E" d="M0 0h5v10H0zM15 0h5v10h-5zM10 1.2L10.9 2.9 11.8 2.5 11.4 4.6 12.9 3.4 13.3 4.1 14.5 3.9 14 5.4 14.6 5.8 12.4 7.4 12.7 8.2 10.3 7.9 10.35 9.4 9.65 9.4 9.7 7.9 7.3 8.2 7.6 7.4 5.4 5.8 6 5.4 5.5 3.9 6.7 4.1 7.1 3.4 8.6 4.6 8.2 2.5 9.1 2.9z"/></svg><span>Available to Canadian businesses for now. More countries are coming. Outside Canada? Email us at <a href="mailto:sales@voicecaptures.com">sales@voicecaptures.com</a>.</span></p>
     <p class="fine demo-call">The line on <a href="tel:+16476921081">(647)&nbsp;692-1081</a>
     is a real plumbing assistant, answering right now.</p>
   </div>
@@ -2973,13 +2975,16 @@ def _triggers():
 #
 #     MODULAR_PRICING=1 python3 build.py     # preview, do not commit
 #
-# Note for whoever flips it: three other surfaces assume CAD and Canada-only,
-# and this page will contradict them the moment it goes live. products.csv
-# (the ChatGPT feed) prices in CAD with target_countries ["CA"]; the schema on
-# the home page says areaServed Canada; and the waitlist block below tells
-# Americans the service is not available in their country. The waitlist copy
-# is handled here. The other two are not this repo's page builder and need
-# their own change.
+# Note for whoever flips it: two other surfaces still assume CAD and Canada
+# only, and this page contradicts them the moment it goes live. products.csv
+# (the ChatGPT feed) prices in CAD with target_countries ["CA"], and the
+# schema on the home page says areaServed Canada. Both move with the flip.
+#
+# The waitlist no longer does: it says Canada and the United States, and
+# offers neither in its country list, whatever this flag says. Where the
+# product is sold is not the same question as which pricing page is up, and
+# tying them together is what put "not available in your country" in front of
+# American visitors on 18 December.
 # ------------------------------------------------------------- the flip ---
 # The modular pricing page. OFF until Amir flips it at launch.
 #
@@ -3950,10 +3955,13 @@ WAITLIST = {
     "copy_off": ("VoiceCaptures is live in {where}. We&rsquo;re rolling out to "
                  "more countries soon."),
 }
-_WHERE = ("Canada and the United States"
-          if MODULAR_PRICING["enabled"] else "Canada")
+# Both countries, flag or no flag. We sell in Canada and the United States
+# from 18 December 2026; the pricing page's shape is a separate question from
+# where the product is available, and tying the two together is what put
+# "not available in your country" in front of American visitors.
+_WHERE = "Canada and the United States"
 # The heading is a short question, so it takes the short form.
-_WHERE_SHORT = "Canada or the US" if MODULAR_PRICING["enabled"] else "Canada"
+_WHERE_SHORT = "Canada or the US"
 WAITLIST["heading"] = WAITLIST["heading"].format(where=_WHERE_SHORT)
 for _k in ("copy_on", "copy_off"):
     WAITLIST[_k] = WAITLIST[_k].format(where=_WHERE)
@@ -3961,10 +3969,18 @@ for _k in ("copy_on", "copy_off"):
 WAITLIST_CONSENT_VERSION = WAITLIST["consent_version"]
 
 
+#: Countries the waitlist does NOT offer, because we are already live there.
+#: Canada was never in countries.json; the United States was, and left it the
+#: day we launched there -- a waitlist for a country somebody can buy in today
+#: is a way of telling a paying customer to come back later.
+LIVE_IN = ("US",)
+
+
 def _countries():
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            "pricing", "countries.json"), encoding="utf-8") as fh:
-        return json.load(fh)["countries"]
+        return [c for c in json.load(fh)["countries"]
+                if c["code"] not in LIVE_IN]
 
 
 def _waitlist_block():
@@ -5905,10 +5921,54 @@ def fix_img_sizes(html):
     return _IMG_TAG.sub(one, html)
 
 
+# ---------------------------------------------------------------- /demo ---
+# /demo/ is now the self-serve builder. The page is a redirect, not a page.
+#
+# Twenty links across this site point at /demo/?src=something, and that src
+# is how we know which of them brought somebody, so the redirect carries the
+# query string across rather than dropping it on the floor.
+#
+# This is a META REFRESH, not a 301: GitHub Pages serves static files and has
+# no way to send a redirect header. A real 301 needs a redirect rule at the
+# edge -- docs/launch-flags.md says how. Until then this is what a static
+# host can do: canonical for crawlers, meta refresh for browsers with no
+# JavaScript, and a script that forwards the query string for everyone else.
+DEMO_REDIRECT = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build your assistant | VoiceCaptures</title>
+<link rel="canonical" href="{DEMO}/">
+<meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0; url={DEMO}/">
+<style>
+  body{{margin:0;min-height:100vh;display:flex;align-items:center;
+    justify-content:center;background:#fff;color:#0b1220;
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}}
+  p{{margin:0;padding:24px;text-align:center}}
+  a{{color:#1d4ed8}}
+</style>
+<script>
+  // Keep ?src= (and anything else) so we still know what brought them here.
+  location.replace("{DEMO}/" + (location.search || "") + (location.hash || ""));
+</script>
+</head>
+<body>
+  <p>Taking you to <a href="{DEMO}/">build.voicecaptures.com</a>&hellip;</p>
+</body>
+</html>
+"""
+
+
 def main():
     for slug, title, desc, body, script in PAGES:
         folder = ROOT / slug
         folder.mkdir(exist_ok=True)
+        if slug == "demo":
+            (folder / "index.html").write_text(DEMO_REDIRECT, encoding="utf-8")
+            print(f"  {slug}/index.html  (redirect to {DEMO})")
+            continue
         og_img, og_alt = OG_BY_SLUG.get(slug, OG_DEFAULT)
         html = SHELL.format(
             jsonld=jsonld_for(slug),

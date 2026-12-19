@@ -124,4 +124,32 @@ console.log("It does not promise a switch that does not exist");
      "and never sends anyone to a hosting panel to flick something");
 }
 
+console.log("Where we sell, on the built pages");
+{
+  /* Canada AND the United States since 18 December, whatever the pricing
+     flag says. These lines are flag-independent, so a build with the flag
+     off has to be free of them too -- that is the state the site is in
+     tonight. */
+  const pages = fs.readdirSync(root, { withFileTypes: true })
+    .filter(d => d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules")
+    .map(d => path.join(root, d.name, "index.html"))
+    .filter(f => fs.existsSync(f))
+    .concat([path.join(root, "index.html")]);
+  ok(pages.length > 10, `${pages.length} built pages read`);
+  for (const f of pages) {
+    const html = fs.readFileSync(f, "utf8");
+    const name = path.relative(root, f);
+    ok(!/Available to Canadian businesses/.test(html),
+       `${name}: no "available to Canadian businesses"`);
+    ok(!/Not in Canada\?/.test(html), `${name}: no "Not in Canada?"`);
+    ok(!/Give it your website/.test(html),
+       `${name}: does not promise we build it from your website`);
+  }
+  const pricing = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
+  ok(/live in Canada and the United States/.test(pricing),
+     "the waitlist says we are live in both");
+  ok(!/<option value="US"/.test(pricing),
+     "and does not offer a waitlist for a country somebody can buy in today");
+}
+
 console.log(`\n${pass} checks passed`);
