@@ -1,15 +1,42 @@
-/* Presentation of the pricing page: sparkles, card density, the boxed
- * minutes section, and the Beta tag on the CTA.
+/* Presentation of the PLAN GRID pricing page: sparkles, card density, the
+ * boxed minutes section, and the Beta tag on the CTA.
  *   node tests/pricing-presentation.test.js
+ *
+ * /pricing/ has been the modular calculator since the launch on 19 December
+ * 2026, and the grid is what MODULAR_PRICING=0 brings back. So this builds
+ * the flag-off page into a temporary file and reads that: the rollback page
+ * is still a page we might ship, and a test deleted with the flip is one
+ * nobody notices has rotted until the day it is needed.
+ *
  * Offline. Needs Playwright with a Chromium. */
 const fs = require("fs"), path = require("path"), assert = require("assert");
+const cp = require("child_process");
 const { chromium } = require("playwright");
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  ✓", m); };
 
 const root = path.join(__dirname, "..");
-const pricing = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
+const LIVE = path.join(root, "pricing/index.html");
+
+/* The grid is built in place and the committed page put back at the end,
+   because the page has to sit where its own links and assets expect it. */
+const SAVED = fs.readFileSync(LIVE);
+let restored = false;
+function restore() {
+  if (restored) return;
+  restored = true;
+  fs.writeFileSync(LIVE, SAVED);
+  /* build-pages.py rewrote the sector pages and the Persian page too. */
+  cp.spawnSync("python3", ["build-pages.py"], { cwd: root, encoding: "utf8" });
+}
+process.on("exit", restore);
+{
+  const r = cp.spawnSync("python3", ["build-pages.py"],
+    { cwd: root, env: { ...process.env, MODULAR_PRICING: "0" }, encoding: "utf8" });
+  if (r.status !== 0) { restore(); throw new Error("build-pages.py failed: " + (r.stderr || r.stdout)); }
+}
+const pricing = fs.readFileSync(LIVE, "utf8");
 
 /* The sparkle set, written out here rather than imported from the generator:
  * this is the list Amir specified, and a test that reads the constant it is
@@ -35,7 +62,7 @@ const SPARKLES = {
 (async () => {
   const browser = await chromium.launch();
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.goto("file://" + path.join(root, "pricing/index.html"));
+  await p.goto("file://" + LIVE);
   await p.waitForTimeout(200);
 
   console.log("Sparkles");

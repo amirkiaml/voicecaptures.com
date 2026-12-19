@@ -11,6 +11,7 @@
  * wording around those figures and no figures of its own.
  * Needs Playwright with a Chromium (preinstalled here; or npm i --no-save playwright). */
 const fs = require("fs"), path = require("path"), assert = require("assert");
+const cp = require("child_process");
 const { chromium } = require("playwright");
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  \u2713", m); };
@@ -138,13 +139,35 @@ for (const f of builtPages) {
 }
 /* "Coming soon" is checked on the pricing page only. The home page has its own
    badge component that predates the catalog and says it about the integrations
-   card, which is still true and is not a catalog status tag. */
-ok(!page("pricing/index.html").includes(">Coming soon<"),
-   "pricing: no \"Coming soon\" tag");
-/* The one place a status is still spoken aloud is the calendar label, which is
-   written into the feature text on purpose and stays as it is. */
-ok(page("pricing/index.html").includes("Google now; Outlook and Apple coming soon"),
-   "the calendar wording is kept as written");
+   card, which is still true and is not a catalog status tag.
+
+   The calculator is the exception, and a deliberate one: a module the catalog
+   marks unavailable is drawn as a card nobody can press, saying "Coming
+   soon", and tests/modular-pricing.test.js holds it to being disabled and
+   out of the total. The 17 November rule was about a page that caveated its
+   plans; a disabled card is not a caveat on something we are selling. So the
+   tag is allowed only on such a card, and nowhere else on the page. */
+{
+  const html = page("pricing/index.html");
+  const soon = html.split(">Coming soon<").length - 1;
+  const onDisabledCards =
+    (html.match(/aria-disabled="true"[^>]*>(?:(?!<\/button>)[\s\S])*?>Coming soon</g) || []).length;
+  eq(soon, onDisabledCards,
+     soon ? `pricing: all ${soon} "Coming soon" tags are on cards nobody can press`
+          : "pricing: no \"Coming soon\" tag");
+}
+/* The one place a status is still spoken aloud is the calendar label, which
+   is written into the feature text on purpose and stays as it is.
+
+   It was a line on the plan grid's Business Lite card. The calculator that
+   replaced it on 19 December does not carry it, so the FAQ is where it is
+   said now, and that is what this checks. TODO(owner): the pricing page no
+   longer tells anyone that calendar booking is Google only, and somebody who
+   keeps their diary in Outlook can put it in the basket at CA$34 a month and
+   find out afterwards. The sentence belongs on the Calendar booking card;
+   the words are a catalog change, not a website one. */
+ok(/Outlook and Apple coming soon/.test(page("faq/index.html").replace(/\s+/g, " ")),
+   "the FAQ still says Outlook and Apple are not there yet");
 
 /* --------------------------------------------------------------- prices --
  * Every dollar figure the catalog permits, including the ones computed from
@@ -158,6 +181,53 @@ for (const k of ORDER) {
   if (p.package && p.package !== "quoted") { add(p.package.price_cad); add(p.package.price_cad / p.package.minutes); }
 }
 for (const a of Object.values(cat.addons)) add(a.price_cad);
+
+/* The modules catalog, in both currencies. /pricing/ has been the calculator
+   since 19 December and it prints USD and CAD side by side: every module
+   card carries data-usd and data-cad, and the page shows one or the other.
+   These are prices the published catalog owns, so they belong here rather
+   than on the list of exceptions below. */
+{
+  const mc = JSON.parse(fs.readFileSync(
+    path.join(root, "pricing/modules-catalog.json"), "utf8"));
+  /* Prices are { USD, CAD } objects, under price_month on the base, the
+     modules and the packs. Every number in one of them is a catalog price. */
+  const amounts = o => {
+    const out = [];
+    (function walk(x) {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!x || typeof x !== "object") return;
+      for (const [k, v] of Object.entries(x)) {
+        if ((k === "USD" || k === "CAD") && typeof v === "number") out.push(v);
+        else walk(v);
+      }
+    })(o);
+    return out;
+  };
+  const priced = [mc.base, ...(mc.modules || []), ...(mc.packs || [])];
+  for (const x of priced) for (const n of amounts(x)) add(n);
+  /* Base plus one module: what the summary panel adds up to with one card
+     tapped, and the figure a screenshot of this page would show. */
+  for (const cur of ["USD", "CAD"]) {
+    const base = ((mc.base || {}).price_month || {})[cur];
+    if (typeof base !== "number") continue;
+    for (const m of mc.modules || []) {
+      const mp = (m.price_month || {})[cur];
+      if (typeof mp === "number") add(base + mp);
+    }
+  }
+  /* What a pack costs a minute, which each pack card prints under its name.
+     Worked out from the pack's own price and its minutes, so it cannot be a
+     figure the catalog does not own. */
+  for (const pk of mc.packs || []) {
+    const mins = Number(pk.minutes);
+    if (!mins) continue;
+    for (const cur of ["USD", "CAD"]) {
+      const amt = (pk.price || pk.price_month || {})[cur];
+      if (typeof amt === "number") { add(amt / mins); add(Math.round(amt / mins * 100) / 100); }
+    }
+  }
+}
 add(cat.integration.setup_from_cad); add(cat.integration.monthly_cad);
 // Move-up comparisons: a plan plus N packages, and the step between plans.
 add(plans.business_lite.price_cad.month - plans.personal.price_cad.month);
@@ -169,7 +239,7 @@ for (const [key, n] of [["personal", 4], ["business_lite", 1], ["business_lite",
 /* Figures that are deliberately not plan pricing. Each one is listed with why,
  * so a new unexplained number on a page fails this test rather than sliding in. */
 const NOT_PLAN_PRICING = {
-  "2.50": "win-back: per customer called (a different product, priced on its own page)",
+  "2.50": "win-back: per customer called (a different product, with its own section on /pricing/ and its own page, governed by pricing/winback.json and tests/winback-snapshot.test.js)",
   "450.00": "home page ROI calculator: default average job value",
   "5670.00": "home page ROI calculator: the worked example it starts on",
   "1200.00": "home page stat: the top of the missed-service-call range",
@@ -207,9 +277,11 @@ console.log("\nGet Started links");
 const pricing = page("pricing/index.html");
 const links = [...pricing.matchAll(/href="(https:\/\/build\.voicecaptures\.com\/\?plan=[^"]+)"/g)]
   .map(m => m[1].replace(/&amp;/g, "&"));
-/* Two since #126 turned Business Pro's checkout off: Personal and Business
-   Lite. Pro and Enterprise must not link to checkout at all. */
-ok(links.length >= 2, `${links.length} checkout links on the pricing page`);
+/* It was two while the page was the plan grid: Personal and Business Lite,
+   after #126 turned Business Pro's checkout off. The calculator sells one
+   line, so there is one link; what each link has to carry is unchanged, and
+   a plan the catalog will not sell still must not be linked at all. */
+ok(links.length >= 1, `${links.length} checkout links on the pricing page`);
 for (const href of links) {
   const u = new URL(href);
   const key = u.searchParams.get("plan");
@@ -230,7 +302,30 @@ for (const key of ORDER) {
 /* ------------------------------------------------------- the plan grid --
  * The four cards, read on their own. The rest of the page has a waitlist
  * section of its own, so these checks are scoped to the grid by walking its
- * divs rather than by searching the whole document. */
+ * divs rather than by searching the whole document.
+ *
+ * /pricing/ has been the modular calculator since the launch on 19 December
+ * 2026, and the grid is what MODULAR_PRICING=0 brings back. From here down
+ * the page on disk is the flag-off build, and it is put back at the end:
+ * these cards are still a page we might ship, and a test deleted with the
+ * flip is one nobody notices has rotted until the day it is needed. */
+const LIVE_PAGE = path.join(root, "pricing/index.html");
+const LIVE_BYTES = fs.readFileSync(LIVE_PAGE);
+let restored = false;
+function restoreLive() {
+  if (restored) return;
+  restored = true;
+  fs.writeFileSync(LIVE_PAGE, LIVE_BYTES);
+  /* build-pages.py rewrote the sector pages and the Persian page too. */
+  cp.spawnSync("python3", ["build-pages.py"], { cwd: root, encoding: "utf8" });
+}
+process.on("exit", restoreLive);
+{
+  const r = cp.spawnSync("python3", ["build-pages.py"],
+    { cwd: root, env: { ...process.env, MODULAR_PRICING: "0" }, encoding: "utf8" });
+  if (r.status !== 0) { restoreLive(); throw new Error("build-pages.py failed: " + (r.stderr || r.stdout)); }
+}
+const gridPage = fs.readFileSync(LIVE_PAGE, "utf8");
 function planGrid(html) {
   const start = html.indexOf('<div class="pr-grid pr-grid-4">');
   assert.ok(start > -1, "the plan grid is on the page");
@@ -241,7 +336,7 @@ function planGrid(html) {
   }
   throw new Error("the plan grid's divs do not balance");
 }
-const grid = planGrid(pricing);
+const grid = planGrid(gridPage);
 eq((grid.match(/class="pr-card/g) || []).length, ORDER.length, "four plan cards in the grid");
 
 /* The waitlist on this site means one thing: the list for countries we have
@@ -368,5 +463,6 @@ for (const old of Object.keys(aliases)) {
   }
 
   await browser.close();
+  restoreLive();
   console.log(`\n${pass} checks passed.`);
 })().catch(e => { console.error("\nFAILED:", e.message); process.exit(1); });

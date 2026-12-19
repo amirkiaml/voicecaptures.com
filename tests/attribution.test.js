@@ -94,7 +94,10 @@ const hrefs = p => p.evaluate(() =>
   const demo = links.filter(h => /^https:\/\/build\.voicecaptures\.com/.test(h));
   const build = links.filter(h => /^\/demo\//.test(h));
   const cal = links.filter(h => /^https:\/\/calendly\.com\/hello-voicecaptures/.test(h));
-  ok(demo.length >= 2, `${demo.length} Get Started links`);
+  /* One product, one Get Started. The old plan grid had one per plan card,
+     which is where ">= 2" came from; what matters is not how many there are
+     but that every one of them carries the campaign. */
+  ok(demo.length >= 1, `${demo.length} Get Started links`);
   ok(build.length >= 1, `${build.length} Build your assistant links`);
   ok(cal.length >= 1, `${cal.length} Book a Call links`);
   for (const h of demo) ok(carrying(h), `Get Started carries all five: ${h.slice(0, 60)}...`);
@@ -121,11 +124,19 @@ const hrefs = p => p.evaluate(() =>
   ok(elsewhere.length > 0, `${elsewhere.length} links point elsewhere`);
   eq(elsewhere.filter(h => FIELDS.some(f => h.includes(f + "="))), [],
      "no third-party link is given the campaign parameters");
-  /* The billing switch rewrites these hrefs; the parameters must survive it. */
-  await p.locator('.pr-sw[data-billing="year"]').first().click();
+  /* Tapping a module rewrites the Get Started href from the one the page
+     shipped with, and the parameters have to survive that. They did not:
+     every visitor from an ad who touched a single card reached self-serve
+     with no campaign on them, which is most of them, since tapping cards is
+     what this page is for. (Before the modular page this check used the
+     monthly/annual switch, which rewrote the same hrefs; there is one
+     product and no annual now.) */
+  await p.locator(".mp-card:not([aria-disabled])").first().click();
+  await p.waitForTimeout(150);
   const after = (await hrefs(p)).filter(h => /^https:\/\/build\.voicecaptures\.com/.test(h));
-  ok(after.every(h => carrying(h) && /billing=year/.test(h)),
-     "the parameters survive the billing switch");
+  ok(after.length >= 1, `${after.length} Get Started links after a module is tapped`);
+  ok(after.every(h => carrying(h)), "the parameters survive the basket being changed");
+  ok(after.some(h => /[?&]modules=/.test(h)), "and the basket is on the link too");
 
   /* -------------------------------------------------------------- bounds -- */
   console.log("\nLength and character set");

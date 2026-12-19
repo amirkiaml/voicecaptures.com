@@ -92,12 +92,19 @@ console.log("\nthe pricing page");
   ok(svc, "a Service is declared");
   eq(svc.provider["@id"], "https://voicecaptures.com/#org",
      "pointing back at the Organization rather than restating it");
-  ok(svc.offers.length >= 3, `with ${svc.offers.length} offers`);
+  /* Three offers was the plan grid. The calculator sells one line with
+     add-ons, so one offer is the honest number; what still has to hold is
+     that every price in the markup is a price the page prints, in a
+     currency the page actually sells in. */
+  ok(svc.offers.length >= 1, `with ${svc.offers.length} offers`);
   const html = read("pricing/index.html");
   for (const o of svc.offers) {
-    eq(o.priceCurrency, "CAD", `${o.name} is priced in CAD`);
+    ok(["CAD", "USD"].includes(o.priceCurrency),
+       `${o.name} is priced in a currency we sell in (${o.priceCurrency})`);
     ok(html.includes("$" + o.price),
        `${o.name}'s $${o.price} is the price the page prints`);
+    ok(!o.priceSpecification || o.priceSpecification.priceCurrency === o.priceCurrency,
+       `${o.name}: the price specification agrees with the offer's own currency`);
   }
 }
 

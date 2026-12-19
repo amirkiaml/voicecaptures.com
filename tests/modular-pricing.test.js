@@ -229,15 +229,18 @@ ok(/_NO_CARRY_OVER = pricing_data\.PRESENTATION\["rules"\]\["no_carry_over"\]/.t
    "the modular page reads that sentence instead of writing its own");
 
 /* ----------------------------------------------------------------- flag --
- * Off, and the committed page proves it. */
+ * ON since the launch on 19 December 2026, and the committed page proves it.
+ * The default carries the flip rather than the committed bytes: this page is
+ * generated, so with the default left off the next ordinary build would put
+ * the plan grid back without a word. */
 console.log("Flag");
-ok(/^MODULAR_PRICING_DEFAULT = False$/m.test(py),
-   "the flag defaults to off -- the one line the launch flip changes");
+ok(/^MODULAR_PRICING_DEFAULT = True$/m.test(py),
+   "the flag defaults to on -- the one line the launch flip changed");
 ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
    "and the environment can force it either way, for previews and for a way back");
 const committed = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
-ok(!committed.includes("mp-card"), "the committed pricing page carries no calculator");
-ok(committed.includes("Business Lite"), "the committed pricing page is still the plan grid");
+ok(committed.includes("mp-card"), "the committed pricing page is the calculator");
+ok(!committed.includes("Business Lite"), "and the plan grid is gone from it");
 
 /* ------------------------------------------------------------ the page --
  * Built with the flag on into a scratch copy of the repo's output, then
