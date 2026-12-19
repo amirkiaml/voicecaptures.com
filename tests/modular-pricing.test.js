@@ -311,9 +311,16 @@ fs.writeFileSync(page_path, built);
   const svc = ld.find(o => o["@type"] === "Service");
   ok(svc, "the page still declares a Service");
   eq(svc.offers.length, 1, "one offer, the base line, not the three old plans");
-  eq([svc.offers[0].price, svc.offers[0].priceCurrency], [String(CONTRACT.base.price), "USD"],
-     `the offer is $${CONTRACT.base.price} USD`);
-  ok(!JSON.stringify(svc).includes("CAD"), "no CAD anywhere in the Service schema");
+  /* CAD, like every other offer on the site: a Canadian company, and a result
+     that says "$19" to a Canadian searcher undersells the line by a third
+     before they have even reached the page. The USD figure is the same price
+     in the other currency, not a second offer. */
+  eq([svc.offers[0].price, svc.offers[0].priceCurrency],
+     [String(CONTRACT.base.price_cad), "CAD"],
+     `the offer is CA$${CONTRACT.base.price_cad}`);
+  eq(svc.offers[0].priceSpecification.priceCurrency, "CAD",
+     "and so is its price specification");
+  ok(!JSON.stringify(svc).includes("USD"), "with no USD figure beside it to be read as the price");
 
   /* ---- the calculator ---- */
   for (const [w, h, label] of [[1280, 900, "desktop"], [390, 844, "mobile"]]) {
@@ -590,7 +597,10 @@ fs.writeFileSync(page_path, built);
     ok(!py.includes("within 24 hours"),
        "and not in build-pages.py, so changing it is a copy edit");
     for (const [tz, locale, want, base] of [
-      ["America/New_York", "en-US", "$40", "$19"],
+      /* The headline price says which dollars it is -- "US$19" beside the
+         switch that changes it -- while prices further down the page, which
+         sit under that switch, stay plain. */
+      ["America/New_York", "en-US", "$40", "US$19"],
       ["America/Toronto",  "en-CA", "CA$55", "CA$26"],
     ]) {
       const c = await browser.newContext({ viewport: { width: 1280, height: 1000 },
@@ -864,6 +874,47 @@ fs.writeFileSync(page_path, built);
      "both the sector Service and the modular Service read it");
   eq(svc.areaServed.map(a => a.name), ["Canada", "United States"],
      "the pricing page's own Service agrees");
+
+  /* ---- the currency switch, beside the price it changes ---- */
+  console.log("\nThe currency switch");
+  {
+    /* It used to live only in the summary panel at the bottom of the page.
+       The first thing a visitor reads is the headline price, and "$19" to a
+       Canadian is a number 37% below what we would charge them. */
+    for (const [tz, locale, want, price, other] of [
+      ["America/New_York", "en-US", "USD", "US$19", "CAD"],
+      ["America/Toronto", "en-CA", "CAD", "CA$26", "USD"],
+      ["Europe/Paris", "fr-FR", "USD", "US$19", "CAD"],
+    ]) {
+      const c = await browser.newContext({ viewport: { width: 1280, height: 1000 },
+                                           timezoneId: tz, locale });
+      const q = await c.newPage();
+      await q.goto("file://" + page_path);
+      await q.waitForTimeout(150);
+      const where = `${tz}`;
+      ok(!await q.$eval(".mp-cur-top", e => e.hidden),
+         `${where}: the switch is up beside the price, not only in the panel`);
+      eq(await q.$$eval(".mp-cur", n => n.length), 2,
+         `${where}: two switches, one control`);
+      eq((await q.textContent(".mp-base-price")).trim().replace("/mo", ""), price,
+         `${where}: the price says which dollars it is (${price})`);
+      for (const sel of [".mp-cur-top", "#mp-cur"])
+        eq(await q.$eval(`${sel} [data-cur="${want}"]`, e => e.getAttribute("aria-pressed")),
+           "true", `${where}: ${sel} opens on ${want}`);
+
+      /* Pressing either one moves both: two controls showing different
+         currencies on one page is worse than the one we started with. */
+      await q.click(`.mp-cur-top [data-cur="${other}"]`);
+      await q.waitForTimeout(350);
+      for (const sel of [".mp-cur-top", "#mp-cur"])
+        eq(await q.$eval(`${sel} [data-cur="${other}"]`, e => e.getAttribute("aria-pressed")),
+           "true", `${where}: tapping the top one moves ${sel} too`);
+      const flipped = (await q.textContent(".mp-base-price")).trim();
+      ok(flipped.startsWith(other === "CAD" ? "CA$" : "US$"),
+         `${where}: and the price follows it (${flipped})`);
+      await c.close();
+    }
+  }
 
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -70,14 +70,14 @@
     {
       "@type": "Offer",
       "name": "Personal line",
-      "price": "19",
-      "priceCurrency": "USD",
+      "price": "26",
+      "priceCurrency": "CAD",
       "url": "https://voicecaptures.com/pricing/",
       "availability": "https://schema.org/InStock",
       "priceSpecification": {
         "@type": "UnitPriceSpecification",
-        "price": "19",
-        "priceCurrency": "USD",
+        "price": "26",
+        "priceCurrency": "CAD",
         "billingDuration": 1,
         "billingIncrement": 1,
         "unitCode": "MON"
@@ -2479,6 +2479,12 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .mp-sum-in{background:var(--bg);border:1px solid var(--line);
   border-radius:var(--r-card);padding:var(--s6);
   box-shadow:0 10px 34px rgba(13,23,41,.08)}
+/* The switch beside the headline price. Same control as the one in the
+   summary panel: the price a visitor reads first is the one they most need
+   to know the currency of, and asking them to scroll to the bottom bar to
+   find out is how a Canadian reads $19 and budgets for the wrong number. */
+.mp-cur-top{margin:0 0 10px}
+.mp-base .mp-base-price{margin-top:0}
 .mp-cur{display:inline-flex;gap:0;border:1px solid var(--line);
   border-radius:var(--r-pill);padding:3px;margin-bottom:14px}
 .mp-cur-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;
@@ -2636,8 +2642,15 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     the day you need it, turn it off the day you do not.</p>
 
     <div class="mp-base">
-      <p class="mp-base-price" data-role="base" data-usd="19"
-         data-cad="26">$19<small>/mo</small></p>
+      <div class="mp-cur mp-cur-top" role="group" aria-label="Currency" hidden>
+        <button type="button" class="mp-cur-b" data-cur="USD"
+                aria-pressed="true">USD</button>
+        <button type="button" class="mp-cur-b" data-cur="CAD"
+                aria-pressed="false">CAD</button>
+      </div>
+      <p class="mp-base-price" data-role="base" data-sym="1"
+         data-usd="19"
+         data-cad="26">US$19<small>/mo</small></p>
       <p class="mp-base-name">Personal line, 30 minutes a month</p>
       <ul class="mp-does"><li>Answers the calls you miss</li><li>Screens spam and unknown callers</li><li>Sends you the message</li></ul>
       <span class="mp-in">Always included</span>
@@ -3141,7 +3154,9 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   var APPROVAL_LINE = "{name}: {price} a month, charged only once approved.";
   var minsEl = document.getElementById("mp-mins");
   var go = document.getElementById("mp-go");
-  var curBox = document.getElementById("mp-cur");
+  /* Two of them now: one beside the headline price, one in the summary
+     panel. They are the same control, so they move together. */
+  var curBoxes = [].slice.call(document.querySelectorAll(".mp-cur"));
   var steps = [].slice.call(document.querySelectorAll(".mp-step"));
   var packNote = document.getElementById("mp-packnote");
   var MAX_PACKS = 9;
@@ -3186,7 +3201,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
   // Both switches only work with script running, so they ship hidden and are
   // revealed here rather than sitting there inert.
-  curBox.hidden = false;
+  curBoxes.forEach(function(box){ box.hidden = false; });
   peek.hidden = false;
   // The folded line list on mobile. Hidden to start, and hidden only while
   // the narrow layout is on -- the desktop rail always shows it.
@@ -3208,8 +3223,8 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   function amount(el){
     return parseFloat(el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd")) || 0;
   }
-  function money(n){
-    return (cur === "CAD" ? "CA$" : "$") + String(Math.round(n)).replace(
+  function money(n, sym){
+    return (cur === "CAD" ? "CA$" : sym ? "US$" : "$") + String(Math.round(n)).replace(
       /\B(?=(\d{3})+(?!\d))/g, ",");
   }
   function chosen(){
@@ -3264,7 +3279,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     });
     [].forEach.call(document.querySelectorAll('[data-role="base"]'), function(el){
       var small = el.querySelector("small");
-      el.textContent = money(amount(el));
+      el.textContent = money(amount(el), el.hasAttribute("data-sym"));
       if (small) el.appendChild(small);
     });
     [].forEach.call(document.querySelectorAll('[data-role="pack"]'), function(el){
@@ -3417,13 +3432,15 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
     });
   });
 
-  [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
+  curBoxes.forEach(function(box){
+  [].forEach.call(box.querySelectorAll(".mp-cur-b"), function(btn){
     btn.addEventListener("click", function(){
       var picked = btn.getAttribute("data-cur");
       setCurrency(picked);
       remember(picked);          // an explicit choice, so keep it
       render();
     });
+  });
   });
 
   /* A choice, once made, should survive the visit. Only an explicit tap is
@@ -3448,9 +3465,11 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
   function setCurrency(next){
     cur = next;
-    [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
-      o.setAttribute("aria-pressed",
-        o.getAttribute("data-cur") === next ? "true" : "false");
+    curBoxes.forEach(function(box){
+      [].forEach.call(box.querySelectorAll(".mp-cur-b"), function(o){
+        o.setAttribute("aria-pressed",
+          o.getAttribute("data-cur") === next ? "true" : "false");
+      });
     });
     shown = null;              // snap, never roll across currencies
   }

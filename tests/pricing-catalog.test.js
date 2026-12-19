@@ -169,6 +169,36 @@ for (const f of builtPages) {
 ok(/Outlook and Apple coming soon/.test(page("faq/index.html").replace(/\s+/g, " ")),
    "the FAQ still says Outlook and Apple are not there yet");
 
+/* The FAQ talks about what we sell. It described the plan grid for a day
+   after the grid stopped existing, telling people about Business Lite and
+   Business Pro, a 14-day Business trial and an annual term, none of which
+   they can buy. */
+console.log("\nThe FAQ sells what the pricing page sells");
+{
+  const faq = page("faq/index.html").replace(/\s+/g, " ");
+  for (const gone of ["Business Lite", "Business Pro", "Enterprise",
+                      "annual plan", "Business plans"])
+    ok(!faq.includes(gone), `the FAQ does not mention "${gone}"`);
+  /* And it says the things a modular customer actually needs: the trial as
+     the catalog sets it, packs at the catalog's prices, the add-ons that
+     keep history, and that calendar booking is an add-on. */
+  const mc = JSON.parse(fs.readFileSync(
+    path.join(root, "pricing/modules-catalog.json"), "utf8"));
+  const t = mc.base.trial;
+  ok(faq.includes(`trial is ${t.days} days, up to ${t.minutes} minutes`),
+     "the trial is the catalog's: " + `${t.days} days, ${t.minutes} minutes`);
+  for (const pk of mc.packs)
+    ok(faq.includes(`${pk.minutes} minutes for $${pk.price.USD}`) ||
+       faq.includes(`${pk.minutes} for $${pk.price.USD}`),
+       `the ${pk.minutes}-minute pack is at the catalog's $${pk.price.USD}`);
+  const byKey = k => mc.modules.find(m => m.key === k);
+  for (const k of ["calendar_booking", "history_90", "history_365", "audio_recordings"])
+    ok(faq.includes("$" + byKey(k).price_month.USD),
+       `${byKey(k).label} is named at the catalog's price`);
+  ok(/add-on: calendar booking/i.test(faq),
+     "live booking is described as the add-on it is, not as part of a plan");
+}
+
 /* --------------------------------------------------------------- prices --
  * Every dollar figure the catalog permits, including the ones computed from
  * it (per-minute rates, per-month annual, and the move-up comparisons). */
