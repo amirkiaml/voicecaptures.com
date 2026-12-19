@@ -2998,7 +2998,7 @@ def _triggers():
 #
 # MODULAR_PRICING=1 in the environment is for previewing without committing
 # the flip; MODULAR_PRICING=0 forces the old page back once the default is on.
-MODULAR_PRICING_DEFAULT = False
+MODULAR_PRICING_DEFAULT = True
 
 
 def _modular_on() -> bool:
@@ -3584,6 +3584,8 @@ def _modular_body():
   </div>
 </section>
 {_waitlist_block()}
+
+{_winback_section()}
 """
 
 
@@ -3836,6 +3838,14 @@ MODULAR_SCRIPT = """
     if (keys.length) href += "&modules=" + keys.join(",");
     if (packKeys.length) href += "&minutes=" + packKeys.join(",");
     go.setAttribute("href", href);
+    /* BASE_HREF is the href as the page shipped, so rewriting it here drops
+       whatever attr.js put on the link. Every visitor from an ad who touches
+       a single card would otherwise arrive at self-serve with no campaign on
+       them, which is most of them: tapping cards is what this page is for.
+       Decorating again is cheap and attr.js never overwrites a parameter
+       that is already there. */
+    if (window.vcAttr && typeof window.vcAttr.decorate === "function")
+      window.vcAttr.decorate(go.parentNode || document);
   }
 
   cards.forEach(function(c){

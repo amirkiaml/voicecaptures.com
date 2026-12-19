@@ -202,7 +202,8 @@ database under their own 12-month retention; the website holds none of it.
 
 ## 6. `MODULAR_PRICING` — the calculator in place of the plan grid
 
-**The flip is one line, then two builds.** In `build-pages.py`:
+**Flipped at the launch on 19 December 2026: it now defaults to **on**.** It
+was one line, then two builds. In `build-pages.py`:
 
 ```python
 MODULAR_PRICING_DEFAULT = True      # was False

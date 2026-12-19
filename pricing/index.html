@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pricing | VoiceCaptures</title>
-<meta name="description" content="AI receptionist pricing, from $19/mo for a personal line to $199/mo for a business, Enterprise quoted. Minutes, add-ons and annual terms, no quote needed.">
+<title>One assistant, $19. Add what you need. | VoiceCaptures</title>
+<meta name="description" content="One AI receptionist at $19 a month with 30 minutes and a 7-day free trial. Booking, transfers, history and more are modules you add when you need them.">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://voicecaptures.com/pricing/">
@@ -17,15 +17,15 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VoiceCaptures">
 <meta property="og:url" content="https://voicecaptures.com/pricing/">
-<meta property="og:title" content="Pricing | VoiceCaptures">
-<meta property="og:description" content="AI receptionist pricing, from $19/mo for a personal line to $199/mo for a business, Enterprise quoted. Minutes, add-ons and annual terms, no quote needed.">
+<meta property="og:title" content="One assistant, $19. Add what you need. | VoiceCaptures">
+<meta property="og:description" content="One AI receptionist at $19 a month with 30 minutes and a 7-day free trial. Booking, transfers, history and more are modules you add when you need them.">
 <meta property="og:image" content="https://voicecaptures.com/og-image-2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="VoiceCaptures — every call answered, every job booked, details sent to you.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Pricing | VoiceCaptures">
-<meta name="twitter:description" content="AI receptionist pricing, from $19/mo for a personal line to $199/mo for a business, Enterprise quoted. Minutes, add-ons and annual terms, no quote needed.">
+<meta name="twitter:title" content="One assistant, $19. Add what you need. | VoiceCaptures">
+<meta name="twitter:description" content="One AI receptionist at $19 a month with 30 minutes and a 7-day free trial. Booking, transfers, history and more are modules you add when you need them.">
 <meta name="twitter:image" content="https://voicecaptures.com/og-image-2.png">
 <script type="application/ld+json">
 {
@@ -56,54 +56,28 @@
   "provider": {
     "@id": "https://voicecaptures.com/#org"
   },
-  "areaServed": {
-    "@type": "Place",
-    "name": "Greater Toronto Area"
-  },
+  "areaServed": [
+    {
+      "@type": "Country",
+      "name": "Canada"
+    },
+    {
+      "@type": "Country",
+      "name": "United States"
+    }
+  ],
   "offers": [
     {
       "@type": "Offer",
-      "name": "Personal Line",
+      "name": "Personal line",
       "price": "19",
-      "priceCurrency": "CAD",
+      "priceCurrency": "USD",
       "url": "https://voicecaptures.com/pricing/",
       "availability": "https://schema.org/InStock",
       "priceSpecification": {
         "@type": "UnitPriceSpecification",
         "price": "19",
-        "priceCurrency": "CAD",
-        "billingDuration": 1,
-        "billingIncrement": 1,
-        "unitCode": "MON"
-      }
-    },
-    {
-      "@type": "Offer",
-      "name": "Business Lite",
-      "price": "99",
-      "priceCurrency": "CAD",
-      "url": "https://voicecaptures.com/pricing/",
-      "availability": "https://schema.org/InStock",
-      "priceSpecification": {
-        "@type": "UnitPriceSpecification",
-        "price": "99",
-        "priceCurrency": "CAD",
-        "billingDuration": 1,
-        "billingIncrement": 1,
-        "unitCode": "MON"
-      }
-    },
-    {
-      "@type": "Offer",
-      "name": "Business Pro",
-      "price": "199",
-      "priceCurrency": "CAD",
-      "url": "https://voicecaptures.com/pricing/",
-      "availability": "https://schema.org/InStock",
-      "priceSpecification": {
-        "@type": "UnitPriceSpecification",
-        "price": "199",
-        "priceCurrency": "CAD",
+        "priceCurrency": "USD",
         "billingDuration": 1,
         "billingIncrement": 1,
         "unitCode": "MON"
@@ -2326,28 +2300,410 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <div class="ported">
 
-<section class="pr-hero">
+<style>
+/* ------------------------------------------------- modular pricing ----
+   Only rendered with MODULAR_PRICING on. Every class is prefixed mp-:
+   a short class name risks colliding with one of index.html's.
+
+   This sheet is emitted into the page's own <style>, NOT under the .ported
+   prefix -- so it does not automatically outrank the ported sheet. A bare
+   `.mp-group` is (0,1,0) and loses to `.ported section` at (0,1,1), which is
+   how 178px of section padding got between the groups. Anywhere this sheet
+   has to beat a ported rule, the selector says `.ported` out loud.
+
+   Tokens only from index.html's :root -- --bg, --bg-soft, --ink, --ink-2,
+   --muted, --line, --blue, --blue-dk, --f-blue, --f-wb, --wb, --r-card,
+   --r-sm, --r-pill. An undefined custom property drops the whole
+   declaration, so a card would silently lose its fill. There is one body
+   face (Manrope) and no --display token: headings here get weight and
+   letter-spacing, not a font-family. */
+
+.mp-hero h1{max-width:22ch;margin-inline:auto}
+
+/* ---- the base, always in ---- */
+.mp-base{margin:var(--s8) auto 0;background:var(--f-blue);border:0;
+  border-radius:var(--r-card);padding:var(--s8);max-width:460px;
+  text-align:left}
+.mp-base .mp-base-price{font-weight:800;font-size:46px;letter-spacing:-.03em;
+  line-height:1;margin:0;color:var(--ink)}
+.mp-base .mp-base-price small{font-size:15px;font-weight:600;
+  color:var(--muted);letter-spacing:0;margin-left:5px}
+.mp-base .mp-base-name{margin:6px 0 16px;color:var(--muted);font-size:15px}
+.mp-base .mp-does{list-style:none;padding:0;margin:0 0 4px}
+.mp-base .mp-does li{position:relative;padding-left:22px;font-size:14.5px;
+  line-height:1.55;margin-bottom:8px;color:var(--ink-2)}
+.mp-base .mp-does li::before{content:"";position:absolute;left:0;top:7px;
+  width:12px;height:7px;border-left:2px solid var(--blue);
+  border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
+.mp-base .mp-in{display:inline-block;margin-top:var(--s3);font-size:11px;
+  font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:#0A6A86;background:rgba(14,147,184,.16);border-radius:var(--r-pill);
+  padding:5px 11px}
+
+.ported .mp-sec{padding:56px 0}
+.mp-sec h2{margin-bottom:8px}
+
+/* ---- calculator: card column + summary ---- */
+.ported .mp-calc{padding:8px 0 56px}
+/* A <section> picks up the ported sheet's `section{padding:72px 0}`, which
+   put 178px of nothing between one group and the next. Spacing here is
+   the margin and only the margin. */
+.ported .mp-group{margin-top:36px;padding:0}
+/* The site labels a block with a pill, not a grey uppercase line. Same shape
+   and weight as .badge on the home page. */
+.mp-group h3{display:inline-block;margin:0 0 var(--s2);font-size:11px;
+  font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 11px;border-radius:var(--r-pill);
+  background:rgba(13,23,41,.08);color:var(--ink-2)}
+.mp-group-cyan h3{background:rgba(14,147,184,.16);color:#0A6A86}
+.mp-group-blue h3{background:rgba(37,99,235,.14);color:var(--blue-dk)}
+.mp-group-wb h3{background:rgba(124,58,237,.14);color:#5B21B6}
+.mp-grid{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;
+  grid-template-columns:1fr}
+
+/* The toggle itself is a real button: tap, Enter and Space all work, it
+   takes focus in order, and aria-pressed is what a screen reader reads.
+   Drag was ruled out -- it fails on phones and for keyboard users. */
+/* The li stretches, the button fills it and the benefit line absorbs the
+   slack, so the prices sit on one line across a row however long the blurbs
+   and the footnote run. */
+.mp-grid>li{display:flex}
+/* The home page's tinted card: var(--r-card) corners, generous padding, no
+   border. The tint comes from the group, the way the sector cards take theirs
+   from the subject, so the three rows read as three kinds of thing before a
+   word is read. */
+.mp-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;
+  font:inherit;color:var(--ink);cursor:pointer;position:relative;border:0;
+  border-radius:var(--r-card);padding:var(--s6) 56px var(--s6) var(--s6);
+  display:flex;flex-direction:column;flex:1;
+  transition:box-shadow .14s,transform .14s}
+.mp-tint-cyan{background:var(--f-cyan)}
+.mp-tint-blue{background:var(--f-blue)}
+.mp-tint-wb{background:var(--f-wb)}
+.mp-card:hover{box-shadow:0 6px 20px rgba(13,23,41,.09);
+  transform:translateY(-2px)}
+/* A press you can feel. 60ms, so it reads as the button going down rather
+   than as an animation playing. */
+.mp-card:active{transform:translateY(0) scale(.988);transition-duration:.06s}
+.mp-card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+/* Chosen: a ring, not a colour change. The tint already belongs to the group,
+   so re-tinting on select would say two things with one signal. */
+.mp-card[aria-pressed="true"]{box-shadow:0 0 0 2px var(--blue),
+  0 8px 24px rgba(37,99,235,.18)}
+.mp-card .mp-name{display:block;font-size:19px;font-weight:700;
+  letter-spacing:-.015em;line-height:1.2}
+.mp-card .mp-ben{display:block;margin-top:var(--s2);font-size:15px;
+  line-height:23px;color:var(--ink-2)}
+/* Last in the card and pushed to the bottom: the price is the thing people
+   compare across a row, so it must not drift with the length of the blurb. */
+.mp-card .mp-meta{display:flex;flex-direction:column;align-items:flex-start;
+  gap:6px;margin-top:auto;padding-top:10px}
+/* The badges sit in their own row ABOVE the price. They used to share the
+   price's line and wrap when a module carried two of them, which pushed the
+   price up by a line and left the row's prices out of step -- the one thing
+   the price is pinned to the bottom to avoid. */
+.mp-card .mp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mp-card .mp-tags:empty{display:none}
+.mp-card .mp-p{font-size:17px;font-weight:800;letter-spacing:-.02em;
+  color:var(--ink)}
+.mp-card .mp-bonus,.mp-card .mp-only,.mp-card .mp-soon{font-size:10.5px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;
+  border-radius:var(--r-pill);white-space:nowrap}
+.mp-card .mp-bonus{background:rgba(255,255,255,.72);color:var(--blue-dk)}
+.mp-card .mp-only{background:rgba(255,255,255,.72);color:#5B21B6}
+.mp-card .mp-soon{background:rgba(124,58,237,.14);color:#5B21B6}
+/* Priced and readable, but plainly not on offer yet. Still focusable. */
+.mp-card[aria-disabled="true"]{cursor:default}
+.mp-card[aria-disabled="true"] .mp-name,
+.mp-card[aria-disabled="true"] .mp-ben,
+.mp-card[aria-disabled="true"] .mp-p{opacity:.62}
+.mp-card[aria-disabled="true"]:hover{border-color:var(--line);
+  background:var(--bg)}
+.mp-card[aria-disabled="true"] .mp-box{opacity:.4}
+.mp-card .mp-foot{display:block;margin-top:var(--s3);font-size:13px;
+  line-height:1.5;color:var(--ink-2);opacity:.85}
+/* A module's own note -- how it is set up, when it is charged. Same size as
+   the foot, a shade darker, because it carries a price and a promise. */
+.mp-card .mp-note{display:block;margin-top:var(--s2);font-size:13px;
+  line-height:1.5;color:var(--ink-2)}
+.mp-card .mp-np{font-weight:700;white-space:nowrap}
+/* Under the total, not in it. Same quiet weight as the minutes line. */
+.mp-appr{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);
+  font-size:13px;line-height:1.5;color:var(--ink-2)}
+/* The box on the right. Empty until chosen, a blue tick once it is -- the
+   state is never colour alone. */
+.mp-card .mp-box{position:absolute;top:var(--s6);right:var(--s6);
+  width:26px;height:26px;border:1.5px solid rgba(13,23,41,.18);
+  border-radius:50%;background:rgba(255,255,255,.75)}
+.mp-card[aria-pressed="true"] .mp-box{border-color:var(--blue);
+  background:var(--blue)}
+.mp-card .mp-box{transition:background .14s,border-color .14s}
+.mp-card[aria-pressed="true"] .mp-box::after{content:"";position:absolute;
+  left:7px;top:8px;width:11px;height:6px;border-left:2px solid #fff;
+  border-bottom:2px solid #fff;transform:rotate(-45deg);
+  animation:mp-tick .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes mp-tick{
+  from{transform:rotate(-45deg) scale(.1);opacity:0}
+  to{transform:rotate(-45deg) scale(1);opacity:1}
+}
+
+/* A line sliding into the summary is the feedback that the tap landed, for
+   anyone whose eyes were on the card rather than on the panel. */
+@keyframes mp-line-in{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:none}
+}
+.mp-lines .mp-l-mod{animation:mp-line-in .22s ease-out}
+/* The total is the number people are watching, so it gets a beat when it
+   moves, and the digits are tabular so it does not jitter on the way. */
+@keyframes mp-bump{
+  0%{transform:scale(1)} 42%{transform:scale(1.06)} 100%{transform:scale(1)}
+}
+.mp-total b{display:inline-block;transform-origin:right center;
+  font-variant-numeric:tabular-nums}
+.mp-total b.is-bump{animation:mp-bump .26s ease-out}
+.mp-step-n{transition:transform .12s ease-out}
+.mp-step-n.is-bump{transform:scale(1.22)}
+
+/* All of the above is motion, and some people have asked their system not
+   to move. The reveal has its own reduced-motion rule in index.html. */
+@media (prefers-reduced-motion:reduce){
+  .mp-card,.mp-card:hover,.mp-card:active{transform:none;transition:none}
+  .mp-card[aria-pressed="true"] .mp-box::after,
+  .mp-lines .mp-l-mod,.mp-total b.is-bump{animation:none}
+  .mp-step-n,.mp-step-n.is-bump{transition:none;transform:none}
+}
+
+/* ---- summary ---- */
+.mp-sum{margin-top:34px}
+.mp-sum-in{background:var(--bg);border:1px solid var(--line);
+  border-radius:var(--r-card);padding:var(--s6);
+  box-shadow:0 10px 34px rgba(13,23,41,.08)}
+.mp-cur{display:inline-flex;gap:0;border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:3px;margin-bottom:14px}
+.mp-cur-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;
+  font-weight:700;cursor:pointer;border:0;background:none;color:var(--muted);
+  padding:5px 14px;border-radius:var(--r-pill)}
+.mp-cur-b[aria-pressed="true"]{background:var(--blue);color:#fff}
+.mp-cur-b:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mp-lines{list-style:none;padding:0;margin:0 0 12px}
+.mp-lines li{display:flex;gap:10px;align-items:baseline;font-size:14px;
+  line-height:1.5;padding:5px 0;color:var(--ink-2)}
+.mp-lines li b{margin-left:auto;font-weight:700;white-space:nowrap;
+  color:var(--ink)}
+.mp-lines .mp-l-base{border-bottom:1px solid var(--line);padding-bottom:9px;
+  margin-bottom:4px;color:var(--ink);font-weight:600}
+.mp-total{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px;
+  padding-top:12px;border-top:1px solid var(--line)}
+.mp-total span{font-size:14px;color:var(--muted)}
+.mp-total b{margin-left:auto;font-size:34px;font-weight:800;
+  letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.mp-total small{font-size:13px;font-weight:600;color:var(--muted)}
+.mp-mins{margin:0 0 16px;font-size:13.5px;color:var(--muted)}
+/* Only shown once a pack is in the total, which is the moment the
+   carry-over rule starts to matter to what they are about to pay. */
+.mp-packnote{margin:-10px 0 14px;font-size:12.5px;line-height:1.5;
+  color:var(--muted)}
+.mp-packnote[hidden]{display:none}
+.mp-sum .mp-go{width:100%;justify-content:center}
+.mp-go-short{display:none}
+.mp-sum .mp-trial{margin:12px 0 0;font-size:13px;line-height:1.55;
+  color:var(--muted)}
+/* Only ever shown on the mobile bar, where the list is folded away. */
+.mp-peek{display:none}
+.mp-spacer{display:none}
+
+/* ---- minute packs ---- */
+.mp-packs-lede{margin:0 0 4px;font-size:14px;line-height:1.6;
+  color:var(--ink-2);max-width:62ch}
+.mp-packs{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px;
+  grid-template-columns:1fr}
+.mp-pack{background:var(--f-sand);border:0;border-radius:var(--r-card);
+  padding:var(--s4) var(--s6);display:flex;align-items:center;gap:var(--s3)}
+.mp-pack .mp-pack-n{display:flex;flex-direction:column;gap:2px}
+.mp-pack b{font-size:15.5px;letter-spacing:-.01em}
+.mp-pack .mp-pack-u{color:var(--muted);font-size:12.5px}
+.mp-pack .mp-pack-p{font-weight:800;font-size:17px;letter-spacing:-.02em;
+  margin-left:auto;color:var(--blue);white-space:nowrap}
+/* A stepper, not a toggle: packs are bought by the number, not the yes/no.
+   Two buttons and an <output>, so both ends work from the keyboard and the
+   count is announced when it changes. */
+.mp-step{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  background:rgba(255,255,255,.8);border-radius:var(--r-pill);padding:3px}
+.mp-step-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:17px;
+  font-weight:700;line-height:1;width:30px;height:30px;cursor:pointer;
+  border:0;border-radius:50%;background:none;color:var(--blue)}
+.mp-step-b:hover:not(:disabled){background:var(--f-blue)}
+.mp-step-b:disabled{color:var(--line);cursor:default}
+.mp-step-b:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.mp-step-n{min-width:20px;text-align:center;font-size:15px;font-weight:700;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.mp-step[data-count="0"] .mp-step-n{color:var(--muted)}
+.ported .mp-packs-group{margin-top:36px;padding:0;
+  border-top:1px solid var(--line);padding-top:28px}
+
+.mp-notes{list-style:none;padding:0;margin:26px 0 0;max-width:72ch}
+.mp-notes li{color:var(--muted);font-size:13.5px;line-height:1.7;
+  margin-bottom:6px}
+
+@media (min-width:720px){
+  .mp-grid{grid-template-columns:repeat(2,1fr)}
+  .mp-packs{grid-template-columns:repeat(3,1fr)}
+  .mp-pack{display:block}
+  .mp-pack .mp-pack-p{display:block;margin:6px 0 2px}
+}
+
+/* Desktop: the summary rides alongside and sticks. Mobile gets the pinned
+   bar below instead -- a sticky side rail has nowhere to sit at 390px. */
+@media (min-width:980px){
+  .mp-calc-grid{display:grid;grid-template-columns:1fr 320px;gap:28px;
+    align-items:start}
+  .mp-sum{margin-top:0;position:sticky;top:96px}
+}
+@media (min-width:1180px){
+  .mp-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Mobile: pinned to the bottom. The line items fold behind the toggle so the
+   bar stays one row high until it is asked for; .mp-spacer keeps the bar off
+   the last of the page. */
+@media (max-width:979px){
+  .mp-sum{position:fixed;left:0;right:0;bottom:0;z-index:35;margin:0}
+  .mp-sum-in{border-radius:var(--r-card) var(--r-card) 0 0;border-left:0;
+    border-right:0;border-bottom:0;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 28px rgba(13,23,41,.14)}
+  /* Collapsed, the bar is ONE row: the total on the left, the button on the
+     right. It was taking a third of a phone screen before anything had been
+     chosen, which is a lot of screen to spend saying $19. Everything else --
+     the itemised lines, the currency switch, the trial sentence -- lives
+     behind the toggle. */
+  .mp-sum .mp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .mp-cur{margin-bottom:0;order:2}
+  .mp-sum[data-open="false"] .mp-cur{display:none}
+  .mp-sum[data-open="false"] .mp-sum-in{display:flex;align-items:center;
+    gap:12px}
+  .mp-sum[data-open="false"] .mp-head{order:1;flex:0 0 auto}
+  /* Collapsed, the toggle is the chevron alone -- the label costs ~70px of a
+     390px row that also has to hold the total and the button. Its accessible
+     name comes from aria-label on the button, so nothing is lost to a screen
+     reader. */
+  .mp-sum[data-open="false"] .mp-peek{gap:0}
+  .mp-sum[data-open="false"] .mp-peek #mp-peek-t{position:absolute;
+    width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .mp-sum[data-open="false"] .mp-total{order:2;margin:0;padding:0;border:0;
+    flex:1 1 auto;justify-content:flex-start;gap:4px}
+  .mp-sum[data-open="false"] .mp-total span{display:none}
+  .mp-sum[data-open="false"] .mp-total b{margin-left:0;font-size:24px}
+  .mp-sum[data-open="false"] .mp-mins{display:none}
+  .mp-sum[data-open="false"] .mp-packnote{display:none}
+  .mp-sum[data-open="false"] .mp-go{order:3;flex:0 0 auto;width:auto;
+    margin:0;padding:11px 18px;font-size:14.5px;white-space:nowrap}
+  /* The full wording is in the hero and in the opened panel; the collapsed
+     row cannot hold it next to the total at 390px. */
+  .mp-sum[data-open="false"] .mp-go-long{display:none}
+  .mp-sum[data-open="false"] .mp-go-short{display:inline}
+  .mp-sum[data-open="false"] .mp-trial{display:none}
+  .mp-peek{display:inline-flex;align-items:center;gap:6px;appearance:none;
+    -webkit-appearance:none;font:inherit;font-size:13px;font-weight:700;
+    color:var(--blue);background:none;border:0;padding:4px 0;cursor:pointer}
+  .mp-peek:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .mp-peek::after{content:"";width:7px;height:7px;border-right:2px solid
+    currentColor;border-bottom:2px solid currentColor;transform:rotate(-135deg);
+    margin-top:3px}
+  .mp-peek[aria-expanded="true"]::after{transform:rotate(45deg);margin-top:-2px}
+  .mp-lines{margin:0;max-height:32vh;overflow:auto}
+  .mp-lines[hidden]{display:none}
+  .mp-total{margin:8px 0 0;padding-top:8px}
+  .mp-total b{font-size:26px}
+  .mp-mins{margin:2px 0 10px}
+  .mp-sum .mp-trial{display:none}
+  .mp-spacer{display:block;height:96px}
+
+  /* The "Hear it" bubble sits bottom-right and landed on top of the trial
+     button. On this page the bar IS the call to action, so the bubble moves
+     up and out of its way rather than competing with it. */
+  #vc-bubble{bottom:calc(84px + env(safe-area-inset-bottom)) !important}
+}
+</style>
+
+<section class="pr-hero mp-hero">
   <div class="wrap">
-    <h1>AI Receptionist for Any Business</h1>
-    <p class="lede">Answer calls, capture leads, book appointments, and never
-    miss an opportunity.</p>
+    <h1>One assistant, <span data-role="base" data-usd="19" data-cad="26">$19</span>.<br>
+    <span class="pay">Add what you need.</span></h1>
+    <p class="lede">Personal line: 30 minutes a month.
+    7-day free trial, up to 15 minutes, add-ons included. Start with the assistant, turn on a module
+    the day you need it, turn it off the day you do not.</p>
 
-    <div class="pr-switch" role="radiogroup" aria-label="Billing period">
-      <button type="button" class="pr-sw is-on" role="radio" aria-checked="true"
-        data-billing="month"><b>Monthly</b><span>pay as you go</span></button>
-      <button type="button" class="pr-sw" role="radio" aria-checked="false"
-        data-billing="year"><b>Annual</b><span>2 months free</span></button>
+    <div class="mp-base">
+      <p class="mp-base-price" data-role="base" data-usd="19"
+         data-cad="26">$19<small>/mo</small></p>
+      <p class="mp-base-name">Personal line, 30 minutes a month</p>
+      <ul class="mp-does"><li>Answers the calls you miss</li><li>Screens spam and unknown callers</li><li>Sends you the message</li></ul>
+      <span class="mp-in">Always included</span>
     </div>
-
-    <p class="pr-banner"><b>Every plan includes the dashboard:</b> call
-    recordings, transcripts, caller details, call log and usage.</p>
   </div>
 </section>
 
-<section class="pr-plans">
+<section class="mp-calc">
   <div class="wrap">
-    <div class="pr-grid pr-grid-4"><div class="pr-card"><div class="pr-top"><h3>Personal Line</h3><p class="pr-tag">An AI call assistant for you.</p></div><p class="pr-price" data-month="$19" data-year="$190"><span class="pr-n">$19</span><span class="pr-per">/mo</span></p><p class="pr-min">30 minutes &middot; about 35 calls</p><p class="pr-annual">or $190/yr &mdash; 2 months free</p><div class="pr-feats"><p class="pr-feat-head">Includes:</p><ul class="pr-feat"><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Answers on your existing number</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Screens unknown callers, spam and robocalls</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Takes messages and key details</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Text + email summary with the caller's number</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>14-day call history</span></li></ul></div><p class="pr-extra"><b>Extra minutes:</b> 20-min package, $20 ($1.00/min)</p><a class="btn btn-ghost pr-cta-btn" data-plan="personal" href="https://build.voicecaptures.com/?plan=personal&amp;billing=month">Build it now</a></div><div class="pr-card pr-pop"><span class="pr-badge">Most popular</span><div class="pr-top"><h3>Business Lite</h3><p class="pr-tag">A real AI receptionist for your business.</p></div><p class="pr-price" data-month="$99" data-year="$990"><span class="pr-n">$99</span><span class="pr-per">/mo</span></p><p class="pr-min">100 minutes &middot; about 60 calls</p><p class="pr-annual">or $990/yr &mdash; 2 months free</p><div class="pr-feats"><p class="pr-feat-head">Everything in Personal Line, plus:</p><ul class="pr-feat"><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:0" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Custom-tailored to your business: services, hours, FAQs, area</span></li><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:1" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Live booking into your calendar (Google now; Outlook and Apple coming soon)</span></li><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:2" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Confirmation texts to your callers</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Live transfer and urgent-call routing</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Missed-call text-back</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>24/7, after-hours or overflow</span></li></ul><details class="pr-more"><summary>See all features<span class="pr-more-n">+1</span></summary><ul class="pr-feat pr-feat-rest"><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Email summaries to up to 3 people</span></li></ul></details></div><p class="pr-extra"><b>Extra minutes:</b> 50-min package, $75 ($1.50/min)</p><a class="btn btn-primary btn-shine pr-cta-btn" data-plan="business_lite" href="https://build.voicecaptures.com/?plan=business_lite&amp;billing=month">Build it now</a></div><div class="pr-card"><div class="pr-top"><h3>Business Pro</h3><p class="pr-tag">More capacity and automation as you grow.</p></div><p class="pr-price" data-month="$199" data-year="$1,990"><span class="pr-n">$199</span><span class="pr-per">/mo</span></p><p class="pr-min">250 minutes &middot; about 150 calls</p><p class="pr-annual">or $1,990/yr &mdash; 2 months free</p><div class="pr-feats"><p class="pr-feat-head">Everything in Business Lite, plus:</p><ul class="pr-feat"><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:0" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Up to 3 calendars</span></li><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:1" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Appointment reminders (text + email)</span></li><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:2" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Automatic backup assistant and speech providers, so calls survive an outage</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Custom call handling and routing</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Sentiment analysis on every call</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>90-day call history</span></li></ul><details class="pr-more"><summary>See all features<span class="pr-more-n">+2</span></summary><ul class="pr-feat pr-feat-rest"><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Monthly report</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Priority same-day support</span></li></ul></details></div><p class="pr-extra"><b>Extra minutes:</b> 100-min package, $110 ($1.10/min)</p><p class="pr-soon"><svg class="pr-ico pr-spark" style="--i:0" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Self-serve rolling out soon</span></p><a class="btn btn-ghost pr-cta-btn" href="https://calendly.com/hello-voicecaptures/30min" target="_blank" rel="noopener">Book a Call</a></div><div class="pr-card pr-dark"><div class="pr-top"><h3>Enterprise</h3><p class="pr-tag">Multiple locations, high volume or custom systems.</p></div><p class="pr-price pr-quoted">Custom pricing</p><p class="pr-min">Minutes sized to your call volume</p><p class="pr-annual">Quoted on a call</p><div class="pr-feats"><p class="pr-feat-head">Everything in Business Pro, plus:</p><ul class="pr-feat"><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:0" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Multi-location and multi-team setup</span></li><li class="pr-star"><svg class="pr-ico pr-spark" style="--i:1" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0.8 9.5 6.5 15.2 8 9.5 9.5 8 15.2 6.5 9.5 0.8 8 6.5 6.5z" fill="currentColor"/></svg><span>Custom integrations: CRM, EMR, POS, field service</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Custom call flows and triage rules</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>High volumes and SLAs</span></li><li><svg class="pr-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span>Dedicated account support</span></li></ul></div><a class="btn btn-ghost pr-cta-btn" href="https://calendly.com/hello-voicecaptures/30min" target="_blank" rel="noopener">Book a Call</a></div></div>
-    <ul class="pr-strip"><li><b>Extra minutes</b> come in packages</li><li>No long-term contracts; cancel a monthly plan anytime.</li><li>All prices in CAD, plus applicable taxes.</li><li>Works with your existing number.</li><li>Clinics: privacy-first setup included.</li></ul>
+    <div class="mp-calc-grid">
+      <div class="mp-cols">
+        <h2 class="mp-h">Start here, <span class="pay">add as you go.</span></h2>
+        <p class="lede">Each one is a monthly price on top of the
+        <span data-role="base" data-usd="19" data-cad="26">$19</span>. Tap to add it, tap again to
+        take it off. You can turn them on and off from your dashboard later,
+        too.</p>
+        <section class="mp-group mp-group-cyan"><h3 class="rv">Talk to callers</h3><ul class="mp-grid"><li class="rv rv-s2"><button type="button" class="mp-card mp-tint-cyan" aria-pressed="false" data-key="caller_confirmation" data-usd="15" data-cad="21" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Caller confirmation</span><span class="mp-ben">Your caller gets a confirmation of what was agreed.</span><span class="mp-foot">Collecting an email address over the phone is easy to get wrong. Calling back on the number they left is usually surer.</span><span class="mp-meta"><span class="mp-tags"><span class="mp-only">Canada only</span></span><span class="mp-p" data-role="price">+$15<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s3"><button type="button" class="mp-card mp-tint-cyan" aria-pressed="false" data-key="live_transfer" data-usd="15" data-cad="21" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Live transfer</span><span class="mp-ben">Puts the caller through when the call is worth interrupting for.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$15<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s4"><button type="button" class="mp-card mp-tint-cyan" aria-pressed="false" data-key="missed_call_textback" data-usd="10" data-cad="14" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Missed-call text-back</span><span class="mp-ben">Texts anyone whose call went unanswered, so the lead stays warm.</span><span class="mp-meta"><span class="mp-tags"><span class="mp-only">Canada only</span></span><span class="mp-p" data-role="price">+$10<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s5"><button type="button" class="mp-card mp-tint-cyan" aria-pressed="false" data-approval="1" data-key="knowledge_base" data-usd="40" data-cad="55" data-min="20"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Knowledge base</span><span class="mp-ben">Answers questions about your business, not just takes messages.</span><span class="mp-note">Add it at checkout or later. We set it up within 24 hours from your website or documents; you’re charged <span class="mp-np" data-role="note-price" data-usd="40" data-cad="55">$40</span> a month only once it’s approved.</span><span class="mp-meta"><span class="mp-tags"><span class="mp-bonus">+20 min</span></span><span class="mp-p" data-role="price">+$40<span class="mp-per">/mo</span></span></span></button></li></ul></section><section class="mp-group mp-group-blue"><h3 class="rv">Organize</h3><ul class="mp-grid"><li class="rv rv-s2"><button type="button" class="mp-card mp-tint-blue" aria-pressed="false" data-key="calendar_booking" data-usd="25" data-cad="34" data-min="20"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Calendar booking</span><span class="mp-ben">Books the appointment while the caller is still on the line.</span><span class="mp-meta"><span class="mp-tags"><span class="mp-bonus">+20 min</span></span><span class="mp-p" data-role="price">+$25<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s3"><button type="button" class="mp-card mp-tint-blue" aria-pressed="false" data-key="owner_email" data-usd="10" data-cad="14" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Email to you and your team</span><span class="mp-ben">Every call summary in your inbox, and in your team's.</span><span class="mp-foot">One address included. Extra addresses are added from your dashboard, so they are not counted here.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$10<span class="mp-per">/mo</span></span></span></button></li></ul></section><section class="mp-group mp-group-wb"><h3 class="rv">Keep and analyse</h3><ul class="mp-grid"><li class="rv rv-s2"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" data-key="history_90" data-usd="19" data-cad="26" data-min="0" data-exclusive="group1"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">90-day history</span><span class="mp-ben">Keeps your calls, transcripts and messages for 90 days.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$19<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s3"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" data-key="history_365" data-usd="49" data-cad="67" data-min="0" data-exclusive="group1"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">One-year history</span><span class="mp-ben">Keeps your calls, transcripts and messages for a year.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$49<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s4"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" data-key="audio_recordings" data-usd="15" data-cad="21" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Audio recordings</span><span class="mp-ben">Keeps the audio, not only what was written down.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$15<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s5"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" data-key="caller_sentiment" data-usd="9" data-cad="12" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Caller sentiment</span><span class="mp-ben">Marks the calls that did not go well, so you hear those first.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$9<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s6"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" data-key="backup_voice" data-usd="9" data-cad="12" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Backup voice</span><span class="mp-ben">A second voice your line falls back to.</span><span class="mp-meta"><span class="mp-tags"></span><span class="mp-p" data-role="price">+$9<span class="mp-per">/mo</span></span></span></button></li><li class="rv rv-s6"><button type="button" class="mp-card mp-tint-wb" aria-pressed="false" aria-disabled="true" data-key="backup_assistant" data-usd="50" data-cad="69" data-min="0"><span class="mp-box" aria-hidden="true"></span><span class="mp-name">Backup assistant</span><span class="mp-ben">A second assistant that picks up if the first one cannot.</span><span class="mp-meta"><span class="mp-tags"><span class="mp-soon">Coming soon</span></span><span class="mp-p" data-role="price">+$50<span class="mp-per">/mo</span></span></span></button></li></ul></section>
+
+        <section class="mp-group mp-packs-group">
+          <h3>More minutes</h3>
+          <p class="mp-packs-lede">30 minutes a month come with
+          the line, and some modules add their own. When you need more,
+          minutes come in packs. Packages apply to the month you buy them in. Unused minutes do not carry over.</p>
+          <ul class="mp-packs"><li class="mp-pack rv"><span class="mp-pack-n"><b>20 minutes</b><span class="mp-pack-u" data-role="pack-unit" data-usd="$1.00" data-cad="CA$1.35">$1.00 a minute</span></span><span class="mp-pack-p" data-role="pack" data-usd="20" data-cad="27">$20</span><span class="mp-step" data-pack="pack20" data-min="20" data-usd="20" data-cad="27" data-count="0"><button type="button" class="mp-step-b" data-step="-1" aria-label="One fewer 20-minute pack" disabled>&minus;</button><output class="mp-step-n" aria-live="polite" aria-label="20-minute packs">0</output><button type="button" class="mp-step-b" data-step="1" aria-label="One more 20-minute pack">+</button></span></li><li class="mp-pack rv"><span class="mp-pack-n"><b>50 minutes</b><span class="mp-pack-u" data-role="pack-unit" data-usd="$0.90" data-cad="CA$1.24">$0.90 a minute</span></span><span class="mp-pack-p" data-role="pack" data-usd="45" data-cad="62">$45</span><span class="mp-step" data-pack="pack50" data-min="50" data-usd="45" data-cad="62" data-count="0"><button type="button" class="mp-step-b" data-step="-1" aria-label="One fewer 50-minute pack" disabled>&minus;</button><output class="mp-step-n" aria-live="polite" aria-label="50-minute packs">0</output><button type="button" class="mp-step-b" data-step="1" aria-label="One more 50-minute pack">+</button></span></li><li class="mp-pack rv"><span class="mp-pack-n"><b>100 minutes</b><span class="mp-pack-u" data-role="pack-unit" data-usd="$0.80" data-cad="CA$1.10">$0.80 a minute</span></span><span class="mp-pack-p" data-role="pack" data-usd="80" data-cad="110">$80</span><span class="mp-step" data-pack="pack100" data-min="100" data-usd="80" data-cad="110" data-count="0"><button type="button" class="mp-step-b" data-step="-1" aria-label="One fewer 100-minute pack" disabled>&minus;</button><output class="mp-step-n" aria-live="polite" aria-label="100-minute packs">0</output><button type="button" class="mp-step-b" data-step="1" aria-label="One more 100-minute pack">+</button></span></li></ul>
+        </section>
+      </div>
+
+      <aside class="mp-sum" id="mp-sum" aria-label="Your line">
+        <div class="mp-sum-in">
+          <div class="mp-head">
+            <button type="button" class="mp-peek" id="mp-peek" hidden
+                    aria-expanded="false" aria-controls="mp-lines"
+                    aria-label="Show what is in your line">
+              <span id="mp-peek-t">Your line</span></button>
+            <div class="mp-cur" id="mp-cur" role="group" aria-label="Currency"
+                 hidden>
+              <button type="button" class="mp-cur-b" data-cur="USD"
+                      aria-pressed="true">USD</button>
+              <button type="button" class="mp-cur-b" data-cur="CAD"
+                      aria-pressed="false">CAD</button>
+            </div>
+          </div>
+          <ul class="mp-lines" id="mp-lines">
+            <li class="mp-l-base"><span>Personal line</span>
+              <b data-role="base" data-usd="19"
+                 data-cad="26">$19</b></li>
+          </ul>
+          <p class="mp-total"><span>Total</span>
+            <b id="mp-total">$19</b><small>/mo</small></p>
+          <p class="mp-mins" id="mp-mins">30 minutes a month</p>
+          <p class="mp-appr" id="mp-appr" hidden></p>
+          <p class="mp-packnote" id="mp-packnote" hidden>Packages apply to the month you buy them in. Unused minutes do not carry over.</p>
+          <a class="btn btn-primary btn-shine mp-go" id="mp-go"
+             href="https://build.voicecaptures.com/?plan=personal&billing=month"><span class="mp-go-long">Start your 7-day free trial</span><span
+             class="mp-go-short" aria-hidden="true">Start free trial</span></a>
+          <p class="mp-trial">7-day free trial, up to 15 minutes, add-ons included.</p>
+        </div>
+      </aside>
+    </div>
+    <div class="mp-spacer" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="mp-sec">
+  <div class="wrap">
+    <ul class="mp-notes"><li>Prices are charged in your own currency: Canadian dollars in Canada, US dollars in the United States, plus applicable taxes.</li><li>In the US, messages are sent by email; text messages are available in Canada.</li></ul>
   </div>
 </section>
 
@@ -2416,95 +2772,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   </div>
 </section>
 
-<section id="p-minutes">
-  <div class="wrap">
-    <h2>Minutes, add-ons and setup</h2>
-    <div class="pr-three">
-
-      <div class="mcard">
-        <div class="mcard-head"><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 3.5v3.69l2.53 1.5-.75 1.26L7.25 9V4.5z" fill="currentColor"/></svg><h3>If you need more minutes</h3></div>
-        <p class="mcard-lede">Extra minutes come in packages, bought from your dashboard.</p>
-        <table class="pr-table pr-table-pkg">
-          <thead><tr><th>Plan</th><th>Package</th><th>Per min</th></tr></thead>
-          <tbody><tr><th>Personal Line</th><td>20 min for $20</td><td>$1.00/min</td></tr><tr><th>Business Lite</th><td>50 min for $75</td><td>$1.50/min</td></tr><tr><th>Business Pro</th><td>100 min for $110</td><td>$1.10/min</td></tr></tbody>
-        </table>
-        <p class="mcard-callout"><b>Business plans never stop answering.</b>
-        If you run out, we add your plan's package automatically and let you know.</p>
-        <ul class="mcard-notes">
-          <li>We text <b>and email</b> you at 80% of your minutes, and
-          again at 100%.</li>
-          <li><b>Personal Line:</b>
-          without a package, callers past your minutes hear a short message that you can't take the call right now.</li>
-          <li>Packages apply to the month you buy them in. Unused minutes do not carry over.</li>
-          <li>Spam calls and calls under 10 seconds are never billed.</li>
-          <li>Buying packages most months? A bigger plan is cheaper &mdash; we
-          will tell you when that is true for you.</li>
-        </ul>
-      </div>
-
-      <div class="mcard">
-        <div class="mcard-head"><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5zm0 1.7L3.5 5.9v4.2L8 12.8l4.5-2.7V5.9z" fill="currentColor"/></svg><h3>Add-ons</h3></div>
-        <ul class="pr-addons"><li><span class="ad-t"><b>Extra calendar or line</b><span class="ad-n">Business Lite includes 1 calendar · Pro includes up to 3</span></span><span class="ad-p">$29/mo</span></li><li><span class="ad-t"><b>90-day call history</b><span class="ad-n">Business Lite · included in Pro</span></span><span class="ad-p">$19/mo</span></li><li><span class="ad-t"><b>1-year call history</b><span class="ad-n">Business Lite and Pro</span></span><span class="ad-p">$49/mo</span></li><li><span class="ad-t"><b>Caller sentiment</b><span class="ad-n">Business Lite · included in Pro</span></span><span class="ad-p">$9/mo</span></li><li class="ad-stack"><span class="ad-t"><b>Practice-software, field-service, POS or CRM integration</b><span class="ad-n">Enterprise, quoted on a call</span></span><span class="ad-p ad-p-wide">from $500 one-time<br>+ $39/mo</span></li></ul>
-        <p class="mcard-foot">Personal Line keeps 14
-        days of history, recordings and transcripts &mdash; longer history comes
-        with Business. For clinics we recommend staying at
-        14 days.</p>
-      </div>
-
-      <div class="mcard">
-        <div class="mcard-head"><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.8 1.5h2.4l.3 1.7 1.3.75 1.6-.6 1.2 2.1-1.3 1.1v1.5l1.3 1.1-1.2 2.1-1.6-.6-1.3.75-.3 1.7H6.8l-.3-1.7-1.3-.75-1.6.6-1.2-2.1 1.3-1.1V6.55l-1.3-1.1 1.2-2.1 1.6.6 1.3-.75zM8 6a2 2 0 100 4 2 2 0 000-4z" fill="currentColor"/></svg><h3>Setup, trial and annual</h3></div>
-        <ul class="mcard-facts">
-          <li><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.2 11.4 3 8.2l1.1-1.1 2.1 2.1 5.7-5.7 1.1 1.1z" fill="currentColor"/></svg><span><b>Setup is included.</b>
-          We configure the assistant on your existing number. About 10 minutes of your time.</span></li>
-          <li><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 3.5v3.69l2.53 1.5-.75 1.26L7.25 9V4.5z" fill="currentColor"/></svg><span><b>Free trial, card on file:</b>
-          Personal Line 7 days /
-          15 min &middot; Business
-          14 days / 60 min.</span></li>
-          <li><svg class="mi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 1v1.5h6V1h1.5v1.5H14V15H2V2.5h1.5V1zm7.5 5h-9v7.5h9zm-7 1.5h2V10h-2z" fill="currentColor"/></svg><span>Annual is 2 months free, with your rate locked for the term. Cancelling takes effect at the end of the term; unused months are not refunded.</span></li>
-        </ul>
-        <table class="pr-table pr-table-mini">
-          <thead><tr><th>Plan</th><th>Annual</th><th>Per month</th></tr></thead>
-          <tbody><tr><th>Personal Line</th><td>$190</td><td>$15.83</td></tr><tr><th>Business Lite</th><td>$990</td><td>$82.50</td></tr><tr><th>Business Pro</th><td>$1,990</td><td>$165.83</td></tr></tbody>
-        </table>
-        <p class="mcard-foot"><b>A minute</b> is time our assistant spends on a live call, including transfers.</p>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<section id="p-moveup">
-  <div class="wrap">
-    <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Growing with VoiceCaptures</p>
-    <h2>When is it time to move up?</h2>
-    <p class="sub">Start with the plan that fits today. If any of these start
-    sounding like you, the next plan will pay for itself &mdash; and your
-    dashboard will tell you when it does.</p>
-
-    <div class="pth-wrap">
-      <p class="pth-intro"><b>Your path</b><span>Every plan keeps everything
-      from the one before. Move up or down any month &mdash; no contracts.</span></p>
-      <div class="pth"><div class="pth-card"><h4>Personal Line</h4><p class="pth-price">$19/mo &middot; 30 min</p><p class="pth-blurb">Screens, takes messages</p></div><div class="pth-link" aria-hidden="true">+$80/mo</div><div class="pth-card"><h4>Business Lite</h4><p class="pth-price">$99/mo &middot; 100 min</p><p class="pth-blurb">Answers, books, transfers</p></div><div class="pth-link" aria-hidden="true">+$100/mo</div><div class="pth-card"><h4>Business Pro</h4><p class="pth-price">$199/mo &middot; 250 min</p><p class="pth-blurb">Reminders, reviews, routing</p></div><div class="pth-link" aria-hidden="true">quoted</div><div class="pth-card pth-dark"><h4>Enterprise</h4><p class="pth-price">Custom pricing</p><p class="pth-blurb">Locations, integrations</p></div></div>
-      <div class="trg-grid"><div class="trg"><h4>Time for Business Lite if&hellip;</h4><ul><li>Callers ask about your services, prices or service area &mdash; and you want them answered, not just a message taken</li><li>You want callers to book themselves into your calendar</li><li>You want callers to get a confirmation text, or urgent calls put straight through to you</li><li>You&rsquo;re buying a 20-minute package most months &mdash; at about 110 minutes, Business Lite costs the same ($99) and does far more</li></ul></div><div class="trg"><h4>Time for Business Pro if&hellip;</h4><ul><li>You&rsquo;re regularly past 150 minutes a month &mdash; Business Pro gives you 250 for $199, where Business Lite plus packages is $249 for 200</li><li>You want to book into more than one calendar &mdash; Business Pro takes up to 3</li><li>You want appointment reminders and review requests sent for you</li><li>You want calls routed by service, team or urgency, and sentiment on every call</li></ul></div><div class="trg"><h4>Talk to us about Enterprise if&hellip;</h4><ul><li>You&rsquo;re opening a second location or team</li><li>You&rsquo;re past 400 minutes most months</li><li>You want it connected to your practice software, CRM, field-service or POS system</li><li>You need guaranteed response times or one dedicated contact</li></ul></div></div>
-      <p class="pth-end"><b>You don&rsquo;t have to work it out.</b> When a bigger
-      plan would cost you less than buying minute packages, we will show you the
-      comparison in your dashboard and by email.</p>
-    </div>
-  </div>
-</section>
-
-<section class="alt">
-  <div class="wrap pr-end">
-    <h2>Start with the free trial</h2>
-    <p class="lede">Or build a demo assistant for your business first and hear it
-    answer, in about 30 seconds, without talking to anyone.</p>
-    <div class="pr-cta">
-      <a class="btn btn-primary" data-plan="business_lite"
-        href="https://build.voicecaptures.com/?plan=business_lite&amp;billing=month&amp;src=pricing">Build it now</a>
-      <a class="btn btn-ghost" href="https://calendly.com/hello-voicecaptures/30min" target="_blank" rel="noopener">Book a Call</a>
-    </div>
-  </div>
-</section>
 
 </div>
 
@@ -2859,52 +3126,387 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 </script>
 
 <script>
-// The monthly/annual switch. Both figures are already in the HTML (data-month
-// and data-year on each price), so this only chooses which one shows: with
-// JavaScript off the page still renders correct monthly pricing, and the
-// annual numbers are in the document either way.
+// The price calculator. Every figure it shows is already in the page, on a
+// data-usd / data-cad attribute written out of the published catalog at build
+// time. Nothing is converted here: a rate in this script would be a second
+// price, and it would drift away from what Stripe actually charges the moment
+// the rate moved.
 (function(){
-  var sw = document.querySelectorAll(".pr-sw");
-  if (!sw.length) return;
+  var sum = document.getElementById("mp-sum");
+  if (!sum) return;                       // not the modular page
+  var cards = [].slice.call(document.querySelectorAll(".mp-card"));
+  var lines = document.getElementById("mp-lines");
+  var totalEl = document.getElementById("mp-total");
+  var apprEl = document.getElementById("mp-appr");
+  var APPROVAL_LINE = "{name}: {price} a month, charged only once approved.";
+  var minsEl = document.getElementById("mp-mins");
+  var go = document.getElementById("mp-go");
+  var curBox = document.getElementById("mp-cur");
+  var steps = [].slice.call(document.querySelectorAll(".mp-step"));
+  var packNote = document.getElementById("mp-packnote");
+  var MAX_PACKS = 9;
 
-  function apply(billing){
-    document.querySelectorAll(".pr-price[data-month]").forEach(function(el){
-      var n = el.querySelector(".pr-n");
-      var per = el.querySelector(".pr-per");
-      if (!n) return;
-      n.textContent = el.getAttribute(billing === "year" ? "data-year" : "data-month");
-      if (per) per.textContent = billing === "year" ? "/yr" : "/mo";
-    });
-    // Carry the choice into the signup link, so the plan the visitor priced is
-    // the plan the app opens on.
-    document.querySelectorAll("a[data-plan]").forEach(function(a){
-      a.setAttribute("href", a.getAttribute("href")
-        .replace(/([?&]billing=)[a-z]+/, "$1" + billing));
-    });
-    sw.forEach(function(b){
-      var on = b.getAttribute("data-billing") === billing;
-      b.classList.toggle("is-on", on);
-      b.setAttribute("aria-checked", on ? "true" : "false");
-    });
+  /* Which currency to open in. Canadians are the ones who would otherwise
+     have to go and find the switch, so the browser is asked two cheap
+     questions: what time zone is this, and what locales does this person
+     read. Either one saying Canada is enough.
+
+     This is a guess about what is useful to SHOW, and nothing more. It does
+     not decide what anyone is charged -- Stripe does that at checkout from
+     the real billing country -- so being wrong costs a visitor one tap on a
+     switch that is still right there. That is also why there is no IP
+     lookup: a third-party request on every page view to save that one tap
+     is not a trade worth making.
+
+     Every Canadian IANA zone, including the aliases browsers still report.
+     A list rather than a clever rule, because there is no standard API that
+     maps a zone to a country. */
+  var CA_ZONES = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Swift_Current|Moncton|Glace_Bay|Goose_Bay|Blanc-Sablon|Atikokan|Thunder_Bay|Nipigon|Rainy_River|Iqaluit|Pangnirtung|Resolute|Rankin_Inlet|Cambridge_Bay|Yellowknife|Inuvik|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Coral_Harbour)$/;
+
+  function guessCurrency(){
+    try {
+      var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+      if (CA_ZONES.test(tz)) return "CAD";
+    } catch (e) { /* no Intl, or a browser that refuses to say: fall through */ }
+    try {
+      // Any Canadian locale, not only en-CA -- fr-CA is as Canadian as it
+      // gets, and so is the iu-CA a few people actually have set.
+      var langs = navigator.languages || [navigator.language || ""];
+      for (var i = 0; i < langs.length; i++) {
+        if (/-CA\b/i.test(langs[i] || "")) return "CAD";
+      }
+    } catch (e) { /* ditto */ }
+    return "USD";
+  }
+  var peek = document.getElementById("mp-peek");
+  var peekT = document.getElementById("mp-peek-t");
+  var BASE_HREF = go.getAttribute("href");
+  var BASE_MIN = 30;
+  var cur = "USD";
+
+  // Both switches only work with script running, so they ship hidden and are
+  // revealed here rather than sitting there inert.
+  curBox.hidden = false;
+  peek.hidden = false;
+  // The folded line list on mobile. Hidden to start, and hidden only while
+  // the narrow layout is on -- the desktop rail always shows it.
+  var narrow = window.matchMedia("(max-width:979px)");
+  function fold(){
+    var open = peek.getAttribute("aria-expanded") === "true";
+    if (narrow.matches){ lines.hidden = !open; sum.setAttribute("data-open", open ? "true" : "false"); }
+    else { lines.hidden = false; sum.setAttribute("data-open", "true"); }
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", fold);
+  else if (narrow.addListener) narrow.addListener(fold);
+
+  peek.addEventListener("click", function(){
+    var open = peek.getAttribute("aria-expanded") === "true";
+    peek.setAttribute("aria-expanded", open ? "false" : "true");
+    fold();
+  });
+
+  function amount(el){
+    return parseFloat(el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd")) || 0;
+  }
+  function money(n){
+    return (cur === "CAD" ? "CA$" : "$") + String(Math.round(n)).replace(
+      /\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function chosen(){
+    return cards.filter(function(c){ return c.getAttribute("aria-pressed") === "true"; });
+  }
+  function count(st){ return parseInt(st.getAttribute("data-count"), 10) || 0; }
+
+  /* The total rolls to its new value rather than cutting to it: at a glance
+     it is the difference between a number that changed and a number you
+     watched change, which is the whole point of a calculator. ~260ms, and
+     skipped entirely for anyone who asked their system not to animate. */
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var rolling = null, shown = null;
+  function settle(el, to){
+    if (rolling) { cancelAnimationFrame(rolling); rolling = null; }
+    shown = to;
+    el.textContent = money(to);
+    el.removeAttribute("data-rolling");
+  }
+  function countTo(el, to){
+    // First paint, reduced motion, or a currency switch: land on the number.
+    // Rolling across a switch would animate 84 to 184, which is not a price
+    // changing, it is the same price in another currency.
+    if (shown === null || still.matches){ settle(el, to); return; }
+    if (to === shown){ el.textContent = money(to); return; }
+    if (rolling) cancelAnimationFrame(rolling);
+    el.classList.remove("is-bump");
+    void el.offsetWidth;                      // restart the beat
+    el.classList.add("is-bump");
+    // data-rolling is the honest signal that the number is still moving --
+    // for anything reading the page, the tests included.
+    el.setAttribute("data-rolling", "1");
+    var from = shown, t0 = performance.now(), MS = 260;
+    shown = to;
+    (function step(now){
+      var k = Math.min(1, (now - t0) / MS);
+      k = 1 - Math.pow(1 - k, 3);             // ease out
+      el.textContent = money(from + (to - from) * k);
+      if (k < 1) rolling = requestAnimationFrame(step);
+      else settle(el, to);
+    })(t0);
   }
 
-  sw.forEach(function(b, i){
-    b.addEventListener("click", function(){ apply(b.getAttribute("data-billing")); });
-    // A radiogroup is expected to move between options with the arrow keys;
-    // Tab alone would leave the second option unreachable for some users.
-    b.addEventListener("keydown", function(e){
-      var keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
-      if (keys.indexOf(e.key) === -1) return;
-      e.preventDefault();
-      var next = sw[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1)
-                     + sw.length) % sw.length];
-      next.focus();
-      apply(next.getAttribute("data-billing"));
+  function render(){
+    var on = chosen();
+
+    // Prices printed on the cards and the packs follow the switch too, so the
+    // page never shows two currencies at once.
+    cards.forEach(function(c){
+      c.querySelector('[data-role="price"]').innerHTML =
+        "+" + money(amount(c)) + '<span class="mp-per">/mo</span>';
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="base"]'), function(el){
+      var small = el.querySelector("small");
+      el.textContent = money(amount(el));
+      if (small) el.appendChild(small);
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="pack"]'), function(el){
+      el.textContent = money(amount(el));
+    });
+    // A price inside a sentence ("charged CA$55 a month"), not on a card.
+    [].forEach.call(document.querySelectorAll('[data-role="note-price"]'), function(el){
+      el.textContent = money(amount(el));
+    });
+    [].forEach.call(document.querySelectorAll('[data-role="pack-unit"]'), function(el){
+      el.textContent = el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd") +
+        " a minute";
+    });
+
+    // Rebuild the itemised list under the base line, which is markup, not data.
+    [].slice.call(lines.querySelectorAll(".mp-l-mod")).forEach(function(li){
+      li.parentNode.removeChild(li);
+    });
+    var total = amount(lines.querySelector('[data-role="base"]'));
+    var mins = BASE_MIN;
+    var waiting = [];        // added, but not charged until somebody approves
+    on.forEach(function(c){
+      /* A module charged on approval is not part of this month's bill, and
+         its minutes are not on the line yet either. The total on this page
+         has to be what Stripe takes today -- anything else is a number the
+         customer will not recognise on their card. It still goes to
+         checkout, so the request is on the record. */
+      if (c.hasAttribute("data-approval")) {
+        waiting.push(c);
+        return;
+      }
+      total += amount(c);
+      mins += parseInt(c.getAttribute("data-min"), 10) || 0;
+      var li = document.createElement("li");
+      li.className = "mp-l-mod";
+      var name = document.createElement("span");
+      name.textContent = c.querySelector(".mp-name").textContent;
+      var b = document.createElement("b");
+      b.textContent = money(amount(c));
+      li.appendChild(name); li.appendChild(b);
+      lines.appendChild(li);
+    });
+
+    // Named under the total, one line each, in the currency showing.
+    apprEl.textContent = waiting.map(function(c){
+      return APPROVAL_LINE
+        .replace("{name}", c.querySelector(".mp-name").textContent)
+        .replace("{price}", money(amount(c)));
+    }).join(" ");
+    apprEl.hidden = !waiting.length;
+
+    /* Minute packs. They are bought per month and do not carry over, so they
+       belong in the month's total rather than in a separate one-off figure --
+       but the note under the total has to say so, and only appears once a
+       pack is actually in there. */
+    var packed = 0;
+    steps.forEach(function(st){
+      var n = count(st);
+      st.setAttribute("data-count", String(n));
+      var nEl = st.querySelector(".mp-step-n");
+      if (nEl.textContent !== String(n) && !still.matches){
+        nEl.classList.add("is-bump");
+        setTimeout(function(){ nEl.classList.remove("is-bump"); }, 130);
+      }
+      nEl.textContent = String(n);
+      st.querySelector('[data-step="-1"]').disabled = n === 0;
+      st.querySelector('[data-step="1"]').disabled = n >= MAX_PACKS;
+      if (!n) return;
+      packed += n;
+      total += amount(st) * n;
+      mins += (parseInt(st.getAttribute("data-min"), 10) || 0) * n;
+      var li = document.createElement("li");
+      li.className = "mp-l-mod mp-l-pack";
+      var name = document.createElement("span");
+      name.textContent = st.getAttribute("data-min") + "-minute pack" +
+        (n > 1 ? " × " + n : "");
+      var b = document.createElement("b");
+      b.textContent = money(amount(st) * n);
+      li.appendChild(name); li.appendChild(b);
+      lines.appendChild(li);
+    });
+    packNote.hidden = packed === 0;
+
+    countTo(totalEl, total);
+    minsEl.textContent = mins + " minutes a month";
+    var added = on.length + packed;
+    var label = added
+      ? added + (added === 1 ? " item added" : " items added")
+      : "Your line";
+    peekT.textContent = label;
+    // The visible label is hidden on the collapsed bar to save room, so the
+    // button carries the same words for anyone who cannot see it.
+    peek.setAttribute("aria-label", label + ", show the details");
+
+    // The selection travels into self-serve as module keys, in the order the
+    // cards appear on the page, so the same basket always produces the same
+    // URL whatever order they were tapped in.
+    var keys = cards.filter(function(c){
+      return c.getAttribute("aria-pressed") === "true";
+    }).map(function(c){ return c.getAttribute("data-key"); });
+    /* Packs travel as minutes=<pack>x<count>, in the order they are listed,
+       so self-serve gets the basket rather than just the subscription. */
+    var packKeys = steps.filter(function(st){ return count(st) > 0; })
+      .map(function(st){ return st.getAttribute("data-min") + "x" + count(st); });
+    var href = BASE_HREF;
+    if (keys.length) href += "&modules=" + keys.join(",");
+    if (packKeys.length) href += "&minutes=" + packKeys.join(",");
+    go.setAttribute("href", href);
+    /* BASE_HREF is the href as the page shipped, so rewriting it here drops
+       whatever attr.js put on the link. Every visitor from an ad who touches
+       a single card would otherwise arrive at self-serve with no campaign on
+       them, which is most of them: tapping cards is what this page is for.
+       Decorating again is cheap and attr.js never overwrites a parameter
+       that is already there. */
+    if (window.vcAttr && typeof window.vcAttr.decorate === "function")
+      window.vcAttr.decorate(go.parentNode || document);
+  }
+
+  cards.forEach(function(c){
+    c.addEventListener("click", function(){
+      // Priced and visible, but not sellable yet. The card is still focusable
+      // so it can be read; it just never goes on, so it reaches neither the
+      // total nor the link.
+      if (c.getAttribute("aria-disabled") === "true") return;
+      var now = c.getAttribute("aria-pressed") !== "true";
+      c.setAttribute("aria-pressed", now ? "true" : "false");
+      // Two lengths of one feature: choosing one clears the other, so the
+      // total never charges for both. Which keys pair up is data, not a rule
+      // written here (one_of in the published catalog).
+      var group = c.getAttribute("data-exclusive");
+      if (now && group){
+        cards.forEach(function(o){
+          if (o !== c && o.getAttribute("data-exclusive") === group){
+            o.setAttribute("aria-pressed", "false");
+          }
+        });
+      }
+      render();
     });
   });
+
+  steps.forEach(function(st){
+    [].forEach.call(st.querySelectorAll(".mp-step-b"), function(btn){
+      btn.addEventListener("click", function(){
+        var next = count(st) + parseInt(btn.getAttribute("data-step"), 10);
+        if (next < 0 || next > MAX_PACKS) return;
+        st.setAttribute("data-count", String(next));
+        render();
+      });
+    });
+  });
+
+  [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
+    btn.addEventListener("click", function(){
+      var picked = btn.getAttribute("data-cur");
+      setCurrency(picked);
+      remember(picked);          // an explicit choice, so keep it
+      render();
+    });
+  });
+
+  /* A choice, once made, should survive the visit. Only an explicit tap is
+     stored -- never the guess -- so someone who has never touched the switch
+     keeps getting the browser's answer, which is the right one if they move
+     or travel.
+
+     Every call is wrapped: localStorage throws outright in Safari's private
+     mode and when a browser is set to block site data, and a pricing page
+     that cannot price itself because of a storage preference would be a
+     silly way to lose a sale. */
+  var STORE_KEY = "vc-currency";
+  function remembered(){
+    try {
+      var v = window.localStorage.getItem(STORE_KEY);
+      return (v === "USD" || v === "CAD") ? v : null;
+    } catch (e) { return null; }
+  }
+  function remember(v){
+    try { window.localStorage.setItem(STORE_KEY, v); } catch (e) {}
+  }
+
+  function setCurrency(next){
+    cur = next;
+    [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
+      o.setAttribute("aria-pressed",
+        o.getAttribute("data-cur") === next ? "true" : "false");
+    });
+    shown = null;              // snap, never roll across currencies
+  }
+
+  fold();
+  // The page ships rendered in USD, so a visitor without JavaScript sees the
+  // base currency and the note under it. With script: whatever they chose
+  // last time, or failing that the browser's own answer, so Canadians never
+  // go looking for the switch.
+  setCurrency(remembered() || guessCurrency());
+  render();
 })();
 </script>
+<script>
+(function(){
+  "use strict";
+  var els = Array.prototype.slice.call(document.querySelectorAll(".rv"));
+  if (!els.length) return;
+  document.documentElement.classList.add("rv-on");
 
+  /* A position check rather than an IntersectionObserver. An observer misses
+     anything that crosses the whole viewport between two frames -- a flung
+     scroll, a jump to an anchor, a restored scroll position on reload -- and
+     those elements then stay invisible for good. Reading rects on a frame we
+     already own is cheap enough here and cannot leave content hidden. */
+  var pending = false;
+  function pass(){
+    pending = false;
+    var limit = (window.innerHeight || 0) * 0.92;
+    for (var i = els.length - 1; i >= 0; i--) {
+      var el = els[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("rv-in");
+        els.splice(i, 1);
+      }
+    }
+    if (!els.length) {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    }
+  }
+  function queue(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(pass);
+  }
+  window.addEventListener("scroll", queue, {passive: true});
+  window.addEventListener("resize", queue);
+  queue();
+  /* Whatever happens, nothing stays hidden for more than a few seconds. */
+  window.setTimeout(function(){
+    els.forEach(function(el){ el.classList.add("rv-in"); });
+    els.length = 0;
+  }, 4000);
+})();
+</script>
 <script>
 // The waitlist form. No third-party anything: one fetch to our own endpoint.
 (function(){
