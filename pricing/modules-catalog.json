@@ -1,5 +1,5 @@
 {
-  "version": "2a8f1816edceee2b",
+  "version": "a000dc49fa0c6561",
   "schema": 1,
   "base": {
     "key": "personal_line",
@@ -93,8 +93,10 @@
         "CA",
         "US"
       ],
-      "available": false,
-      "lookup_key": "mod_knowledge_base_month"
+      "available": true,
+      "lookup_key": "mod_knowledge_base_month",
+      "sold_via": "dashboard_request",
+      "note": "Ask for it at signup and we set it up within 24 hours, or add it from your dashboard later. You're only charged once it's approved."
     },
     {
       "key": "live_transfer",
