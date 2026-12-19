@@ -732,6 +732,7 @@
   <div class="card v2" id="v2Card" hidden>
     <p class="panel-title" id="v2Title">Your plan</p>
     <p class="panel-sub" id="v2Sub"></p>
+    <div class="panel-sub v2-plan-mods" id="v2PlanMods" hidden></div>
     <div id="v2Body"></div>
   </div>
   <dialog class="v2-modal" id="v2Modal" aria-labelledby="v2ModalH">
@@ -1109,7 +1110,7 @@ function renderMessages(list) {
     <div class="msg ${m.status === "failed" ? "failed" : ""}">
       <div class="msg-head">
         <span class="ico">${m.channel === "email" ? "EMAIL" : "TEXT"}</span>
-        <b>${who(m)}</b>
+        ${(typeof vcModularRecipients === "function" && vcModularRecipients(m, who(m))) || `<b>${who(m)}</b>`}
         <span class="t">${m.status === "failed" ? "Not delivered · " : ""}${esc(fmtTm(m.created_at))}</span>
       </div>
       ${m.subject ? `<div class="msg-body"><b>${esc(m.subject)}</b></div>` : ""}
@@ -1125,6 +1126,8 @@ function renderPremium(c, i) {
   if (!last) return "";
   const reviewBtn = last.canReview && c.vapi_call_id
     ? `<div class="k">Call review</div><button class="tx-btn" type="button" data-call="${esc(c.vapi_call_id)}" data-i="${i}">Show scoring &amp; tool calls</button><div id="tx${i}"></div>` : "";
+  const modLock = typeof vcModularPremium === "function" ? vcModularPremium(last, c, i) : null;
+  if (modLock !== null) return reviewBtn + modLock;
   if (!last.canSeeRecordings) {
     const lock = c.has_recording ? `<div class="locked"><span class="pbadge">PREMIUM</span>
       <span>🔒 Listen to this call and read the full transcript.</span>
@@ -2481,8 +2484,10 @@ async function loadV2(keepEdits = false) {
 }
 function renderV2() {
   const d = v2, f = d.features, p = d.plan;
-  $("v2Title").textContent = `Your plan: ${p.label}`;
-  $("v2Sub").textContent = `${p.minutes} minutes a month` + (p.package ? ` · extra ${p.package.minutes} minutes for $${p.package.price_cad}` : "");
+  if (!(typeof vcModularPlan === "function" && vcModularPlan(d, $("v2Title"), $("v2Sub"), $("v2PlanMods")))) {
+    $("v2Title").textContent = `Your plan: ${p.label}`;
+    $("v2Sub").textContent = `${p.minutes} minutes a month` + (p.package ? ` · extra ${p.package.minutes} minutes for $${p.package.price_cad}` : "");
+  }
   const sec = [];
   // Personal -> Business: the line is waiting for its business prompt (TorontoLeads #183,
   // PERSONAL_UPGRADE_REBUILD). Said once, at the top; the server refuses the switches with the same words.
@@ -2497,9 +2502,10 @@ function renderV2() {
    * feature that cannot be used is not a feature they have.
    */
   const withControl = new Set(["calendar_google", "caller_sms", "transfer", "email_recipients", "coverage_mode", ...toggles.map(([k]) => k)].filter(k => v2Usable(f[k])));
-  const onPlan = Object.entries(f).filter(([k, x]) => V2_ON_PLAN[k] && v2Usable(x) && !withControl.has(k));
+  const onPlanWords = typeof vcModularWords === "function" ? vcModularWords(d, V2_ON_PLAN) : V2_ON_PLAN;
+  const onPlan = Object.entries(f).filter(([k, x]) => onPlanWords[k] && v2Usable(x) && !withControl.has(k));
   if (onPlan.length) sec.push(`<div class="v2-sec"><p class="v2-h">On your plan</p>
-    ${onPlan.map(([k]) => `<div class="v2-row">${esc(V2_ON_PLAN[k])}</div>`).join("")}</div>`);
+    ${onPlan.map(([k]) => `<div class="v2-row">${esc(onPlanWords[k])}</div>`).join("")}</div>`);
   /*
    * A SECTION PER THING THEY CAN DO, AND NOTHING FOR THE REST.
    *
@@ -2893,7 +2899,48 @@ if ("serviceWorker" in navigator) {
   .v2-sec#v2Modular .v2-row{align-items:flex-start}
   .v2-packs .btn-ghost{flex:1 1 100%}
 }
+
+/* The module names under "Your plan", one per line. */
+.v2-plan-mods .v2-mod-line{margin:2px 0}
+
+/* "Add to your line": name and description on the left, price, any picker,
+   then the button. The grid keeps the buttons in a column however long the
+   names are, which is what makes the list readable at a glance. */
+.v2-sec#v2Add .v2-add-row{display:grid;gap:4px 12px;align-items:center;
+  grid-template-columns:1fr auto auto;padding:6px 0}
+.v2-sec#v2Add .v2-add-row[data-row="owner_email_bcc"]{
+  grid-template-columns:1fr auto auto auto}
+.v2-add-t{display:flex;flex-direction:column;gap:2px}
+.v2-add-d,.v2-add-n{font-size:13px;color:var(--muted)}
+.v2-add-p{white-space:nowrap;font-weight:600}
+.v2-add-q{min-width:64px}
+@media (max-width:520px){
+  .v2-sec#v2Add .v2-add-row,
+  .v2-sec#v2Add .v2-add-row[data-row="owner_email_bcc"]{
+    grid-template-columns:1fr auto}
+  .v2-sec#v2Add .v2-add-t{grid-column:1/-1}
+}
+
+/* The call detail, when transcripts are free but audio is not. No lock, no
+   PREMIUM badge: it is a thing they can add, not a wall. */
+.v2-listen{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin:6px 0 2px;font-size:14px}
+
+/* Who an email went to, when it went to more than one person. */
+.msg-to{font-size:13px;margin-top:2px}
+.msg-to summary{cursor:pointer;color:var(--muted)}
+.msg-to ul{margin:4px 0 0;padding-left:18px}
+
+/* One consent line per tick box, the API's words. */
+.vc-add-consent{display:flex;gap:8px;align-items:flex-start;margin:10px 0;
+  font-size:14px;line-height:1.45}
+
+/* The Add button on a Modules page row sits beside the tick box label. */
+.mod-item{display:flex;align-items:center;gap:10px}
+.mod-item .mod-l{flex:1 1 auto}
+.mod-add{flex:none}
 </style>
+<script src="/dashboard/modular-dash.js"></script>
 <script src="/dashboard/billing-modular.js"></script>
 <!--modular-billing:end-->
 
