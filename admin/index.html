@@ -226,6 +226,7 @@
     <button type="button" data-tab="quality">Quality</button>
     <button type="button" data-tab="calls">All calls</button>
     <button type="button" data-tab="checks">Checks</button>
+    <button type="button" data-tab="kb" id="kbTab" hidden>Knowledge base <span class="pill" id="kbCount" hidden></span></button>
     <button type="button" data-tab="money">Vapi cost detail</button>
     <button type="button" data-tab="notif">Notifications</button>
     <button type="button" data-tab="features">Features</button>
@@ -439,6 +440,12 @@
       <tbody id="fxBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
     </table></div>
     <div class="muted small" id="fxMsg" style="margin-top:8px"></div></div>
+  </section>
+
+  <section id="tab-kb" hidden>
+    <h1>Knowledge base</h1>
+    <div class="sub">Requests waiting for review. We tell the customer it will be live within 24 hours.</div>
+    <div class="card" id="kbBody"><div class="muted">Loading…</div></div>
   </section>
 
   <section id="tab-health" hidden>
@@ -669,9 +676,9 @@ $("more").onclick = () => load(true);
 const loaded = {};
 function showTab(name) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-  ["overview", "quality", "calls", "checks", "money", "notif", "features", "health", "client"].forEach(t => $("tab-" + t).hidden = t !== name);
+  ["overview", "quality", "calls", "checks", "kb", "money", "notif", "features", "health", "client"].forEach(t => $("tab-" + t).hidden = t !== name);
   if (name !== "client") history.replaceState(null, "", name === "overview" ? location.pathname : "#" + name);
-  if (!loaded[name]) { loaded[name] = true; ({ overview: loadOverview, quality: loadQuality, calls: () => load(), checks: loadChecks, money: loadMoney, notif: loadNotif, features: loadFeatures, health: loadHealth }[name] || (() => {}))(); }
+  if (!loaded[name]) { loaded[name] = true; ({ overview: loadOverview, quality: loadQuality, calls: () => load(), checks: loadChecks, kb: loadKb, money: loadMoney, notif: loadNotif, features: loadFeatures, health: loadHealth }[name] || (() => {}))(); }
 }
 $("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); };
 
@@ -1684,7 +1691,8 @@ async function loadClient() {
       </div>
       <div class="card mb" id="relCard" hidden></div>
       <div class="card mb" id="mapCard" hidden></div>
-      <div class="card mb" id="loginCard" hidden></div>`;
+      <div class="card mb" id="loginCard" hidden></div>
+      <div class="card mb" id="kbCard" hidden></div>`;
     stackedBars($("cDaily"), d.daily.map(x => fmtDay(x.day)), [{ name: "Minutes", color: PALETTE[0], values: d.daily.map(x => x.minutes) }]);
     pieChart($("cPie"), [
       { label: "Vapi", value: r.vapiCost.cad, color: "#3b6fd8" },
@@ -1698,6 +1706,7 @@ async function loadClient() {
     wireRelease();
     wireMapPlan();
     wireLogin();
+    wireKb();
     if ($("sentBackfill")) $("sentBackfill").onclick = async e => {
       e.preventDefault(); const b = e.target; b.disabled = true; b.textContent = "Scoring… (up to a minute)";
       try { const x = await api(`${B}/client/${encodeURIComponent(CL.id)}/sentiment-backfill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -2135,6 +2144,228 @@ async function loadQuality() {
   } catch (e) { if (e.message !== "Signed out") box.innerHTML = needsMigration(e) ? migrationNote(e.message) : `<div class="err">${esc(e.message)}</div>`; }
 }
 wirePreset("q", loadQuality);
+/* ---------- knowledge base queue (admin) ----------
+ *
+ * ops/website-brief-dashboard-admin-2026-12-19.md section 4. The API has
+ * been there since TorontoLeads #275; this is the screen that was missing,
+ * which is why a request could sit in the queue with nobody able to see it.
+ *
+ * Every route answers 404 while FEATURE_KB_REQUEST is off, and then the tab
+ * is not drawn at all: an empty queue and a queue that cannot be reached
+ * look the same to the eye, and only one of them means there is nothing to
+ * do. Nothing here is charged. Approve is what adds the module and starts
+ * the charge, and it sends the text in the editor.
+ */
+const KB = "/api/dashboard/admin/kb";
+const KB_STATUS = { pending: "warn", approved: "good", declined: "", superseded: "", removing: "warn", removed: "" };
+const kbWhen = t => t ? new Date(t).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+const kbSize = n => n == null ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} kB` : `${(n / 1048576).toFixed(1)} MB`;
+let kbList = null;
+
+/* The number waiting, on the tab itself. Warn once anything has been
+   waiting 20 hours: the promise to the customer is 24. */
+async function kbCount() {
+  let d;
+  try { d = await api(KB); } catch (e) { $("kbTab").hidden = true; return null; }
+  kbList = d.requests || [];
+  const pending = kbList.filter(x => x.status === "pending");
+  const late = pending.some(x => Number(x.hours_waiting) >= 20);
+  $("kbTab").hidden = false;
+  const pill = $("kbCount");
+  pill.hidden = !pending.length;
+  pill.textContent = String(pending.length);
+  pill.className = "pill" + (late ? " warn" : "");
+  if ($("kbCard") && !$("kbCard").hidden) wireKb();
+  return kbList;
+}
+
+function kbRow(x) {
+  const waiting = x.status === "pending" && x.hours_waiting != null
+    ? ` · waiting ${Math.round(x.hours_waiting)} h` : "";
+  return `<tr data-kb="${esc(x.id)}" style="cursor:pointer">
+    <td><b>${esc(x.business_name || "—")}</b></td>
+    <td><span class="pill ${KB_STATUS[x.status] || ""}">${esc(x.status)}</span></td>
+    <td class="small">${esc(kbWhen(x.created_at))}${waiting}</td></tr>`;
+}
+
+async function loadKb() {
+  const box = $("kbBody");
+  box.innerHTML = `<div class="muted">Loading…</div>`;
+  const list = await kbCount();
+  if (!list) { box.innerHTML = `<div class="muted">The knowledge base queue is switched off.</div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="muted">No requests yet.</div>`; return; }
+  /* Pending first, oldest first inside that: the one closest to the 24
+     hours we promised is the one to open. */
+  const rows = [...list].sort((a, b) =>
+    (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1) ||
+    String(a.created_at).localeCompare(String(b.created_at)));
+  box.innerHTML = `<div class="tbl"><table><thead><tr><th>Business</th><th>Status</th><th>Opened</th></tr></thead>
+    <tbody>${rows.map(kbRow).join("")}</tbody></table></div>`;
+  box.querySelectorAll("[data-kb]").forEach(tr => {
+    tr.onclick = () => kbOpen(tr.getAttribute("data-kb"));
+  });
+}
+
+/* A file comes back as the file, not as JSON, so it is fetched with the
+   bearer by hand and saved from the blob. */
+async function kbFile(id, fid, name) {
+  const { data: { session } } = await SB.auth.getSession();
+  if (!session) return toLogin();
+  const r = await fetch(`${vcAuth.API}${KB}/${encodeURIComponent(id)}/file/${encodeURIComponent(fid)}`,
+                        { headers: { Authorization: `Bearer ${session.access_token}` } });
+  if (!r.ok) { $("kbMsg").innerHTML = `<span class="err">Couldn't download that file (${r.status}).</span>`; return; }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url; a.download = name || "file";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function kbSources(d) {
+  const q = d.request || {}, bits = [];
+  const notes = q.source_notes || {};
+  const note = k => notes[k] ? `<div class="muted small">${esc(notes[k])}</div>` : "";
+  if ((q.urls || []).length)
+    bits.push(`<div><b>Web pages</b>${(q.urls || []).map(u =>
+      `<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join("")}${note("urls")}</div>`);
+  if (d.place && d.place.maps_url)
+    bits.push(`<div><b>Google listing</b><div><a href="${esc(d.place.maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a></div>${note("place")}</div>`);
+  if ((d.files || []).length)
+    bits.push(`<div><b>Files</b>${(d.files || []).map(f =>
+      `<div><button class="linkbtn" type="button" data-kbfile="${esc(f.id)}" data-name="${esc(f.name || "")}">${esc(f.name || "file")}</button> <span class="muted small">${esc(kbSize(f.size))}</span></div>`).join("")}${note("files")}</div>`);
+  if (q.pasted_text)
+    bits.push(`<div><b>What the owner sent us</b><div class="small" style="white-space:pre-wrap">${esc(q.pasted_text)}</div>${note("pasted_text")}</div>`);
+  return bits.length
+    ? `<div class="cols2" style="margin-top:10px">${bits.join("")}</div>`
+    : `<div class="muted small" style="margin-top:10px">No sources on this request.</div>`;
+}
+
+function kbDraftBox(d) {
+  const sd = d.selfserve_draft;
+  if (!sd) return "";
+  const facts = sd.facts && typeof sd.facts === "object" ? sd.facts : null;
+  return `<div class="card mb" style="margin-top:12px"><h3>Draft from self-serve</h3>
+    <div class="muted small">${esc(sd.chars != null ? sd.chars : (sd.draft || "").length)} characters · ${esc(kbWhen(sd.at))}</div>
+    ${facts ? `<div class="form-grid small" style="margin-top:8px">${Object.entries(facts).map(([k, v]) =>
+      `<div><b>${esc(k)}</b><div>${esc(typeof v === "string" ? v : JSON.stringify(v))}</div></div>`).join("")}</div>` : ""}
+    ${sd.draft ? `<details style="margin-top:8px"><summary class="small">The draft itself</summary><div class="small" style="white-space:pre-wrap;margin-top:6px">${esc(sd.draft)}</div></details>` : ""}</div>`;
+}
+
+async function kbOpen(id) {
+  showTab("kb");
+  const box = $("kbBody");
+  box.innerHTML = `<div class="muted">Loading…</div>`;
+  let d;
+  try { d = await api(`${KB}/${encodeURIComponent(id)}`); }
+  catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>
+    <div style="margin-top:8px"><button class="btn" type="button" id="kbBack">← All requests</button></div>`;
+    $("kbBack").onclick = loadKb; return; }
+  const q = d.request || {}, c = d.customer || {};
+  const max = d.max_chars || 6000;
+  const open = q.status === "pending";
+  const price = c.price && c.price.amount != null
+    ? `${c.price.currency === "USD" ? "US$" : "CA$"}${c.price.amount}/month` : "";
+  box.innerHTML = `<div style="margin-bottom:10px"><button class="btn" type="button" id="kbBack">← All requests</button></div>
+    <h2 style="margin:0">${esc(c.business_name || q.business_name || "—")}
+      <span class="pill ${KB_STATUS[q.status] || ""}" style="vertical-align:middle">${esc(q.status || "")}</span></h2>
+    <div class="sub">${esc(c.country || "")}${price ? ` · ${esc(price)}` : ""} · ${c.live ? "live" : "not live yet"}
+      · opened ${esc(kbWhen(q.created_at))}${c.id ? ` · <a href="#client/${encodeURIComponent(c.id)}">client page</a>` : ""}</div>
+    <h3 style="margin-top:14px">What we are building it from</h3>
+    ${kbSources(d)}
+    ${kbDraftBox(d)}
+    <h3 style="margin-top:14px">${open ? "The text that goes on the line" : "The final text"}</h3>
+    <textarea id="kbText" rows="16" style="width:100%" ${open ? "" : "readonly"}>${esc(d.draft || "")}</textarea>
+    <div class="small" id="kbChars"></div>
+    ${open ? `<div class="filters" style="margin-top:8px">
+      <button class="btn" type="button" id="kbSave">Save</button>
+      <button class="btn" type="button" id="kbApprove">Approve and put it live</button>
+      <button class="btn" type="button" id="kbDecline">Decline…</button>
+    </div>
+    <div id="kbDeclineBox" hidden style="margin-top:8px">
+      <label style="display:block">Why, in words the customer will read
+        <textarea id="kbReason" rows="3" style="width:100%"></textarea></label>
+      <div class="filters" style="margin-top:6px">
+        <button class="btn" type="button" id="kbDeclineGo">Send the decline</button>
+        <button class="btn" type="button" id="kbDeclineNo">Keep it open</button></div>
+    </div>` : ""}
+    <div class="small" id="kbMsg" style="margin-top:8px"></div>`;
+  $("kbBack").onclick = loadKb;
+  box.querySelectorAll("[data-kbfile]").forEach(b => {
+    b.onclick = () => kbFile(id, b.getAttribute("data-kbfile"), b.getAttribute("data-name"));
+  });
+
+  const ta = $("kbText"), chars = $("kbChars");
+  const count = () => {
+    const n = ta.value.length;
+    chars.innerHTML = `<span class="${n > max ? "err" : "muted"}">${n} / ${max} characters${n > max ? " — too long to go on the line" : ""}</span>`;
+  };
+  ta.addEventListener("input", count); count();
+  if (!open) return;
+
+  const say = (html, cls = "") => { $("kbMsg").innerHTML = cls ? `<span class="${cls}">${html}</span>` : html; };
+  const post = async (what, body) => {
+    try { return { d: await api(`${KB}/${encodeURIComponent(id)}/${what}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) }; }
+    catch (e) { return { err: e }; }
+  };
+
+  $("kbSave").onclick = async () => {
+    $("kbSave").disabled = true; say("Saving…");
+    const { d: r, err } = await post("text", { final_text: ta.value });
+    $("kbSave").disabled = false;
+    if (err) return say(esc(err.message), "err");
+    say(r.over ? `Saved, but it is ${r.chars} characters and the line takes ${r.max_chars}.`
+               : `Saved. ${r.chars} characters.`, r.over ? "err" : "good-t");
+  };
+
+  /* Approve is the one button here that spends the customer's money: it
+     puts the text on the line, adds the module and starts the charge. */
+  $("kbApprove").onclick = async () => {
+    if (!window.confirm("Put this knowledge base live and start charging for it?")) return;
+    $("kbApprove").disabled = true; say("Approving…");
+    const { d: r, err } = await post("approve", { final_text: ta.value });
+    if (err) { $("kbApprove").disabled = false; return say(esc(err.body && err.body.error || err.message), "err"); }
+    say(esc(r.message || "Approved. It is on the line now."), "good-t");
+    await kbCount();
+    setTimeout(() => kbOpen(id), 900);
+  };
+
+  $("kbDecline").onclick = () => { $("kbDeclineBox").hidden = false; $("kbReason").focus(); };
+  $("kbDeclineNo").onclick = () => { $("kbDeclineBox").hidden = true; };
+  $("kbDeclineGo").onclick = async () => {
+    const reason = $("kbReason").value.trim();
+    if (!reason) { say("Say why: the customer reads this.", "err"); return; }
+    $("kbDeclineGo").disabled = true; say("Sending…");
+    const { d: r, err } = await post("decline", { reason });
+    if (err) { $("kbDeclineGo").disabled = false; return say(esc(err.body && err.body.error || err.message), "err"); }
+    say(esc(r.message || "Declined. We have told them why."), "good-t");
+    await kbCount();
+    setTimeout(() => kbOpen(id), 900);
+  };
+}
+
+/* The client page's own card: this customer's requests, newest first, each
+   opening the one in the queue. */
+async function wireKb() {
+  const id = CL.id, card = $("kbCard");
+  if (!card) return;
+  const list = kbList || await kbCount();
+  if (CL.id !== id || !list) { card.hidden = true; return; }
+  const mine = list.filter(x => x.customer_id === id)
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  if (!mine.length) { card.hidden = true; return; }
+  card.hidden = false;
+  card.innerHTML = `<h3>Knowledge base</h3>
+    ${mine.map(x => `<div class="small" style="margin:4px 0${x.status === "pending" ? ";font-weight:600" : ""}">
+      <span class="pill ${KB_STATUS[x.status] || ""}">${esc(x.status)}</span>
+      opened ${esc(kbWhen(x.created_at))}
+      <button class="linkbtn" type="button" data-kbopen="${esc(x.id)}">Open the request</button></div>`).join("")}`;
+  card.querySelectorAll("[data-kbopen]").forEach(b => {
+    b.onclick = () => kbOpen(b.getAttribute("data-kbopen"));
+  });
+}
+/* ---------- end knowledge base queue ---------- */
+
 $("qClient").onchange = loadQuality;
 $("qRefresh").onclick = loadQuality;
 
@@ -2147,7 +2378,12 @@ vcAuth.client().then(async ({ sb }) => {
   await loadRate();
   const want = (location.hash || "").replace("#", "");
   if (want.startsWith("client/")) { loaded.overview = false; openClient(decodeURIComponent(want.slice(7))); }
-  else showTab(["quality", "calls", "checks", "money", "notif", "features", "health"].includes(want) ? want : "overview");
+  else showTab(["quality", "calls", "checks", "kb", "money", "notif", "features", "health"].includes(want) ? want : "overview");
+  /* The pill is the only thing on this page that says somebody is waiting
+     on us, so it is counted at sign-in rather than when the tab is opened,
+     and again every few minutes for a window left open all day. */
+  kbCount();
+  setInterval(kbCount, 5 * 60 * 1000);
 }).catch(err => showGate(`<h2>Can't reach the server</h2><p>${esc(err.message)}</p>`));
 </script>
 </body>
