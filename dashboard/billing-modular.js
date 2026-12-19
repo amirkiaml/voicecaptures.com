@@ -18,6 +18,12 @@
  *                 trialNote, plusTax }         (Dashboard #273)
  * Both are absent for everyone else, and then this adds nothing at all.
  *
+ * "Add to your line" (ops/website-brief-addons-2026-12-18.md) is drawn by
+ * vcAddOns in dashboard/modular-dash.js, from GET /api/dashboard/v2/modules.
+ * That list arrives after this card is built, so the section goes in as an
+ * empty mount and fills itself; a customer whose answer never comes, or who
+ * is not the owner, simply never sees it.
+ *
  * Money comes from the API as a number plus the customer's own symbol. It is
  * never converted here: the catalog's CAD price is a price, not a sum worked
  * out from the USD one, and a dashboard inventing an exchange rate is how a
@@ -146,6 +152,10 @@
   }
 
   var portalPath = null;
+  /* The payload the card was last drawn from: the Add flow needs the trial
+     state and the per-recipient price, and the page's own `b` is not on
+     window. */
+  var lastPayload = null;
 
   function wire(root) {
     if (root.dataset.vcModWired) return;
@@ -176,12 +186,56 @@
     });
   }
 
+  /* The Add list, once /v2/modules has answered. Called every time the card
+     renders; the mount is replaced whole, so there is nothing to clear. */
+  async function fillAdd(b) {
+    if (!window.vcAddOns) return;
+    var d = await window.vcAddOns.load();
+    var mount = document.getElementById("v2AddMount");
+    if (!mount) return;
+    mount.innerHTML = d ? window.vcAddOns.section(d, b) : "";
+  }
+
+  /* After something has been added: the price lines, the plan box and the
+     Modules page are all now out of date, and each one reloads itself from
+     the server rather than being patched here from what we hoped happened. */
+  function refresh() {
+    if (window.vcAddOns) window.vcAddOns.load(true);
+    if (typeof window.loadV2Bill === "function") window.loadV2Bill();
+    if (typeof window.loadV2 === "function") window.loadV2();
+    var mount = document.getElementById("modMount");
+    if (mount && typeof window.loadModules === "function") {
+      delete mount.dataset.done;
+      window.loadModules();
+    }
+  }
+
   /* Called by the Billing card once it has the payload. Returns the sections
      to add; an empty list for everyone who is not on modules, which is what
      keeps this file inert for every other customer. */
   window.vcModularBill = function vcModularBill(b) {
     var out = [];
     if (!b || typeof b !== "object") return out;
+    lastPayload = b;
+    /* Add buttons are drawn in three places -- here, the Modules page and
+       the call detail -- and one listener in modular-dash.js handles them
+       all. What it cannot know is this customer's trial state and what
+       their extra recipients cost, so the card hands those over, with the
+       reload to run once something has been added. */
+    if (window.vcAddOns && window.vcAddOns.useContext) {
+      window.vcAddOns.useContext(function () {
+        var m = (lastPayload && lastPayload.modular) || {};
+        var line = (m.lines || []).filter(function (l) {
+          return l && l.kind === "extra_emails";
+        })[0];
+        return {
+          trial: !!m.trial,
+          unit: line && line.unit_amount != null
+            ? (m.symbol || "") + line.unit_amount : "",
+          done: refresh,
+        };
+      });
+    }
     var m = b.modular;
     /* Order: what they pay for, then minutes to buy, then the portal. The
        portal is a way out of the card, so it goes last. */
@@ -192,6 +246,12 @@
     if (b.minutePacks && typeof b.minutePacks === "object") {
       var p = packsSection(b.minutePacks);
       if (p) out.push(p);
+    }
+    /* Between what they pay for and the way out of the card: things to add
+       sit next to the lines they would join, not after the portal button. */
+    if (m && typeof m === "object" && m.symbol && b.canManage !== false) {
+      out.push('<div id="v2AddMount"></div>');
+      fillAdd(b);
     }
     if (m && typeof m === "object" && m.symbol) {
       var g = manageSection(m);

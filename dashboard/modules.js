@@ -9,14 +9,19 @@
  *     { shown: false } -- not a modular customer.  { v2: false } -- legacy.
  *   POST /api/dashboard/v2/modules/request  { add: [keys], remove: [keys] }
  *
- * What this page is NOT: a shop. Nothing here bills, switches a module on,
- * or promises that it has. The POST files a change request that Amir applies
- * by hand -- their own TODO says self-service add and remove, with proration
- * and the consent step, is a later PR. So the button says "Ask for these
- * changes", the answer says somebody will do it and email, and the card goes
- * back to showing what is actually on the line. A page that showed a module
- * as on the moment it was asked for would be lying for however long the
- * request sits in the queue.
+ * Adding one module is done in place (TorontoLeads #295): each addable row
+ * carries an Add button, handled by vcAddOns in dashboard/modular-dash.js,
+ * which confirms the price, collects any consent the API asks for, and
+ * reloads this card from the server afterwards. With MODULES_ADD_IN_PLACE
+ * off that endpoint 404s and the flow falls back to the change request
+ * below, so the button keeps working either way.
+ *
+ * The tick boxes stay for everything else -- removing a module, or several
+ * changes at once. They file a change request that Amir applies by hand: the
+ * answer says somebody will do it and email, and the card goes back to
+ * showing what is actually on the line. A page that showed a module as on
+ * the moment it was asked for would be lying for however long the request
+ * sits in the queue.
  *
  * Nothing here decides what can be added either. `can_add`, `why_not`,
  * `exclusive_with` and `needs_consent` are the Dashboard's answers, which it
@@ -75,7 +80,15 @@
       (notes.length ? '<span class="mod-n">' + esc(notes.join(" \u00b7 ")) + "</span>" : "") +
       "</span>" +
       '<span class="mod-p">' + (price ? "+" + price + "/mo" : "") + "</span>" +
-      "</label></li>";
+      "</label>" +
+      /* Added in place, one at a time, with its price and consent step.
+         The tick box beside it is for the slower route: removals and
+         several changes in one request. */
+      (!m.held && window.vcAddOns && window.vcAddOns.addable(m)
+        ? '<button type="button" class="btn-ghost mod-add" data-add="' +
+          esc(m.key) + '">Add</button>'
+        : "") +
+      "</li>";
   }
 
   /* What the customer has asked for, against what they have. Nothing is
