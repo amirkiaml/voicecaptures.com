@@ -11,10 +11,16 @@
  * are moved whole, inside the same section, so the Add buttons (wired by one
  * listener on the document) and their pickers work exactly as before.
  *
- * One page per change. This one does Billing, and only for a customer on
- * modules: everything is scoped to #dv2-billing when it holds #v2Modular. A
- * legacy client, a Lite or Pro customer and CReATe never get #v2Modular, so
- * their Billing tab is drawn exactly as it was.
+ * One page per change. Billing came first, and only for a customer on
+ * modules: everything there is scoped to #dv2-billing when it holds
+ * #v2Modular. A legacy client, a Lite or Pro customer and CReATe never get
+ * #v2Modular, so their Billing tab is drawn exactly as it was.
+ *
+ * Overview came next, and it is scoped to #dv2-overview for everybody on the
+ * V2 layout. Unlike Billing, that tab is the same page whoever is looking at
+ * it: the same cards, the same numbers, the same words. There is nothing on
+ * it that is true for a modular customer and false for a legacy one, so
+ * splitting the look by plan would only mean two dashboards to keep in step.
  */
 (function () {
   "use strict";
@@ -35,6 +41,7 @@
   ];
 
   var B = "html.dv2.sl #dv2-billing:has(#v2Modular)";
+  var O = "html.dv2.sl #dv2-overview";
   var CSS = [
     /* Site tokens, light and dark. Dark reuses the dashboard's own dark
        surfaces with the same three tints, darkened. */
@@ -121,6 +128,45 @@
     /* The same sentence twice: kept in the summary panel, not repeated
        under the cards. Only hidden when the panel really carries it. */
     B + " .sl-dup{display:none}",
+
+    /* ----------------------------------------------------- Overview ---
+       The same cards and the same numbers, in the site's geometry: 24px
+       corners, the soft shadow, Manrope, and figures set large with
+       tabular numerals so a column of them lines up. Nothing is reordered,
+       renamed or recoloured where the colour means something -- the
+       booking-rate green and the after-hours amber say how the week went,
+       and a decorative tint over them would cost the reader that. */
+    O + "{font-family:Manrope,'DM Sans',system-ui,sans-serif}",
+    O + " .card{border-radius:var(--sl-r);box-shadow:var(--sl-shadow);padding:24px}",
+    O + " .panel-title{font-weight:800;letter-spacing:-.01em;font-size:17px}",
+    O + " .panel-sub{color:var(--muted);font-size:13.5px}",
+
+    /* The assistant's number: the first thing on the page, in the site's
+       own pale blue, the way /pricing opens with its line card. */
+    O + " .dv2-assist{background:var(--sl-fblue);border-color:transparent}",
+    O + " .dv2-assist-v{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}",
+    O + " .dv2-assist-k{font-size:11px;font-weight:800;letter-spacing:.08em}",
+
+    /* The figures. Weight and tabular numerals, not a new colour. */
+    O + " .kpi .val{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}",
+    O + " .kpi .label{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.01em}",
+    O + " .kpi .note{color:var(--muted);font-size:12.5px}",
+    O + " .hero{border-radius:var(--sl-r);box-shadow:var(--sl-shadow)}",
+
+    /* Highlights: the site's tinted rows, in its three tints, rather than
+       five identical grey boxes. */
+    O + " .insights>*{border-radius:14px;border:0;background:var(--sl-fblue)}",
+    O + " .insights>*:nth-child(3n+2){background:var(--sl-cyan)}",
+    O + " .insights>*:nth-child(3n+3){background:var(--sl-wb)}",
+
+    /* Top callers: the column heads read as the site's pills. */
+    O + " .tc-h{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;padding:5px 11px;border-radius:var(--sl-pill);" +
+      "background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink2);border-bottom:0}",
+    /* and its Most calls / Most talk time switch is the site's pill pair. */
+    O + " .tc-switch button{border-radius:var(--sl-pill);font-weight:700}",
+    O + " .tc-switch button.on{background:var(--sl-blue);border-color:var(--sl-blue);color:#fff}",
+
+    "@media (max-width:640px){" + O + " .card{padding:18px;border-radius:18px}}",
 
     "@media (max-width:640px){" + B + " .sl-grid{grid-template-columns:1fr}" + B + " #v2Modular{padding:18px}" + B + " #v2Modular .v2-total .sl-amt{font-size:28px}}",
     "@media (prefers-reduced-motion:reduce){" + B + " .sl-grid>.v2-add-row,.sl-grid>.v2-add-row:hover{transform:none;transition:none}}",
