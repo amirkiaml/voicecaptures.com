@@ -83,7 +83,11 @@ console.log("A page that has moved fails the build");
 {
   for (const [what, gone] of [
     ["the plan box", '  $("v2Title").textContent = `Your plan: ${p.label}`;'],
-    ["the call detail", "  if (!last.canSeeRecordings) {"],
+    /* The committed page carries the seams, so what is taken away here is
+       the patched line: strip() turns it back into the page's own before
+       apply() looks for it. */
+    ["the call detail", "  if (!last.canSeeRecordings && last.canSeeTranscripts !== true) {"],
+    ["the player", "  const audio = modListen !== null ? modListen"],
   ]) {
     fs.writeFileSync(PAGE, original.toString("utf8").replace(gone, "// gone"));
     const b = build({ MODULES_BILLING_VIEW: "1" });
@@ -485,30 +489,64 @@ window.draw = b => {
   /* ------------------------------- 4. transcripts free, Listen is paid --- */
   console.log("Transcripts are free; Listen is the add-on");
   {
-    const { p, errs } = await open({ api: { "/api/dashboard/v2/modules": { status: 200, data: MODULES } } });
-    await p.evaluate(() => window.vcAddOns.warm());
-    await settle(p);
-    const out = await p.evaluate(() => {
+    const { p, errs } = await open();
+    const ADD = { module: "audio_recordings", label: "Audio recordings",
+                  price: { currency: "CAD", amount: 21 },
+                  text: "Audio recordings: CA$21/month" };
+    const out = await p.evaluate(add => {
       const call = { has_recording: true, vapi_call_id: "c1" };
       return {
-        old: window.vcModularPremium({ canSeeRecordings: false }, call, 0),
-        paid: window.vcModularPremium({ canSeeTranscripts: true, canSeeRecordings: true }, call, 0),
-        offer: window.vcModularPremium({ canSeeTranscripts: true, canSeeRecordings: false }, call, 0),
-        noAudio: window.vcModularPremium({ canSeeTranscripts: true, canSeeRecordings: false },
-                                         { has_recording: false, vapi_call_id: "c2" }, 0),
+        legacy: window.vcModularPremium({ canSeeRecordings: false }, call, 0),
+        paid: window.vcModularPremium(
+          { canSeeTranscripts: true, canSeeRecordings: true, audioAddOn: add }, call, 0),
+        offer: window.vcModularPremium(
+          { canSeeTranscripts: true, canSeeRecordings: false, audioAddOn: add }, call, 0),
+        noAddOn: window.vcModularPremium(
+          { canSeeTranscripts: true, canSeeRecordings: false, audioAddOn: null }, call, 0),
+        noAudio: window.vcModularPremium(
+          { canSeeTranscripts: true, canSeeRecordings: false, audioAddOn: add },
+          { has_recording: false, vapi_call_id: "c2" }, 0),
       };
-    });
-    eq(out.old, null,
+    }, ADD);
+    eq(out.legacy, null,
        "canSeeTranscripts absent: the page's own locked view, exactly as today");
     eq(out.paid, null, "with Audio recordings bought: the player draws as usual");
-    ok(out.offer.includes("Listen to your calls: Audio recordings, CA$21/month"),
-       "transcripts on, audio not: the add-on is offered at its price");
+    ok(out.offer.includes("Listen to this call: Audio recordings: CA$21/month"),
+       "transcripts on, audio not: the add-on is offered in the API's own words");
     ok(out.offer.includes('data-add="audio_recordings"'), "with an Add button");
     ok(!/PREMIUM|mailto:|\uD83D\uDD12/.test(out.offer),
        "and no padlock, no PREMIUM badge and no mailto");
+    ok(!/US\$/.test(out.offer), "and no price but the one the API sent");
+    /* A plan-key line that is not on modules -- Business Lite -- has nothing
+       to add from here. It is told why the player is missing and sold
+       nothing. */
+    ok(out.noAddOn.includes("Listen to this call") &&
+       !out.noAddOn.includes("data-add"),
+       "audioAddOn null: the line, with no button");
+    ok(!/mailto:/.test(out.noAddOn), "and still no email link");
     eq(out.noAudio, "", "a call with no recording offers nothing");
     eq(errs, [], "no errors");
     await p.close();
+  }
+
+  /* The seam this hook hangs on, in the page itself: renderPremium has to
+     keep drawing the transcript for a line that has transcripts and no
+     audio. The first version of the seam returned early and swallowed it,
+     so the thing we were giving away for free never appeared. */
+  console.log("The page still draws the transcript");
+  {
+    const page = fs.readFileSync(PAGE, "utf8");
+    const fn = page.slice(page.indexOf("function renderPremium(c, i) {"),
+                          page.indexOf("/* Recording player"));
+    ok(/if \(!last\.canSeeRecordings && last\.canSeeTranscripts !== true\) \{/.test(fn),
+       "the padlock is only for a line with neither");
+    ok(!/return reviewBtn \+ modLock/.test(fn),
+       "nothing returns before the transcript is built");
+    ok(/const modListen = typeof vcModularPremium/.test(fn) &&
+       fn.indexOf("const modListen") < fn.indexOf("const tx ="),
+       "the hook replaces the player, which is drawn before the transcript");
+    ok(/return note \+ audio \+ tx;/.test(fn),
+       "and the transcript is in what comes back");
   }
 
   /* ------------------------------------------ 5. who the email went to --- */

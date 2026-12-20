@@ -175,13 +175,28 @@ SEAMS = (
         '${esc(onPlanWords[k])}</div>`).join("")}</div>`);',
     ),
     # 4. Transcripts are free on every plan-key line; Listen is the add-on.
+    #    A line with transcripts and no audio takes the UNLOCKED path below,
+    #    so the transcript button is drawn for it; only the player is
+    #    replaced. Returning early here instead, as this seam first did,
+    #    swallowed the transcript along with the player.
     (
         '  if (!last.canSeeRecordings) {',
 
-        '  const modLock = typeof vcModularPremium === "function"'
+        '  if (!last.canSeeRecordings && last.canSeeTranscripts !== true) {',
+    ),
+    # 4b. and in its place, the add-on at its price, or nothing to anyone the
+    #     hook does not recognise.
+    (
+        '  const audio = c.has_recording && c.vapi_call_id\n'
+        '    ? `<div class="k">Recording</div>${playerHtml(c, i)}'
+        '<div class="admin-note" id="aue${i}"></div>` : "";',
+
+        '  const modListen = typeof vcModularPremium === "function"'
         ' ? vcModularPremium(last, c, i) : null;\n'
-        '  if (modLock !== null) return reviewBtn + modLock;\n'
-        '  if (!last.canSeeRecordings) {',
+        '  const audio = modListen !== null ? modListen\n'
+        '    : c.has_recording && c.vapi_call_id\n'
+        '    ? `<div class="k">Recording</div>${playerHtml(c, i)}'
+        '<div class="admin-note" id="aue${i}"></div>` : "";',
     ),
     # 5. One email row said "To you" however many people it went to.
     (
@@ -203,6 +218,20 @@ def _block() -> str:
             + END)
 
 
+#: Seams that earlier builds applied and this one no longer writes. strip()
+#: has to undo them too: the committed page carries whatever the last build
+#: put there, and a seam nobody can strip is a seam that survives
+#: MODULES_BILLING_VIEW=0 and sits in the page calling a function that is no
+#: longer loaded.
+RETIRED = (
+    # The first version of seam 4 returned early, which swallowed the
+    # transcript button along with the player.
+    '  const modLock = typeof vcModularPremium === "function"'
+    ' ? vcModularPremium(last, c, i) : null;\n'
+    '  if (modLock !== null) return reviewBtn + modLock;\n',
+)
+
+
 def strip(src: str) -> str:
     while START in src and END in src:
         a = src.index(START)
@@ -211,6 +240,8 @@ def strip(src: str) -> str:
     src = src.replace(CALL, "")
     for plain, patched in SEAMS:
         src = src.replace(patched, plain)
+    for gone in RETIRED:
+        src = src.replace(gone, "")
     return src
 
 
