@@ -249,7 +249,10 @@ const SPARKLES = {
      now, and the catalog calls it the VoiceCaptures line, so the form says
      that; the beta word has gone with the plan it belonged to. */
   ok(!/Personal line \(beta\)/.test(home), "the form no longer offers a beta Personal line");
-  ok(/<option>VoiceCaptures line<\/option>/.test(home), "it offers the VoiceCaptures line");
+  ok(/<option>VoiceCaptures line \(for a business or for you\)<\/option>/.test(home),
+     "it offers the one line, for a business or for you");
+  ok(!/<option>AI receptionist for my business<\/option>/.test(home),
+     "and not a second option for the same product");
 
   console.log("\n  Takes 2 minutes");
   {
