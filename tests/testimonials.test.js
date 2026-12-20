@@ -1,4 +1,4 @@
-/* The testimonials section, behind TESTIMONIALS (default off).
+/* The testimonials section, behind TESTIMONIALS (on since 20 Dec 2026).
  *   node tests/testimonials.test.js
  *
  * What matters here is not that quotes render. It is that a published
@@ -51,18 +51,46 @@ const THREE = [
     display_name: "Nika R." },
 ];
 
-console.log("Flag off: nothing changes");
+console.log("The flag");
 {
-  const b = build({});
-  eq(b.status, 0, "the build runs");
-  eq(b.html, original.toString("utf8"),
-     "index.html is byte-identical with the flag off");
+  /* On by default since the first review cleared the queue. The default is
+     in the code, not in whoever remembers the variable: this page is
+     generated, so an ordinary build with the default off would take the
+     testimonials down without saying so. */
+  const py = fs.readFileSync(path.join(root, "testimonials.py"), "utf8");
+  ok(/^DEFAULT = True$/m.test(py), "the flag defaults to on");
+  ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
+     "and the environment can force it either way");
+
+  const b = build({ TESTIMONIALS: "0" });
+  eq(b.status, 0, "off: the build runs");
+  eq(b.html, original.toString("utf8"), "off: index.html is byte-identical");
   ok(!b.html.includes("testimonials:start"), "no section, no markers");
   ok(!b.html.includes(DISCLOSURE), "and no stray disclosure line");
 }
 
-console.log("Flag on, nothing approved yet");
+console.log("Off takes a published section back out");
 {
+  /* The way back has to be a way back. Before this, a build with the flag
+     off skipped the block entirely, so a section already on the page stayed
+     there and TESTIMONIALS=0 did nothing at all. */
+  const on = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(THREE) });
+  ok(on.html.includes("testimonials:start"), "a section is published");
+  fs.writeFileSync(INDEX, on.html);
+  const off = build({ TESTIMONIALS: "0" });
+  ok(!off.html.includes("testimonials:start"), "and the flag off removes it");
+  ok(!off.html.includes(DISCLOSURE), "disclosure and all");
+  eq(off.html, original.toString("utf8"), "leaving the page as it was");
+  ok(/section taken out/.test(off.out), "and the build says what it did");
+  fs.writeFileSync(INDEX, original);
+}
+
+console.log("On, nothing approved yet");
+{
+  /* What the committed feed holds today: the website's copy is empty until
+     a review is written into reviews/approved.json, and the dashboard's own
+     feed is not read at build time. So turning the flag on changes nothing
+     visible by itself, which is exactly what this asserts. */
   const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
   eq(b.status, 0, "the build runs");
   eq(b.html, original.toString("utf8"),

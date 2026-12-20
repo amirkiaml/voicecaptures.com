@@ -48,17 +48,26 @@ contact form, built from `reviews/approved.json`. Three cards per row on
 desktop, stacked on a phone. Every card carries "Received bonus minutes for
 leaving a review."
 
-**What it needs first:** an approved review in the feed. The committed feed is
-empty, and with an empty feed the build writes **nothing** — no heading, no
-empty card. So turning this on today is a no-op, which is also the cheapest
-way to test it: run the build, see `index.html` unchanged.
+**Flipped on 20 December 2026**, when the first review cleared the queue and
+`FEATURE_REVIEWS_FEED` went on at the dashboard's end. `TESTIMONIALS=1` is
+the default now; the command above is for a preview.
+
+**What it still needs:** the approved review itself, in
+`reviews/approved.json`. The website reads its own committed copy of the feed
+and never fetches the dashboard at build time, and that copy is still the
+empty one. With an empty feed the build writes **nothing** — no heading, no
+empty card — so the flag being on changes nothing visible until a review is
+written into that file. There is no sync for it yet, the way
+`pricing/modules-catalog.json` has `catalog-sync.yml`.
 
 **Check it worked:** `git diff --stat` shows `index.html`, and the page has one
 `<!--testimonials:start-->` marker.
 
-**Roll back:** `git revert` the commit. Taking a single review down is not a
-rollback — remove it from `reviews/approved.json` and rebuild, and the section
-disappears by itself when the last one goes.
+**Roll back:** `TESTIMONIALS=0 python3 build.py`, which now takes a published
+section back out rather than leaving it where it is, then commit. Or
+`git revert`. Taking a single review down is not a rollback — remove it from
+`reviews/approved.json` and rebuild, and the section disappears by itself
+when the last one goes.
 
 ## 2. `ANNOUNCEMENTS` — product news on the legacy dashboard
 

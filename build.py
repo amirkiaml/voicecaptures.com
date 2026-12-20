@@ -380,6 +380,15 @@ def main():
     # dashboard's feed, committed as reviews/approved.json, and the section
     # goes into the hand-maintained home page at build time. Strip first, so
     # a rebuild replaces the section instead of stacking a second one.
+    # Off is a way back, not just "do nothing": once a section has been
+    # committed, a build that skips this block would leave it on the page and
+    # TESTIMONIALS=0 would quietly do nothing at all.
+    if not testimonials.enabled():
+        bare = testimonials.strip(src)
+        if bare != src:
+            SRC.write_text(bare, encoding="utf-8")
+            print("  index.html  (TESTIMONIALS off: the section taken out)")
+            src = bare
     if testimonials.enabled():
         src = testimonials.strip(src)
         reviews = testimonials.load()
