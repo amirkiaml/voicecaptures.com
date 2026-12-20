@@ -120,7 +120,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const errs = [];
-  async function open(kind, html, { width = 1366, theme = "light" } = {}) {
+  async function open(kind, html, { width = 1366, theme = "light", portal = true } = {}) {
     global.PAGE_HTML = html;
     const A = answers(kind);
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce" });
@@ -138,7 +138,8 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
       if (P === "/api/dashboard/v2/settings") return J(A.st);
       if (P === "/api/dashboard/callbacks") return J({ open: [], done: [] });
       if (P === "/api/dashboard/v2/billing") return J(A.bill);
-      if (P === "/api/dashboard/billing-portal") return J({ available: true });
+      if (P === "/api/dashboard/billing-portal") return J({ available: portal });
+      if (P === "/api/dashboard/v2/invoices") return J({ invoices: [{ id: "in_1", date: "2026-12-19", total_cad: 0, status: "paid", reason: "subscription_create", url: "https://invoice.stripe.test/i/1" }] });
       if (P === "/api/dashboard/v2/plans") return A.plans ? J(A.plans) : J({ error: "no" }, 404);
       if (P === "/api/dashboard/v2/modules") return A.mods ? J(A.mods) : J({ v2: false });
       if (P === "/api/dashboard/v2/modules/add") { ctx.adds.push(r.request().postData()); return J({ ok: true, message: "Added." }); }
@@ -178,6 +179,13 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   const visible = await p.$$eval("#dv2-billing button, #dv2-billing a", b => b.filter(x => x.offsetParent && /Manage my plan/.test(x.textContent)).length);
   eq(visible, 1, "one Manage my plan");
   ok(await p.isVisible("#dv2Manage"), "the one at the top");
+  ok(await p.$eval(".sl-receipts", e => e.querySelector(".v2-h").textContent === "Billing" && getComputedStyle(e.querySelector("a")).borderRadius === "999px"),
+     "receipts: the Billing list is styled, View is a pill link");
+  eq(await p.$eval(".sl-receipts a", a => [a.textContent, a.getAttribute("href"), a.target]), ["View", "https://invoice.stripe.test/i/1", "_blank"],
+     "and View is the same link, same words");
+  const dup = await p.evaluate(() => { const r = document.querySelector("#v2Add > .v2-row.muted"); return [r.textContent.trim(), getComputedStyle(r).display,
+    document.getElementById("v2Modular").textContent.includes(r.textContent.trim())]; });
+  eq(dup, ["Nothing is charged until your free trial ends.", "none", true], "the repeated trial sentence under the cards is hidden; the summary panel still says it");
   await p.click('[data-row="calendar_booking"] button[data-add]');
   await p.waitForSelector("#vcAddH", { state: "visible" });
   eq(await p.textContent("#vcAddH"), "Add Calendar booking?", "Add still opens the same dialog");
@@ -185,6 +193,11 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   await p.waitForFunction(() => /Added/.test(document.getElementById("vcAddMsg").textContent));
   eq(p.context().adds, [JSON.stringify({ module: "calendar_booking" })], "and sends the same request");
   await p.context().close();
+  const adm = await open("modular", on, { portal: false });
+  eq(await adm.$$eval("#dv2-billing button, #dv2-billing a", b => b.filter(x => x.offsetParent && /Manage my plan/.test(x.textContent)).map(x => x.id)), ["v2Portal"],
+     "no top bar (admin view): the one Manage my plan is the one under Your plan");
+  eq(await adm.$eval("#v2Portal", b => getComputedStyle(b).borderRadius), "999px", "and it is the site's pill");
+  await adm.context().close();
   const ph = await open("modular", on, { width: 390, theme: "dark" });
   ok(await ph.$$eval("#v2Add .sl-grid", g => g.every(x => getComputedStyle(x).gridTemplateColumns.split(" ").length === 1)), "phone: one card per row");
   await ph.context().close();
