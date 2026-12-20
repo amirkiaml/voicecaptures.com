@@ -1601,6 +1601,11 @@ async function loadClient() {
   try {
     const d = await api(`${B}/client/${encodeURIComponent(CL.id)}?${qs}`);
     const r = d.client;
+    /* Two things on this page must know: Map to new plan, which cannot move
+       a modular customer anywhere, and the retention prices, which are the
+       modules catalog's for them and the old plan catalog's for everybody
+       else. */
+    CL.modular = r.modular || null;
     const pages = d.total != null ? Math.max(1, Math.ceil(d.total / d.pageSize)) : null;
     box.innerHTML = `<h1>${esc(r.business)} <span class="pill ${STATUS_CLS[r.status] || ""}" style="vertical-align:middle">${esc(String(r.status).replace("_", " "))}</span></h1>
       <div class="sub">${esc(planLabel(r.plan) || "No plan set")} · ${fmtDay(d.range.start)} – ${fmtDay(d.range.end)} · retention ${r.retentionDays} days · recordings ${r.recordingEnabled ? "kept" : "<b>off</b>"}</div>
@@ -1741,12 +1746,51 @@ async function loadClient() {
 
 /* ---------- data retention (admin only; paid add-on) ---------- */
 const RT_LABEL = { 14: "14 days", 90: "90 days", 365: "1 year" };
+/* What a customer on the old plans pays, from pricing/catalog.json. A
+   customer on modules pays the modules catalog's price in their own
+   currency -- CA$26 for 90 days, not US$19 -- and rtPrices() goes and gets
+   it. These stay as the fallback and as the answer for everybody else. */
 const RT_PRICE = { 14: "included", 90: "$19/mo", 365: "$49/mo" };
+const RT_MODULE = { 90: "history_90", 365: "history_365" };
+let modCatalog = null;
+
+/* The published catalog, off our own origin, fetched once a session. A
+   failure is not worth a message: the labels fall back to RT_PRICE, which is
+   what they said before. */
+async function rtPrices() {
+  const m = CL.modular;
+  if (!m) return RT_PRICE;
+  const cur = m.currency || "CAD";
+  const sym = m.symbol || (cur === "USD" ? "US$" : "CA$");
+  if (!modCatalog) {
+    try {
+      const r = await fetch("/pricing/modules-catalog.json", { cache: "no-cache" });
+      modCatalog = r.ok ? await r.json() : {};
+    } catch (e) { modCatalog = {}; }
+  }
+  const out = { 14: "included" };
+  for (const days of [90, 365]) {
+    const mod = (modCatalog.modules || []).find(x => x.key === RT_MODULE[days]);
+    const amt = mod && mod.price_month && mod.price_month[cur];
+    out[days] = amt == null ? RT_PRICE[days] : `${sym}${amt}/mo`;
+  }
+  return out;
+}
 async function wireRetention() {
   const id = CL.id, base = `${B}/client/${encodeURIComponent(id)}/retention`;
+  /* Their prices, not the old plans'. The dropdown is relabelled too: an
+     admin quoting 90 days to a Canadian customer off this screen was
+     quoting US$19 for something that costs them CA$26. */
+  const price = await rtPrices();
+  if (CL.id !== id) return;
+  [].forEach.call($("rtDays").options, o => {
+    const days = Number(o.value);
+    if (RT_LABEL[days] && price[days])
+      o.textContent = `${RT_LABEL[days]} — ${price[days]}`;
+  });
   const show = st => {
     $("rtDays").value = String(st.current);
-    $("rtInfo").innerHTML = `Now: <b>${RT_LABEL[st.current] || st.current + " days"}</b> (${RT_PRICE[st.current] || "custom"}) · ${st.artifacts} saved call record${st.artifacts === 1 ? "" : "s"} · next cleanup ${esc(fmtWhen(st.nextCleanup))}`
+    $("rtInfo").innerHTML = `Now: <b>${RT_LABEL[st.current] || st.current + " days"}</b> (${price[st.current] || "custom"}) · ${st.artifacts} saved call record${st.artifacts === 1 ? "" : "s"} · next cleanup ${esc(fmtWhen(st.nextCleanup))}`
       + (st.cleanupMode === "delete" ? "" : ` · <span class="warn-t">cleanup is in dry-run mode (RETENTION_CLEANUP not on): nothing is deleted yet</span>`);
     $("rtHist").innerHTML = st.history.length ? `<div class="k2" style="margin-top:0">Changes</div>` + st.history.map(h => `<div class="it"><span>${RT_LABEL[h.from_days] || h.from_days + " d"} → <b>${RT_LABEL[h.to_days] || h.to_days + " d"}</b> <span class="muted small">by ${esc(h.changed_by)}</span></span>
       <span class="small muted">${h.artifacts_rescheduled} rescheduled${h.newly_eligible ? ` · ${h.newly_eligible} made due` : ""} · ${esc(fmtWhen(h.created_at))}</span></div>`).join("") : "";
@@ -1755,7 +1799,7 @@ async function wireRetention() {
 
   const post = body => api(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const done = async r => {
-    $("rtMsg").innerHTML = `<span class="good-t">Saved: ${RT_LABEL[r.fromDays]} → ${RT_LABEL[r.toDays]}. ${r.artifactsRescheduled} record${r.artifactsRescheduled === 1 ? "" : "s"} rescheduled; add-on ${r.addonAfterCad ? "$" + r.addonAfterCad + "/mo" : "removed"}.</span>`;
+    $("rtMsg").innerHTML = `<span class="good-t">Saved: ${RT_LABEL[r.fromDays]} → ${RT_LABEL[r.toDays]}. ${r.artifactsRescheduled} record${r.artifactsRescheduled === 1 ? "" : "s"} rescheduled; add-on ${r.addonAfterCad ? "CA$" + r.addonAfterCad + "/mo" : "removed"}.</span>`;
     loaded.overview = false; show(await api(base));
   };
   $("rtSave").onclick = async () => {
@@ -1843,6 +1887,12 @@ const MAP_PLANS = [["personal", "Personal Line"], ["business_lite", "Business Li
 async function wireMapPlan() {
   const id = CL.id, card = $("mapCard"), url = `${B}/client/${encodeURIComponent(id)}/map-plan`;
   if (!card) return;
+  /* There is nothing to map a modular customer to. Their plan is their
+     modules and the catalog, the server ignores plan, price, minutes and
+     add-ons for them, and the four plans in this card no longer exist to be
+     sold. A card that offers to move somebody somewhere that does not exist
+     is worse than no card: somebody will press it. */
+  if (CL.modular) { card.hidden = true; card.innerHTML = ""; return; }
   const draw = async (planKey, billing, useCat) => {
     let d;
     try { d = await api(`${url}?${new URLSearchParams({ ...(planKey ? { plan_key: planKey } : {}), billing: billing || "month", use_catalog_price: useCat ? "true" : "false" })}`); }
