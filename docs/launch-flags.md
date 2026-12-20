@@ -48,9 +48,9 @@ contact form, built from `reviews/approved.json`. Three cards per row on
 desktop, stacked on a phone. Every card carries "Received bonus minutes for
 leaving a review."
 
-**Flipped on 20 December 2026**, when the first review cleared the queue and
-`FEATURE_REVIEWS_FEED` went on at the dashboard's end. `TESTIMONIALS=1` is
-the default now; the command above is for a preview.
+**Flipped on 20 December 2026**, ahead of the first review rather than
+because of one: nothing has cleared the approval queue yet. `TESTIMONIALS=1`
+is the default now; the command above is for a preview.
 
 **What it still needs:** the approved review itself, in
 `reviews/approved.json`. The website reads its own committed copy of the feed

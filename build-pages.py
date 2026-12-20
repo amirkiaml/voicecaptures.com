@@ -2469,7 +2469,7 @@ CONTACT_SCRIPT = f"""
     "Square","Acuity or Squarespace Scheduling","Mindbody","Jane",
     "Dentrix, Open Dental or Eaglesoft","OpenTable, Resy or Toast",
     "HubSpot or another CRM","Something else","Not sure"];
-  var PLANS = ["AI receptionist for my business","Personal line (beta)",
+  var PLANS = ["AI receptionist for my business","VoiceCaptures line",
     "Win-back campaign","A custom build we own","Not sure yet"];
 
   function $(id){{ return document.getElementById(id); }}
