@@ -85,14 +85,20 @@ CSS = """
 }
 
 /* The call detail, when transcripts are free but audio is not. No lock, no
-   PREMIUM badge: it is a thing they can add, not a wall. */
-.v2-listen{display:flex;align-items:center;justify-content:space-between;
+   PREMIUM badge: it is a thing they can add, not a wall. It sits under the
+   transcript, which is the thing they came to read. */
+.v2-listen{margin-top:10px;display:flex;align-items:center;justify-content:space-between;
   gap:12px;flex-wrap:wrap;margin:6px 0 2px;font-size:14px}
 
 /* Who an email went to, when it went to more than one person. */
 .msg-to{font-size:13px;margin-top:2px}
 .msg-to summary{cursor:pointer;color:var(--muted)}
 .msg-to ul{margin:4px 0 0;padding-left:18px}
+
+/* A module that is with us for review: where it has got to, where the Add
+   button would be. */
+.v2-add-s{font-size:13px;color:var(--muted);text-align:right;max-width:16em}
+.mod-tag.mod-wait{background:var(--warn-bg,#fdf2d7);color:var(--warn-fg,#7a5b00)}
 
 /* One consent line per tick box, the API's words. */
 .vc-add-consent{display:flex;gap:8px;align-items:flex-start;margin:10px 0;
@@ -193,10 +199,19 @@ SEAMS = (
 
         '  const modListen = typeof vcModularPremium === "function"'
         ' ? vcModularPremium(last, c, i) : null;\n'
-        '  const audio = modListen !== null ? modListen\n'
+        '  const audio = modListen !== null ? ""\n'
         '    : c.has_recording && c.vapi_call_id\n'
         '    ? `<div class="k">Recording</div>${playerHtml(c, i)}'
         '<div class="admin-note" id="aue${i}"></div>` : "";',
+    ),
+    # 4c. The offer goes under the transcript, not where the player was:
+    #     the transcript is the thing they came to read and now get for
+    #     free, and ops/website-fix-transcript-button-2026-12-19.md asks
+    #     for it in that order.
+    (
+        '  return note + audio + tx;',
+
+        '  return note + audio + tx + (modListen || "");',
     ),
     # 5. One email row said "To you" however many people it went to.
     (
@@ -223,12 +238,24 @@ def _block() -> str:
 #: put there, and a seam nobody can strip is a seam that survives
 #: MODULES_BILLING_VIEW=0 and sits in the page calling a function that is no
 #: longer loaded.
+#: Each entry is (what an earlier build wrote, what the page said before it),
+#: so strip() can put the page back whether it is carrying this build's seams
+#: or an older build's.
 RETIRED = (
     # The first version of seam 4 returned early, which swallowed the
-    # transcript button along with the player.
-    '  const modLock = typeof vcModularPremium === "function"'
-    ' ? vcModularPremium(last, c, i) : null;\n'
-    '  if (modLock !== null) return reviewBtn + modLock;\n',
+    # transcript button along with the player. It added these lines.
+    ('  const modLock = typeof vcModularPremium === "function"'
+     ' ? vcModularPremium(last, c, i) : null;\n'
+     '  if (modLock !== null) return reviewBtn + modLock;\n',
+     ''),
+    # The second drew the offer where the player had been. It now goes under
+    # the transcript instead, so these are the lines that build left behind,
+    # mapped back to the page's own.
+    ('  const modListen = typeof vcModularPremium === "function"'
+     ' ? vcModularPremium(last, c, i) : null;\n'
+     '  const audio = modListen !== null ? modListen\n'
+     '    : c.has_recording && c.vapi_call_id\n',
+     '  const audio = c.has_recording && c.vapi_call_id\n'),
 )
 
 
@@ -240,8 +267,8 @@ def strip(src: str) -> str:
     src = src.replace(CALL, "")
     for plain, patched in SEAMS:
         src = src.replace(patched, plain)
-    for gone in RETIRED:
-        src = src.replace(gone, "")
+    for was, now in RETIRED:
+        src = src.replace(was, now)
     return src
 
 
