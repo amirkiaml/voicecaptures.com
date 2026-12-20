@@ -1784,6 +1784,10 @@ go.addEventListener("click", () => (live ? stop()
   color:#6B7689;background:none;border:0;padding:8px;cursor:pointer}
 .dg-no:hover{color:#0D1729}
 .dg-p{margin:16px 0 0;font-size:12.5px;line-height:1.55;color:#6B7689}
+/* Sits with the email field it belongs to, not with the small print at the
+   bottom of the card: a notice somebody reads after pressing the button is
+   not a notice. */
+.dg-note{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#6B7689}
 .dg-p a{color:inherit;text-decoration:underline}
 /* The error sits above the button, in the reading order a screen reader
    follows, and is announced when it appears rather than only coloured. */
@@ -1810,8 +1814,10 @@ go.addEventListener("click", () => (live ? stop()
       <span>ایمیل</span>
       <input type="email" name="email" id="dg-email" required
              autocomplete="email" inputmode="email"
-             placeholder="you@yourbusiness.com" dir="ltr">
+             placeholder="you@yourbusiness.com" dir="ltr"
+             aria-describedby="dg-email-note">
     </label>
+    <p class="dg-note" id="dg-email-note">درباره منشی تلفنی‌تان برایتان ایمیل می‌فرستیم. هر وقت خواستید لغو اشتراک کنید.</p>
     <label class="dg-f">
       <span>شماره تماس <em>(اختیاری)</em></span>
       <input type="tel" name="phone" id="dg-phone" autocomplete="tel" dir="ltr">
