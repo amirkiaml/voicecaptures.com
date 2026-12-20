@@ -23,12 +23,14 @@ function build(env) {
 }
 
 console.log("The build flag");
-ok(!original.toString().includes("site-look.js"), "the committed page does not load site-look.js");
+ok(original.toString().includes(TAG), "the committed page loads site-look.js (on since 20 Dec 2026)");
 const on = build({ DASHBOARD_SITE_LOOK: "1" });
 ok(on.includes(TAG + '<script src="/dashboard/layout-v2.js"></script>\n</body>'), "on: one tag, right before layout-v2.js, which stays last");
 eq(on.split("site-look.js").length - 1, 1, "on: only once");
-eq(Buffer.from(build({ DASHBOARD_SITE_LOOK: "0" })), original, "off again: the page is byte for byte the committed one");
-eq(Buffer.from(build({})), original, "unset: off by default");
+const offHtml = build({ DASHBOARD_SITE_LOOK: "0" });
+ok(!offHtml.includes("site-look.js"), "=0: the tag comes out, the way down works");
+eq(Buffer.from(build({})), original, "unset: on by default, the committed page");
+fs.writeFileSync(PAGE, original);
 fs.writeFileSync(PAGE, original);
 
 console.log("Same groups as /pricing");
@@ -159,7 +161,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   });
 
   console.log("A customer on modules");
-  const offP = await open("modular", original.toString());
+  const offP = await open("modular", offHtml);
   const before = await texts(offP); await offP.context().close();
   const p = await open("modular", on);
   ok(await p.evaluate(() => document.documentElement.classList.contains("sl") && !!document.getElementById("slStyle")), "the look is on");
@@ -189,7 +191,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 
   console.log("Legacy clients: unchanged");
   for (const [w, t] of [[1366, "light"], [1366, "dark"], [390, "light"]]) {
-    const a = await open("legacy", original.toString(), { width: w, theme: t });
+    const a = await open("legacy", offHtml, { width: w, theme: t });
     const shotA = await a.screenshot({ fullPage: true }); await a.context().close();
     const b = await open("legacy", on, { width: w, theme: t });
     ok(!(await b.$("#v2Modular")), "legacy Billing has no modular card");

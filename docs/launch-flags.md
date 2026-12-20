@@ -30,7 +30,7 @@ repo. Suggested order, least coupled first:
 | 4 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` |
 | — | `DEMO_GATE` | **already on, 17 Dec 2026** |
 | 6 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
-| 7 | `DASHBOARD_SITE_LOOK` | nothing outside this repo (visual only) |
+| — | `DASHBOARD_SITE_LOOK` | **already on, 20 Dec 2026** |
 
 `MODULAR_PRICING` is last because it is the only one a visitor cannot miss.
 
@@ -255,9 +255,11 @@ all eight back together.
 
 ## 7. `DASHBOARD_SITE_LOOK` — the dashboard in the website's look
 
+**Flipped on 20 December 2026.** `DASHBOARD_SITE_LOOK` defaults to **on**
+(`DEFAULT = True` in `dashboard_look.py`), so a plain build keeps it.
+
 ```bash
-DASHBOARD_SITE_LOOK=1 python3 build.py
-git add -A && git commit -m "Dashboard site look on" && git push
+DASHBOARD_SITE_LOOK=0 python3 build.py   # the way down
 ```
 
 **What moves:** one `<script>` tag for `dashboard/site-look.js` goes into

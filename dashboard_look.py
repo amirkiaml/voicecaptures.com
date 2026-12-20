@@ -1,4 +1,4 @@
-"""The dashboard in the website's look, behind DASHBOARD_SITE_LOOK (default off).
+"""The dashboard in the website's look, behind DASHBOARD_SITE_LOOK (on since 20 Dec 2026).
 
 Flag off -- the default -- and dashboard/index.html is what it is today: the
 one <script> tag for dashboard/site-look.js is injected at build time, just
@@ -16,7 +16,7 @@ PAGE = ROOT / "dashboard" / "index.html"
 TAG = '<script src="/dashboard/site-look.js"></script>\n'
 ANCHOR = '<script src="/dashboard/layout-v2.js"></script>'
 
-DEFAULT = False
+DEFAULT = True
 
 
 class PatchProblem(Exception):
@@ -33,8 +33,9 @@ def enabled() -> bool:
 
 
 def apply(html: str) -> str:
-    if TAG in html:
-        return html
+    # Always right before layout-v2.js: other flags rebuild their blocks
+    # just ahead of that tag too, so take ours out and put it back last.
+    html = strip(html)
     if html.count(ANCHOR) != 1:
         raise PatchProblem("layout-v2.js script tag not found exactly once")
     return html.replace(ANCHOR, TAG + ANCHOR)

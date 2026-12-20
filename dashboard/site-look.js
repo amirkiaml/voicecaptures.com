@@ -20,7 +20,6 @@
   "use strict";
 
   var root = document.documentElement;
-  root.classList.add("sl");
 
   /* The groups on /pricing, in its order, with its names. Must match
      pricing/modules-presentation.json `groups` (tests/dashboard-site-look
@@ -177,7 +176,13 @@
     b.insertBefore(amt, b.firstChild);
   }
 
-  function each() { group(); total(); }
+  /* The class goes on only once the V2 layout is on (html.dv2), so a page
+     that is not V2 keeps exactly the classes it had. */
+  function each() {
+    if (!root.classList.contains("dv2")) return;
+    if (!root.classList.contains("sl")) root.classList.add("sl");
+    group(); total();
+  }
 
   function start() {
     style();
