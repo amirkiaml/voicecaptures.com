@@ -1,0 +1,276 @@
+/* The review ask on the dashboard, behind REVIEW_REWARD (default off).
+ *   node tests/review-reward.test.js
+ *
+ * ops/queued-review-reward-announcements-2026-12-14.md part A. The Dashboard
+ * decides who is asked; this draws the ask, takes the review and sends it.
+ *
+ * Three things here matter more than the rest.
+ *
+ * The minutes must never be conditioned on what the review says: one button
+ * for one star and for five, and no wording that asks for a good one. An
+ * incentive that bends what somebody writes buys a testimonial nobody can
+ * publish, and the FTC rule and the Competition Bureau both say so.
+ *
+ * The consent sentence must be the API's, and its version must go back with
+ * the submission: a page that wrote its own would be recording agreement to
+ * words nobody saw.
+ *
+ * A 404 must draw nothing. While the Dashboard's flag is off, every
+ * customer's GET is a 404, and an error on a dashboard is worse than silence.
+ */
+const fs = require("fs"), path = require("path"), cp = require("child_process");
+const assert = require("assert"), vm = require("vm");
+const { chromium } = require("playwright");
+let pass = 0;
+const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  \u2713", m); };
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("  \u2713", m); };
+
+const root = path.join(__dirname, "..");
+const PAGE = path.join(root, "dashboard", "index.html");
+const original = fs.readFileSync(PAGE);
+const js = fs.readFileSync(path.join(root, "dashboard", "review-reward.js"), "utf8");
+const py = fs.readFileSync(path.join(root, "review_reward.py"), "utf8");
+const CSS = /CSS = """([\s\S]*?)"""/.exec(py)[1];
+
+new vm.Script(js, { filename: "review-reward.js" });
+ok(true, "dashboard/review-reward.js parses");
+
+/* --------------------------------------------------------------- build --- */
+function build(env) {
+  try {
+    const r = cp.spawnSync("python3", ["build.py"],
+      { cwd: root, env: { ...process.env, ...env }, encoding: "utf8" });
+    return { status: r.status, out: (r.stdout || "") + (r.stderr || ""),
+             html: fs.readFileSync(PAGE, "utf8") };
+  } finally { fs.writeFileSync(PAGE, original); }
+}
+
+console.log("The flag");
+{
+  ok(/^DEFAULT = False$/m.test(py),
+     "off by default: there is nothing to show until the Dashboard's own flag is on");
+  const off = build({});
+  eq(off.html, original.toString("utf8"), "off: the page is byte for byte what it is");
+  ok(!off.html.includes("review-reward.js"), "and the client is not referenced");
+
+  const on = build({ REVIEW_REWARD: "1" });
+  eq(on.status, 0, "on: the build runs");
+  eq(on.html.split("review-reward.js").length - 1, 1, "one script tag");
+  eq(on.html.split('id="rvwMount"').length - 1, 1, "one mount");
+  eq(on.html.split("loadReviewAsk();").length - 1, 1, "called once");
+  ok(on.html.indexOf('id="rvwMount"') < on.html.indexOf('class="card hero"'),
+     "the ask is above the cards, not below the fold");
+  ok(on.html.indexOf("loadReviewAsk();") > on.html.indexOf("loadV2();"),
+     "and it is called after the dashboard has a session, not before");
+
+  /* Built twice must not stack, and off must take it back out again. */
+  fs.writeFileSync(PAGE, on.html);
+  const again = build({ REVIEW_REWARD: "1" });
+  eq(again.html, on.html, "building twice changes nothing");
+  fs.writeFileSync(PAGE, on.html);
+  const back = build({ REVIEW_REWARD: "0" });
+  eq(back.html, original.toString("utf8"), "=0 takes a published ask back out");
+  fs.writeFileSync(PAGE, original);
+}
+
+console.log("The page moving stops the build");
+{
+  for (const [what, gone] of [["the header", "  </header>"], ["the load call", "    loadV2();"]]) {
+    fs.writeFileSync(PAGE, original.toString("utf8").replace(gone, "// gone"));
+    const b = build({ REVIEW_REWARD: "1" });
+    fs.writeFileSync(PAGE, original);
+    ok(b.status !== 0 && /REVIEW_REWARD/.test(b.out),
+       `${what} moving stops the build rather than shipping a flag that does nothing`);
+  }
+}
+
+console.log("Nothing here asks for a good review");
+{
+  /* The copy this file ships with, and every sentence it can draw. */
+  const copy = /var COPY = \{([\s\S]*?)\n  \};/.exec(js)[1];
+  for (const bad of [/\bhappy\b/i, /\blove\b/i, /5[- ]star/i, /positive/i,
+                     /if you (?:like|enjoy)/i, /great review/i])
+    ok(!bad.test(copy), `no "${bad.source}" in the words it ships`);
+  ok(/whatever it says/.test(copy),
+     "and it says the minutes come whatever the review says");
+  /* One submit button, not one per sentiment. */
+  eq((js.match(/type="submit"/g) || []).length, 1, "one way to send a review");
+}
+
+/* ------------------------------------------------------------ in a page --- */
+const ANSWER = {
+  shown: true, state: "eligible", reward_minutes: 50,
+  consent: { version: "review-2026-12-14",
+             text: "I agree that VoiceCaptures may publish this review with my name and business name on its website and social media. I can ask for it to be removed at any time." },
+  prefill: { display_name: "Sam Patel", business_name: "The BBQ", city: "Toronto" },
+};
+
+const harness = (answer, post) => `<!doctype html><meta charset="utf-8">
+<style>${CSS}</style><body><div id="rvwMount"></div>
+<script>
+window.sent = [];
+const GET = ${JSON.stringify(answer).replace(/<\//g, "<\\/")};
+const POST = ${JSON.stringify(post || { ok: true, data: { minutes_added: 50 } }).replace(/<\//g, "<\\/")};
+window.loadV2Bill = () => { window.reloaded = (window.reloaded || 0) + 1; };
+window.api = async function (p, o) {
+  const method = (o && o.method) || "GET";
+  window.sent.push({ p, method, body: o && o.body ? JSON.parse(o.body) : null });
+  if (method === "GET") {
+    if (!GET) return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => GET };
+  }
+  return { ok: POST.ok !== false, status: POST.ok === false ? 400 : 200,
+           json: async () => POST.data || {} };
+};
+</script>
+<script>${js}</script>`;
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const errs = [];
+  const open = async (answer, post) => {
+    const p = await browser.newPage();
+    p.on("pageerror", e => errs.push(e.message));
+    await p.setContent(harness(answer, post));
+    await p.evaluate(() => window.loadReviewAsk());
+    await p.waitForTimeout(60);
+    return p;
+  };
+
+  console.log("\nWhen there is nobody to ask");
+  for (const [what, answer] of [
+    ["a 404 (the Dashboard's flag is off)", null],
+    ["shown: false", { shown: false }],
+    ["already reviewed", { ...ANSWER, state: "submitted" }],
+    ["dismissed before", { ...ANSWER, state: "dismissed" }],
+  ]) {
+    const p = await open(answer);
+    eq(await p.$eval("#rvwMount", e => e.innerHTML), "", `${what}: nothing is drawn`);
+    await p.close();
+  }
+
+  console.log("\nThe ask");
+  {
+    const p = await open(ANSWER);
+    const t = await p.textContent("#rvwCard");
+    ok(/50 bonus minutes/.test(t), "it says how many minutes");
+    ok(/whatever it says/.test(t), "and that they come whatever the review says");
+    eq(await p.$$eval("#rvwCard .btn, #rvwCard .btn-ghost", b => b.map(x => x.textContent)),
+       ["Leave a review", "Not now"], "two ways out of it, and only two");
+    await p.close();
+  }
+
+  console.log("\nThe form");
+  {
+    const p = await open(ANSWER);
+    await p.click("#rvwOpen");
+    eq(await p.$eval("#rvwName", i => i.value), "Sam Patel", "the name is filled in, and editable");
+    eq(await p.$eval("#rvwBiz", i => i.value), "The BBQ", "so is the business name");
+    eq(await p.$eval("#rvwCity", i => i.value), "Toronto", "and the city");
+    eq(await p.$$eval(".rvw-star input", s => s.length), 5, "five stars");
+    eq(await p.$$eval(".rvw-star input:checked", s => s.length), 0, "none picked for them");
+    eq(await p.textContent(".rvw-consent"), ANSWER.consent.text,
+       "the consent sentence is the API's, word for word");
+    eq(await p.$eval(".rvw-consent input", i => i.checked), false, "unticked");
+
+    /* Nothing goes without a rating, words, a name, and the tick. */
+    await p.click("#rvwGo");
+    ok(/rating/i.test(await p.textContent("#rvwMsg")), "no rating: it says so");
+    await p.click('.rvw-star input[value="2"]');
+    await p.click("#rvwGo");
+    ok(/line or two/i.test(await p.textContent("#rvwMsg")), "no words: it says so");
+    await p.fill("#rvwQuote", "It answers when I cannot. The hours took a week to get right.");
+    await p.click("#rvwGo");
+    ok(/tick the box/i.test(await p.textContent("#rvwMsg")),
+       "no consent: it says so, and nothing is sent");
+    eq(await p.evaluate(() => window.sent.filter(x => x.method === "POST").length), 0,
+       "really nothing");
+
+    await p.click(".rvw-consent input");
+    await p.click("#rvwGo");
+    await p.waitForTimeout(80);
+    const posts = await p.evaluate(() => window.sent.filter(x => x.method === "POST"));
+    eq(posts.length, 1, "one POST");
+    eq(posts[0].p, "/api/dashboard/v2/review", "to the review endpoint");
+    eq(posts[0].body, { rating: 2,
+      quote: "It answers when I cannot. The hours took a week to get right.",
+      display_name: "Sam Patel", business_name: "The BBQ", city: "Toronto",
+      consent: { version: "review-2026-12-14" } },
+      "carrying what was typed, and the version of the consent they were shown");
+    ok(/50 bonus minutes/.test(await p.textContent("#rvwMount")),
+       "then it says the minutes have landed");
+    eq(await p.evaluate(() => window.reloaded || 0), 1,
+       "and the minutes meter is reloaded, since it is now behind");
+    await p.close();
+  }
+
+  console.log("\nTwo stars are worth the same as five");
+  {
+    /* The reward is for an honest review, not a good one. Same button, same
+       path, same reward, whatever the rating. */
+    const seen = [];
+    for (const rating of [1, 5]) {
+      const p = await open(ANSWER);
+      await p.click("#rvwOpen");
+      await p.click(`.rvw-star input[value="${rating}"]`);
+      await p.fill("#rvwQuote", "A line about how it is going.");
+      await p.click(".rvw-consent input");
+      await p.click("#rvwGo");
+      await p.waitForTimeout(80);
+      seen.push(await p.evaluate(() => {
+        const post = window.sent.filter(x => x.method === "POST")[0];
+        return { path: post.p, text: document.getElementById("rvwMount").textContent };
+      }));
+      await p.close();
+    }
+    eq(seen[0].path, seen[1].path, "one star and five go the same way");
+    eq(seen[0].text, seen[1].text, "and are told the same thing afterwards");
+  }
+
+  console.log("\nSaying no");
+  {
+    const p = await open(ANSWER);
+    await p.click("#rvwNo");
+    await p.waitForTimeout(60);
+    eq(await p.$eval("#rvwMount", e => e.innerHTML), "", "the ask goes");
+    const posts = await p.evaluate(() => window.sent.filter(x => x.method === "POST"));
+    eq(posts.map(x => x.p), ["/api/dashboard/v2/review/dismiss"],
+       "and the Dashboard is told, so it never asks again");
+    await p.close();
+  }
+
+  console.log("\nWhen the server refuses");
+  {
+    const p = await open(ANSWER, { ok: false, data: { error: "That line is not eligible." } });
+    await p.click("#rvwOpen");
+    await p.click('.rvw-star input[value="5"]');
+    await p.fill("#rvwQuote", "Worth it.");
+    await p.click(".rvw-consent input");
+    await p.click("#rvwGo");
+    await p.waitForTimeout(80);
+    eq(await p.textContent("#rvwMsg"), "That line is not eligible.",
+       "the server's own words");
+    eq(await p.$eval("#rvwGo", b => b.disabled), false,
+       "and the button comes back, so it can be tried again");
+    await p.close();
+  }
+
+  console.log("\nNothing from the API is drawn as markup");
+  {
+    const p = await open({ ...ANSWER,
+      consent: { version: "v1", text: "<img src=x onerror=window.pwned=1>Agree?" },
+      prefill: { display_name: '"><script>window.pwned=1<\/script>', business_name: "X" } });
+    await p.click("#rvwOpen");
+    await p.waitForTimeout(60);
+    eq(await p.evaluate(() => window.pwned), undefined, "nothing runs");
+    eq(await p.$eval("#rvwName", i => i.value), '"><script>window.pwned=1<\/script>',
+       "and the value is in the field as text");
+    await p.close();
+  }
+
+  eq(errs, [], "no page errors anywhere");
+  await browser.close();
+  fs.writeFileSync(PAGE, original);
+  console.log(`\n${pass} checks passed`);
+})().catch(e => { fs.writeFileSync(PAGE, original); console.error(e); process.exit(1); });
