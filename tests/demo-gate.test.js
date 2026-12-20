@@ -37,6 +37,28 @@ for (const f of ["index.html", "persian/index.html"]) {
   ok(fs.readFileSync(path.join(root, f), "utf8").includes('id="dg"'),
      `the committed ${f} carries the gate`);
 }
+/* The notice under the email field. CASL rests on what the person was shown
+   when they handed over the address, so it has to be beside the field on
+   both pages, in each page's own language, and readable by somebody using a
+   screen reader on that field. */
+{
+  for (const [where, html, want] of [
+    ["the home page", fs.readFileSync(path.join(root, "index.html"), "utf8"),
+     "We&#39;ll email you about your receptionist. Unsubscribe any time."],
+    ["/persian", fs.readFileSync(path.join(root, "persian/index.html"), "utf8"),
+     "\u0644\u063a\u0648 \u0627\u0634\u062a\u0631\u0627\u06a9"],
+  ]) {
+    const note = /<p class="dg-note" id="dg-email-note">([^<]*)<\/p>/.exec(html);
+    ok(note, `${where}: the notice is under the email field`);
+    ok(note[1].includes(want) || note[1].replace(/'/g, "&#39;").includes(want),
+       `${where}: in that page's language -- "${note[1].slice(0, 60)}"`);
+    ok(/id="dg-email"[\s\S]{0,200}aria-describedby="dg-email-note"/.test(html),
+       `${where}: and the field points at it, so it is read out with the field`);
+    ok(html.indexOf('id="dg-email-note"') < html.indexOf('class="dg-go"'),
+       `${where}: before the button, not after it`);
+  }
+}
+
 ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
    "the consent text is versioned, so a reword is a new version");
 

@@ -101,6 +101,19 @@ COPY = {
                 "right away."),
         "email": "Email",
         "email_ph": "you@yourbusiness.com",
+        # Under the field, where somebody reads it as they type the address,
+        # rather than in the small print under the button. This is the notice
+        # the reminder emails rest on
+        # (ops/nurture-emails-brief-2026-12-20.md).
+        #
+        # CONSENT_VERSION is deliberately NOT bumped for it. The tick box and
+        # its wording are unchanged, and the server 400s a consent_version it
+        # has not been told about, which would shut the demo gate for
+        # everybody. If the Dashboard wants the version to move because what
+        # we showed at capture changed, it adds the new string first and the
+        # two land together.
+        "email_note": ("We'll email you about your receptionist. "
+                       "Unsubscribe any time."),
         "phone": "Phone",
         "phone_opt": "optional",
         "consent": "Send me updates about VoiceCaptures",
@@ -131,6 +144,8 @@ COPY = {
                 "ایمیلتان را بنویسید تا دمو همین حالا شروع شود."),
         "email": "ایمیل",
         "email_ph": "you@yourbusiness.com",
+        "email_note": ("درباره منشی تلفنی‌تان برایتان ایمیل می‌فرستیم. "
+                       "هر وقت خواستید لغو اشتراک کنید."),
         "phone": "شماره تماس",
         "phone_opt": "اختیاری",
         "consent": "خبرهای VoiceCaptures را برایم بفرستید",
@@ -194,6 +209,10 @@ CSS = """
   color:#6B7689;background:none;border:0;padding:8px;cursor:pointer}
 .dg-no:hover{color:#0D1729}
 .dg-p{margin:16px 0 0;font-size:12.5px;line-height:1.55;color:#6B7689}
+/* Sits with the email field it belongs to, not with the small print at the
+   bottom of the card: a notice somebody reads after pressing the button is
+   not a notice. */
+.dg-note{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#6B7689}
 .dg-p a{color:inherit;text-decoration:underline}
 /* The error sits above the button, in the reading order a screen reader
    follows, and is announced when it appears rather than only coloured. */
@@ -230,8 +249,10 @@ def _markup(c: dict) -> str:
       <span>{c['email']}</span>
       <input type="email" name="email" id="dg-email" required
              autocomplete="email" inputmode="email"
-             placeholder="{c['email_ph']}" dir="ltr">
+             placeholder="{c['email_ph']}" dir="ltr"
+             aria-describedby="dg-email-note">
     </label>
+    <p class="dg-note" id="dg-email-note">{c['email_note']}</p>
     <label class="dg-f">
       <span>{c['phone']} <em>({c['phone_opt']})</em></span>
       <input type="tel" name="phone" id="dg-phone" autocomplete="tel" dir="ltr">
