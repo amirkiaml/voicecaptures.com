@@ -92,7 +92,6 @@ h1 .pay, h2 .pay, h3 .pay{font-family:inherit; font-style:normal;
    brackets on the wrong side, so the footer goes back the other way. */
 footer{direction:ltr; text-align:left;
   font-family:'Manrope',system-ui,sans-serif; line-height:1.7}
-footer .beta-tag{display:none}
 /* Latin runs inside Persian sentences (a product name, an English
    question) need their own direction or bidi reorders their punctuation. */
 .ltr{direction:ltr; unicode-bidi:isolate; display:inline-block}

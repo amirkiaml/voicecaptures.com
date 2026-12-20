@@ -229,53 +229,70 @@ const SPARKLES = {
   eq(cols, 1, "one column below 1024");
   await narrow.close();
 
-  console.log("\n  Beta tag on the CTA");
+  console.log("\n  The CTA, with the beta tag gone");
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
   ok(!/Build your demo/.test(home) && !/Build your demo/.test(pricing),
      "no \"Build your demo\" label anywhere");
   ok(/Build your assistant/.test(home), "the label is \"Build your assistant\"");
-  ok(!/<em class="beta">\(beta\)<\/em>/.test(home), "no \"(beta)\" parenthetical left");
-  ok(/aria-label="Build your assistant \(beta\)"/.test(home),
-     "the aria-label still says beta");
-  ok(/<span class="beta-tag" aria-hidden="true">Beta<\/span>/.test(home),
-     "the tag is decorative");
+  /* The tag went on 20 December. It said the product was unfinished on the
+     one button we want pressed, and it had been there since September. */
+  for (const [what, re] of [
+    ['the "(beta)" parenthetical', /<em class="beta">\(beta\)<\/em>/],
+    ["the corner tag", /beta-tag/],
+    ["the one in the menu", /mg-beta/],
+    ["beta in the aria-label", /aria-label="Build your assistant \(beta\)"/],
+  ]) ok(!re.test(home), `no ${what} on the home page`);
+  for (const f of ["pricing/index.html", "faq/index.html", "persian/index.html"])
+    ok(!/beta-tag|mg-beta|assistant \(beta\)/.test(
+         fs.readFileSync(path.join(root, f), "utf8")), `nor on /${f.split("/")[0]}/`);
+  /* The contact form offers a Personal line that really is in beta. That is
+     the product saying something true about itself, not a tag on the CTA. */
+  ok(/Personal line \(beta\)/.test(home), "the form's own wording is left alone");
 
-  const h = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await h.goto("file://" + path.join(root, "index.html"));
-  await h.waitForTimeout(150);
-  const tag = await h.evaluate(() => {
-    const t = document.querySelector(".beta-tag");
-    const btn = t.closest(".btn");
-    const s = getComputedStyle(t);
-    const tr = t.getBoundingClientRect(), br = btn.getBoundingClientRect();
-    return { pos: s.position, size: s.fontSize, weight: s.fontWeight,
-             upper: s.textTransform, wrap: s.whiteSpace,
-             outside: tr.top < br.top && tr.right > br.right - 1,
-             label: btn.textContent.replace(/\s+/g, " ").trim() };
-  });
-  eq(tag.pos, "absolute", "positioned out of flow, so it cannot change the button size");
-  eq(tag.size, "10px", "10px");
-  eq(tag.weight, "800", "bold");
-  eq(tag.upper, "uppercase", "uppercase");
-  eq(tag.wrap, "nowrap", "never wraps");
-  ok(tag.outside, "it sits on the button's top-right corner");
-  await h.close();
+  console.log("\n  Takes 2 minutes");
+  {
+    const h = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await h.goto("file://" + path.join(root, "index.html"));
+    await h.waitForTimeout(150);
+    const seen = await h.evaluate(() => {
+      const note = document.querySelector(".hero-cta .cta-note");
+      const sub = document.querySelector("header .cta-sub");
+      const btn = note && note.previousElementSibling;
+      const r = { hero: note && note.textContent.trim(), head: sub && sub.textContent.trim(),
+                  headShown: sub && getComputedStyle(sub).display !== "none" };
+      if (note && btn) {
+        const n = note.getBoundingClientRect(), b = btn.getBoundingClientRect();
+        r.under = n.top >= b.bottom - 1;
+        r.centred = Math.abs((n.left + n.right) / 2 - (b.left + b.right) / 2) < 2;
+      }
+      /* The ghost button beside it must not grow to cover the note. */
+      const btns = [...document.querySelectorAll(".hero-cta .btn")];
+      r.heights = btns.map(b => Math.round(b.getBoundingClientRect().height));
+      return r;
+    });
+    eq(seen.hero, "Takes 2 minutes", "the hero button says what it costs to try");
+    ok(seen.under, "under the button");
+    ok(seen.centred, "and centred on it");
+    eq(seen.head, "Takes 2 minutes", "the header button says the same");
+    ok(seen.headShown, "and shows it where the bar has room");
+    eq(new Set(seen.heights).size, 1, "both hero buttons are still the same height");
+    await h.close();
 
-  console.log("\n  Beta tag at 390px, including the menu");
-  const mob = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await mob.goto("file://" + path.join(root, "index.html"));
-  await mob.waitForTimeout(200);
-  const clipped = await mob.evaluate(() => {
-    const vw = document.documentElement.clientWidth;
-    return [...document.querySelectorAll(".beta-tag")]
-      .filter(t => t.getBoundingClientRect().width > 0)
-      .some(t => { const r = t.getBoundingClientRect(); return r.right > vw || r.left < 0; });
-  });
-  ok(!clipped, "no tag is clipped by the viewport");
-  const overflow = await mob.evaluate(() =>
-    document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  ok(overflow <= 1, "the page does not scroll sideways");
-  await mob.close();
+    /* On a phone the bar is measured to the pixel, so the note is the first
+       thing to go there; the hero button on the page still carries it. */
+    const mob = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mob.goto("file://" + path.join(root, "index.html"));
+    await mob.waitForTimeout(200);
+    const phone = await mob.evaluate(() => ({
+      head: getComputedStyle(document.querySelector("header .cta-sub")).display,
+      hero: getComputedStyle(document.querySelector(".hero-cta .cta-note")).display,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    eq(phone.head, "none", "390px: the header drops the note");
+    ok(phone.hero !== "none", "but the hero button keeps it");
+    ok(phone.overflow <= 1, "and the page does not scroll sideways");
+    await mob.close();
+  }
 
   /* One shiny button per page. The badge says which plan we are steering
      people to; the shine says which thing to press on it. If a second plan
