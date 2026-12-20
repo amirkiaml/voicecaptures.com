@@ -1615,19 +1615,19 @@ async function loadClient() {
         <div class="card"><h3>Minutes per day</h3><div id="cDaily"></div></div>
         <div class="card"><h3>Revenue vs cost</h3><div id="cPie"></div></div>
       </div>
-      <div class="card mb"><h3>Plan &amp; billing <span class="muted small">(entered by hand until Stripe sync)</span></h3>
-        <div class="form-grid">
-          <label>Plan<select id="pfPlan"><option value="">—</option>${Object.entries(PLAN_LABEL).map(([k, v]) => `<option value="${k}" ${r.plan === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="card mb"><h3>Plan &amp; billing <span class="muted small">${r.modular ? "(from modules)" : "(entered by hand until Stripe sync)"}</span></h3>
+        ${r.modular ? modularLines(r.modular) : ""}<div class="form-grid">
+          ${r.modular ? "" : `<label>Plan<select id="pfPlan"><option value="">—</option>${Object.entries(PLAN_LABEL).map(([k, v]) => `<option value="${k}" ${r.plan === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>`}
           <label>Status<select id="pfStatus">${["trialing", "active", "past_due", "cancelled"].map(x => `<option ${r.status === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-          <label>Plan price (CAD / month)<input id="pfPrice" type="number" step="1" min="0" value="${r.planPrice.cad || ""}"></label>
-          <label>Minutes included<input id="pfMin" type="number" step="1" min="0" value="${r.planMinutes ?? ""}"></label>
+          ${r.modular ? "" : `<label>Plan price (CAD / month)<input id="pfPrice" type="number" step="1" min="0" value="${r.planPrice.cad || ""}"></label>
+          <label>Minutes included<input id="pfMin" type="number" step="1" min="0" value="${r.planMinutes ?? ""}"></label>`}
           <label>Billing day (1–31)<input id="pfAnchor" type="number" min="1" max="31" value="${r.billingAnchorDay ?? ""}"></label>
           <label>Stripe customer<input id="pfStripe" placeholder="cus_…" value="${esc(r.stripeCustomerId || "")}"></label>
           <label>Trial start<input id="pfTs" type="date" value="${esc(r.trialStart || "")}"></label>
           <label>Trial end<input id="pfTe" type="date" value="${esc(r.trialEnd || "")}"></label>
           <label>Trial minutes cap<input id="pfCap" type="number" min="0" value="${r.trialMinutesCap ?? 100}"></label>
           <label>Alert phone (else owner phone)<input id="pfAlert" type="tel" placeholder="+1…" value="${esc(r.alertPhone || "")}"></label>
-          <label style="grid-column:1/-1">Add-ons (JSON; keys ending _cad are monthly CAD revenue)<textarea id="pfAddons" rows="2">${esc(JSON.stringify(r.addons || {}))}</textarea></label>
+          ${r.modular ? "" : `<label style="grid-column:1/-1">Add-ons (JSON; keys ending _cad are monthly CAD revenue)<textarea id="pfAddons" rows="2">${esc(JSON.stringify(r.addons || {}))}</textarea></label>`}
         </div>
         <div style="margin-top:8px"><button class="btn" id="pfSave" type="button">Save</button> <span id="pfMsg" class="small"></span></div>
         <h3 style="margin-top:18px">What this client sees</h3>
@@ -2051,14 +2051,32 @@ async function wireService(r) {
   });
 }
 
+/* ---------- Plan & billing for a customer on modules (read-only) ---------- */
+// TorontoLeads #300: r.modular is there only for a customer on modules. Its plan, price,
+// minutes and add-ons come from its modules and the catalog, so they are shown, not edited.
+function modularLines(m) {
+  const sym = esc(m.symbol || ""), b = m.base || {}, adds = Array.isArray(m.addOns) ? m.addOns : [];
+  return `<div class="list mb" id="pfModular">
+    <div class="it"><span><b>Plan</b></span><span>${esc(b.label || "")} (${sym}${esc(b.amount)}/month, ${esc(b.minutes)} minutes)</span></div>
+    <div class="it"><span><b>Add-ons</b></span><span>${adds.length ? adds.map(a => `<div>${esc(a.label)} ${sym}${esc(a.amount)}/month</div>`).join("") : "None"}</span></div>
+    <div class="it"><span><b>Total</b></span><span>${esc(m.text || "")}</span></div>
+    <div class="muted small">Set by the customer's modules and the catalog (read-only). They change from their dashboard.</div>
+  </div>`;
+}
+/* ---------- end Plan & billing for a customer on modules ---------- */
+
 async function saveClient() {
+  const modular = !$("pfPlan");
   let addons;
-  try { addons = JSON.parse($("pfAddons").value || "{}"); } catch { $("pfMsg").innerHTML = `<span class="err">Add-ons must be JSON, e.g. {"extra_lines":1,"integration_monthly_cad":39}</span>`; return; }
-  const body = { plan_name: $("pfPlan").value || null, status: $("pfStatus").value, plan_price_cad: $("pfPrice").value, plan_minutes: $("pfMin").value,
+  if (!modular) try { addons = JSON.parse($("pfAddons").value || "{}"); } catch { $("pfMsg").innerHTML = `<span class="err">Add-ons must be JSON, e.g. {"extra_lines":1,"integration_monthly_cad":39}</span>`; return; }
+  const body = modular ? { status: $("pfStatus").value,
+    billing_anchor_day: $("pfAnchor").value, stripe_customer_id: $("pfStripe").value, trial_start: $("pfTs").value, trial_end: $("pfTe").value,
+    trial_minutes_cap: $("pfCap").value, alert_phone: $("pfAlert").value }
+    : { plan_name: $("pfPlan").value || null, status: $("pfStatus").value, plan_price_cad: $("pfPrice").value, plan_minutes: $("pfMin").value,
     billing_anchor_day: $("pfAnchor").value, stripe_customer_id: $("pfStripe").value, trial_start: $("pfTs").value, trial_end: $("pfTe").value,
     trial_minutes_cap: $("pfCap").value, alert_phone: $("pfAlert").value, addons };
-  try { await api(`${B}/client/${encodeURIComponent(CL.id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    loaded.overview = false; await loadClient(); $("pfMsg").innerHTML = `<span class="good-t">Saved.</span>`; }
+  try { const x = await api(`${B}/client/${encodeURIComponent(CL.id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    loaded.overview = false; await loadClient(); $("pfMsg").innerHTML = `<span class="good-t">Saved.</span>${x && x.ignored ? ` <span class="muted">${esc(x.note || "Plan, price, minutes and add-ons come from this customer's modules (read-only).")}</span>` : ""}`; }
   catch (e) { $("pfMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 
