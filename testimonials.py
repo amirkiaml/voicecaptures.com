@@ -1,7 +1,12 @@
 """The testimonials section: approved reviews, published from the dashboard.
 
-Behind the TESTIMONIALS build flag, default OFF. With it off nothing here is
-emitted and the home page is byte for byte what it is today.
+Behind the TESTIMONIALS build flag, ON since 20 December 2026, when the first
+review cleared the queue and FEATURE_REVIEWS_FEED went on at the dashboard's
+end. TESTIMONIALS=0 python3 build.py takes the section back out.
+
+The default lives here rather than in whoever remembers to set the variable:
+the home page is generated, so with the default off the next ordinary build
+would quietly take the testimonials down again.
 
 Where the reviews come from
 ---------------------------
@@ -61,9 +66,18 @@ class FeedProblem(Exception):
     """Say what is wrong with the feed, rather than publish a broken quote."""
 
 
+#: On since 20 December 2026. The environment can force it either way, for
+#: a preview and for the way back.
+DEFAULT = True
+
+
 def enabled() -> bool:
-    return os.environ.get("TESTIMONIALS", "").strip().lower() in (
-        "1", "true", "yes", "on")
+    v = os.environ.get("TESTIMONIALS", "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    if v in ("1", "true", "yes", "on"):
+        return True
+    return DEFAULT
 
 
 def _rel(path):
