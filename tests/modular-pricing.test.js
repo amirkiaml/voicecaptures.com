@@ -355,9 +355,9 @@ fs.writeFileSync(page_path, built);
        true, `${label}: all start unpressed`);
 
     /* Minute packs. A stepper, not a toggle: more than one can be bought in a
-       month, so the question is how many. They go into the month's total,
-       because that is when they are paid for -- and the carry-over note has
-       to appear with them. */
+       month, so the question is how many. They are a one-time purchase, so
+       they are a separate one-time line, never in the monthly total -- and
+       the carry-over note has to appear with them. */
     const [packMin, packUsd, packCad] = CONTRACT.packs[1];   // the 50 pack
     const step = `.mp-step[data-pack="pack${packMin}"]`;
     eq(await p.$eval("#mp-packnote", e => e.hidden), true,
@@ -367,14 +367,15 @@ fs.writeFileSync(page_path, built);
     await p.click(step + ' [data-step="1"]');
     await p.click(step + ' [data-step="1"]');
     eq(await p.textContent(step + " .mp-step-n"), "2", `${label}: two packs`);
-    eq(await total(p), "$" + (CONTRACT.base.price + packUsd * 2),
-       `${label}: ${CONTRACT.base.price} + ${packUsd} x 2 is in the monthly total`);
-    eq(await p.textContent("#mp-mins"),
-       (CONTRACT.base.minutes + packMin * 2) + " minutes a month",
-       `${label}: and ${packMin} x 2 minutes are in the minutes`);
-    eq((await p.textContent(".mp-l-pack")).replace(/\s+/g, " ").trim(),
-       `${packMin}-minute pack \u00d7 2$${packUsd * 2}`,
-       `${label}: the summary itemises them with the count`);
+    eq(await total(p), "$" + CONTRACT.base.price,
+       `${label}: ${packUsd} x 2 is not in the monthly total`);
+    eq(await p.textContent("#mp-mins"), CONTRACT.base.minutes + " minutes a month",
+       `${label}: nor in the minutes a month`);
+    eq(await p.$$eval(".mp-l-pack", n => n.length), 0,
+       `${label}: nor among the monthly lines`);
+    eq((await p.textContent("#mp-once")).trim(),
+       `One time: ${packMin}-minute pack \u00d7 2, $${packUsd * 2} (+${packMin * 2} minutes)`,
+       `${label}: a separate one-time line, with the count, price and minutes`);
     eq(await p.$eval("#mp-packnote", e => e.hidden), false,
        `${label}: and now the carry-over note is showing`);
     eq((await p.textContent("#mp-packnote")).trim(), pres.rules.no_carry_over,
@@ -383,8 +384,10 @@ fs.writeFileSync(page_path, built);
        `${label}: packs travel into self-serve too`);
     await openSummary(p);
     await p.click('.mp-cur-b[data-cur="CAD"]');
-    eq(await total(p), "CA$" + (CONTRACT.base.price_cad + packCad * 2),
-       `${label}: and they follow the currency switch`);
+    ok((await p.textContent("#mp-once")).includes("CA$" + packCad * 2),
+       `${label}: and the one-time line follows the currency switch`);
+    ok((await p.getAttribute("#mp-go", "href")).includes("currency=cad"),
+       `${label}: the currency travels in lower case`);
     await p.click('.mp-cur-b[data-cur="USD"]');
     await p.click(step + ' [data-step="-1"]');
     await p.click(step + ' [data-step="-1"]');
@@ -392,6 +395,10 @@ fs.writeFileSync(page_path, built);
        `${label}: back to zero and the total is the base again`);
     eq(await p.$eval("#mp-packnote", e => e.hidden), true,
        `${label}: the note goes away with them`);
+    eq(await p.$eval("#mp-once", e => e.hidden), true,
+       `${label}: and so does the one-time line`);
+    ok((await p.getAttribute("#mp-go", "href")).includes("currency=usd"),
+       `${label}: currency=usd once switched back`);
     ok(!(await p.getAttribute("#mp-go", "href")).includes("minutes="),
        `${label}: and so does the link parameter`);
 
@@ -618,8 +625,12 @@ fs.writeFileSync(page_path, built);
       const after = (await total(q)).trim();
       eq(await q.getAttribute(kb, "aria-pressed"), "true",
          `${want}: and it goes on the line`);
-      ok((await q.getAttribute("#mp-go", "href")).includes("knowledge_base"),
-         `${want}: and travels to checkout`);
+      const kbHref = new URL(await q.getAttribute("#mp-go", "href"));
+      eq(kbHref.searchParams.get("kb"), "1", `${want}: and travels to checkout as kb=1`);
+      ok(!(kbHref.searchParams.get("modules") || "").includes("knowledge_base"),
+         `${want}: not as a module key, which self-serve would drop`);
+      eq(kbHref.searchParams.get("currency"), want.startsWith("CA$") ? "cad" : "usd",
+         `${want}: with the currency showing, lower case`);
       /* NOT in the total. Self-serve and the Dashboard charge it only once
          Amir approves it, so the figure on this page has to be what Stripe
          takes today -- and its +20 minutes are not on the line yet either. */

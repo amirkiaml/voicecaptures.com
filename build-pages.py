@@ -3243,6 +3243,8 @@ MODULAR_CSS = """
 .mp-packnote{margin:-10px 0 14px;font-size:12.5px;line-height:1.5;
   color:var(--muted)}
 .mp-packnote[hidden]{display:none}
+.mp-once{margin:-8px 0 14px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.mp-once[hidden]{display:none}
 .mp-sum .mp-go{width:100%;justify-content:center}
 .mp-go-short{display:none}
 .mp-sum .mp-trial{margin:12px 0 0;font-size:13px;line-height:1.55;
@@ -3335,6 +3337,7 @@ MODULAR_CSS = """
   .mp-sum[data-open="false"] .mp-total b{margin-left:0;font-size:24px}
   .mp-sum[data-open="false"] .mp-mins{display:none}
   .mp-sum[data-open="false"] .mp-packnote{display:none}
+  .mp-sum[data-open="false"] .mp-once{display:none}
   .mp-sum[data-open="false"] .mp-go{order:3;flex:0 0 auto;width:auto;
     margin:0;padding:11px 18px;font-size:14.5px;white-space:nowrap}
   /* The full wording is in the hero and in the opened panel; the collapsed
@@ -3608,6 +3611,7 @@ def _modular_body():
             <b id="mp-total">{_money(b["price"])}</b><small>/mo</small></p>
           <p class="mp-mins" id="mp-mins">{b["minutes"]} minutes a month</p>
           <p class="mp-appr" id="mp-appr" hidden></p>
+          <p class="mp-once" id="mp-once" hidden></p>
           <p class="mp-packnote" id="mp-packnote" hidden>{_NO_CARRY_OVER}</p>
           <a class="btn btn-primary btn-shine mp-go" id="mp-go"
              href="{b["href"]}"><span class="mp-go-long">{b["cta"]}</span><span
@@ -3653,6 +3657,7 @@ MODULAR_SCRIPT = """
   var curBoxes = [].slice.call(document.querySelectorAll(".mp-cur"));
   var steps = [].slice.call(document.querySelectorAll(".mp-step"));
   var packNote = document.getElementById("mp-packnote");
+  var onceEl = document.getElementById("mp-once");
   var MAX_PACKS = 9;
 
   /* Which currency to open in. Canadians are the ones who would otherwise
@@ -3825,11 +3830,10 @@ MODULAR_SCRIPT = """
     }).join(" ");
     apprEl.hidden = !waiting.length;
 
-    /* Minute packs. They are bought per month and do not carry over, so they
-       belong in the month's total rather than in a separate one-off figure --
-       but the note under the total has to say so, and only appears once a
-       pack is actually in there. */
-    var packed = 0;
+    /* Minute packs are a one-time purchase, not part of the monthly bill, so
+       they are a separate line under the total rather than in it. The note
+       that they do not carry over appears once a pack is chosen. */
+    var packed = 0, once = 0, onceMins = 0, onceParts = [];
     steps.forEach(function(st){
       var n = count(st);
       st.setAttribute("data-count", String(n));
@@ -3843,18 +3847,16 @@ MODULAR_SCRIPT = """
       st.querySelector('[data-step="1"]').disabled = n >= MAX_PACKS;
       if (!n) return;
       packed += n;
-      total += amount(st) * n;
-      mins += (parseInt(st.getAttribute("data-min"), 10) || 0) * n;
-      var li = document.createElement("li");
-      li.className = "mp-l-mod mp-l-pack";
-      var name = document.createElement("span");
-      name.textContent = st.getAttribute("data-min") + "-minute pack" +
-        (n > 1 ? " \u00d7 " + n : "");
-      var b = document.createElement("b");
-      b.textContent = money(amount(st) * n);
-      li.appendChild(name); li.appendChild(b);
-      lines.appendChild(li);
+      once += amount(st) * n;
+      onceMins += (parseInt(st.getAttribute("data-min"), 10) || 0) * n;
+      onceParts.push(st.getAttribute("data-min") + "-minute pack" +
+        (n > 1 ? " \u00d7 " + n : ""));
     });
+    onceEl.textContent = packed
+      ? "One time: " + onceParts.join(", ") + ", " + money(once) +
+        " (+" + onceMins + " minutes)"
+      : "";
+    onceEl.hidden = packed === 0;
     packNote.hidden = packed === 0;
 
     countTo(totalEl, total);
@@ -3878,8 +3880,15 @@ MODULAR_SCRIPT = """
        so self-serve gets the basket rather than just the subscription. */
     var packKeys = steps.filter(function(st){ return count(st) > 0; })
       .map(function(st){ return st.getAttribute("data-min") + "x" + count(st); });
+    /* Self-serve reads the knowledge base as kb=1, not as a module key: it is
+       a request, approved later, so it never goes in modules. The currency is
+       the one showing, in lower case (cad / usd), as self-serve expects. */
+    var kb = keys.indexOf("knowledge_base") !== -1;
+    keys = keys.filter(function(k){ return k !== "knowledge_base"; });
     var href = BASE_HREF;
+    href += "&currency=" + cur.toLowerCase();
     if (keys.length) href += "&modules=" + keys.join(",");
+    if (kb) href += "&kb=1";
     if (packKeys.length) href += "&minutes=" + packKeys.join(",");
     go.setAttribute("href", href);
     /* BASE_HREF is the href as the page shipped, so rewriting it here drops
