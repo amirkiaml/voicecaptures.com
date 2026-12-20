@@ -54,6 +54,17 @@ ok(/^CONSENT_VERSION = "demo-gate-/m.test(gatePy),
   ok(!/demo_gate\.enabled\(\)[^\n]*\n?[^\n]*_DEMO_GATE_PRIVACY|_DEMO_GATE_PRIVACY[\s\S]{0,400}?if demo_gate\.enabled/.test(
        fs.readFileSync(path.join(root, "build-pages.py"), "utf8")),
      "and it is not behind the flag, so flipping the gate cannot forget it");
+
+  /* The reminder emails (ops/nurture-emails-brief-2026-12-20.md, sequences A
+     and B) are not sent yet: SELFSERVE_NURTURE is off. The notice goes up
+     first, in this PR, because consent rests on what the person was told
+     when they gave us the address, and a policy written on the day the first
+     email goes out is a policy nobody consented to. */
+  ok(privacy.includes("If you build a demo or talk to our assistant on our " +
+       "website and give us\n  your email, we may send you a few emails about " +
+       "setting up your receptionist.\n  Every email has an unsubscribe link, " +
+       "and we stop as soon as you use it."),
+     "and the reminder-email sentence, word for word");
 }
 
 /* ------------------------------------------------- build with it on --
