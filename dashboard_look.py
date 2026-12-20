@@ -10,10 +10,14 @@ Visual only: see the header of dashboard/site-look.js.
 
 import os
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent
 PAGE = ROOT / "dashboard" / "index.html"
 TAG = '<script src="/dashboard/site-look.js"></script>\n'
+# stamp.py writes the file's hash into the URL (?v=...), so the tag is found
+# with or without one.
+TAG_RE = re.compile(r'<script src="/dashboard/site-look\.js(?:\?v=[0-9a-f]+)?"></script>\n')
 ANCHOR = '<script src="/dashboard/layout-v2.js"></script>'
 
 DEFAULT = True
@@ -42,4 +46,4 @@ def apply(html: str) -> str:
 
 
 def strip(html: str) -> str:
-    return html.replace(TAG, "")
+    return TAG_RE.sub("", html)

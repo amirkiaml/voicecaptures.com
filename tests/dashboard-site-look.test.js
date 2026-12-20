@@ -16,6 +16,9 @@ const ROOT = path.join(__dirname, "..");
 const PAGE = path.join(ROOT, "dashboard", "index.html");
 const original = fs.readFileSync(PAGE);
 const TAG = '<script src="/dashboard/site-look.js"></script>\n';
+/* The URL carries the file's hash (stamp.py), so a browser never keeps an old copy beside a new page. */
+const sha8 = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(ROOT, "dashboard", "site-look.js"))).digest("hex").slice(0, 8);
+const STAMPED = `<script src="/dashboard/site-look.js?v=${sha8}"></script>\n`;
 function build(env) {
   const r = cp.spawnSync("python3", ["build.py"], { cwd: ROOT, env: { ...process.env, ...env }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stdout + r.stderr);
@@ -23,9 +26,9 @@ function build(env) {
 }
 
 console.log("The build flag");
-ok(original.toString().includes(TAG), "the committed page loads site-look.js (on since 20 Dec 2026)");
+ok(original.toString().includes(STAMPED), "the committed page loads site-look.js (on since 20 Dec 2026), stamped with its current hash");
 const on = build({ DASHBOARD_SITE_LOOK: "1" });
-ok(on.includes(TAG + '<script src="/dashboard/layout-v2.js"></script>\n</body>'), "on: one tag, right before layout-v2.js, which stays last");
+ok(on.includes(STAMPED + '<script src="/dashboard/layout-v2.js"></script>\n</body>'), "on: one stamped tag, right before layout-v2.js, which stays last");
 eq(on.split("site-look.js").length - 1, 1, "on: only once");
 const offHtml = build({ DASHBOARD_SITE_LOOK: "0" });
 ok(!offHtml.includes("site-look.js"), "=0: the tag comes out, the way down works");

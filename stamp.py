@@ -26,7 +26,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
-ASSETS = ("talk.js", "attr.js")
+ASSETS = ("talk.js", "attr.js", "dashboard/site-look.js")
 
 # Every image the search index names, found rather than listed: a hand-kept
 # list would quietly stop covering whichever thumbnail was added last.
