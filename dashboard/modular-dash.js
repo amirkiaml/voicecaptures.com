@@ -339,7 +339,18 @@
   function addable(m) {
     if (!m || m.held) return false;
     if (m.can_add === true) return true;
+    /* Asked for and waiting on us: the row stays, with where it has got to
+       in place of the button. Dropping it would be worse than useless --
+       somebody who asked for a knowledge base at checkout would see the
+       thing they asked for simply missing, and ask again. */
+    if (pending(m)) return true;
     return m.why_not === "by_request";
+  }
+
+  /* The API says it twice, as a status and as a reason, and either one on
+     its own is enough to know not to draw a button. */
+  function pending(m) {
+    return !!m && (m.status === "pending" || m.why_not === "pending");
   }
 
   function addRow(m) {
@@ -352,8 +363,16 @@
       (notes.length ? '<span class="v2-add-n">' + esc(notes.join(" \u00b7 ")) + "</span>" : "") +
       "</span>" +
       '<span class="v2-add-p">' + (price ? esc(price) + "/month" : "") + "</span>" +
-      '<button type="button" class="btn-ghost" data-add="' + esc(m.key) + '">' +
-      "Add</button></div>";
+      (pending(m)
+        /* No button: pressing Add again would open a second request for
+           something already in the queue, and the API would refuse it. The
+           label is the API's, because how long they have been waiting and
+           what we promised them is its business, not this page's. */
+        ? '<span class="v2-add-s">' +
+          esc(m.status_label || "Pending approval") + "</span>"
+        : '<button type="button" class="btn-ghost" data-add="' + esc(m.key) +
+          '">Add</button>') +
+      "</div>";
   }
 
   /* Extra email recipients are bought by the new total rather than switched

@@ -87,7 +87,7 @@ console.log("A page that has moved fails the build");
        the patched line: strip() turns it back into the page's own before
        apply() looks for it. */
     ["the call detail", "  if (!last.canSeeRecordings && last.canSeeTranscripts !== true) {"],
-    ["the player", "  const audio = modListen !== null ? modListen"],
+    ["the player", '  const audio = modListen !== null ? ""'],
   ]) {
     fs.writeFileSync(PAGE, original.toString("utf8").replace(gone, "// gone"));
     const b = build({ MODULES_BILLING_VIEW: "1" });
@@ -308,6 +308,35 @@ window.draw = b => {
     eq(await p.$eval("#v2BillBody", e => e.innerHTML), "",
        "a Lite customer: nothing is drawn at all");
     eq(await p.evaluate(() => window.calls.length), 0, "and nothing is fetched");
+    await p.close();
+  }
+
+  console.log("A knowledge base that is already with us");
+  {
+    /* Asked for at checkout or by Add, and waiting on Amir. The row has to
+       stay -- somebody who asked for it would otherwise find it simply
+       missing and ask again -- and it must not be pressable, because a
+       second request for the same thing is one the API refuses. */
+    const PENDING = { ...MODULES, modules: MODULES.modules.map(m =>
+      m.key === "knowledge_base"
+        ? { ...m, can_add: false, why_not: "pending", status: "pending",
+            status_label: "Pending approval (within 24 hours)" }
+        : m) };
+    const { p, errs } = await open({ api: {
+      "/api/dashboard/v2/modules": { status: 200, data: PENDING } } });
+    await p.evaluate(b => window.draw(b), { modular: CA, canManage: true });
+    await settle(p);
+    const row = '[data-row="knowledge_base"]';
+    eq(await p.$$eval(row, n => n.length), 1, "the row is still there");
+    eq(await text(p, row + " .v2-add-s"), "Pending approval (within 24 hours)",
+       "saying where it has got to, in the API's words");
+    eq(await p.$$eval(row + " [data-add]", n => n.length), 0,
+       "and there is no Add button to press again");
+    ok((await text(p, row)).includes("CA$55"), "the price is still shown");
+    /* Everything else on the list is unaffected. */
+    eq(await p.$$eval('[data-row="calendar_booking"] [data-add]', n => n.length), 1,
+       "the other rows still have theirs");
+    eq(errs, [], "no errors");
     await p.close();
   }
 
@@ -545,8 +574,10 @@ window.draw = b => {
     ok(/const modListen = typeof vcModularPremium/.test(fn) &&
        fn.indexOf("const modListen") < fn.indexOf("const tx ="),
        "the hook replaces the player, which is drawn before the transcript");
-    ok(/return note \+ audio \+ tx;/.test(fn),
-       "and the transcript is in what comes back");
+    ok(/return note \+ audio \+ tx \+ \(modListen \|\| ""\);/.test(fn),
+       "and the transcript is in what comes back, with the offer under it");
+    ok(/const audio = modListen !== null \? ""/.test(fn),
+       "nothing is drawn where the player was: the offer is not a player");
   }
 
   /* ------------------------------------------ 5. who the email went to --- */

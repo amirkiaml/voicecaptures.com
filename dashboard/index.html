@@ -1137,12 +1137,12 @@ function renderPremium(c, i) {
     ? `<div class="admin-note">Admin preview — this client doesn't have: ${off.join(", ")}.</div>` : "";
   // No src yet: recording links expire, so a fresh one is fetched when the call is opened.
   const modListen = typeof vcModularPremium === "function" ? vcModularPremium(last, c, i) : null;
-  const audio = modListen !== null ? modListen
+  const audio = modListen !== null ? ""
     : c.has_recording && c.vapi_call_id
     ? `<div class="k">Recording</div>${playerHtml(c, i)}<div class="admin-note" id="aue${i}"></div>` : "";
   const tx = c.vapi_call_id
     ? `<div class="k">Transcript${last.canReview ? " &amp; review" : ""}</div><button class="tx-btn" type="button" data-call="${esc(c.vapi_call_id)}" data-i="${i}">${last.canReview ? "Show transcript &amp; scoring" : "Show transcript"}</button><div id="tx${i}"></div>` : "";
-  return note + audio + tx;
+  return note + audio + tx + (modListen || "");
 }
 
 /* Recording player: play button, waveform (decorative, seeded by the call id),
@@ -2922,14 +2922,20 @@ if ("serviceWorker" in navigator) {
 }
 
 /* The call detail, when transcripts are free but audio is not. No lock, no
-   PREMIUM badge: it is a thing they can add, not a wall. */
-.v2-listen{display:flex;align-items:center;justify-content:space-between;
+   PREMIUM badge: it is a thing they can add, not a wall. It sits under the
+   transcript, which is the thing they came to read. */
+.v2-listen{margin-top:10px;display:flex;align-items:center;justify-content:space-between;
   gap:12px;flex-wrap:wrap;margin:6px 0 2px;font-size:14px}
 
 /* Who an email went to, when it went to more than one person. */
 .msg-to{font-size:13px;margin-top:2px}
 .msg-to summary{cursor:pointer;color:var(--muted)}
 .msg-to ul{margin:4px 0 0;padding-left:18px}
+
+/* A module that is with us for review: where it has got to, where the Add
+   button would be. */
+.v2-add-s{font-size:13px;color:var(--muted);text-align:right;max-width:16em}
+.mod-tag.mod-wait{background:var(--warn-bg,#fdf2d7);color:var(--warn-fg,#7a5b00)}
 
 /* One consent line per tick box, the API's words. */
 .vc-add-consent{display:flex;gap:8px;align-items:flex-start;margin:10px 0;

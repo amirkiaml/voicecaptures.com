@@ -54,12 +54,19 @@
     coming_soon: "Coming soon",
     not_in_country: "Not available in your country yet",
     by_request: "Added from its own card, after a review",
+    /* Only a fallback: a pending row carries the API's own status_label,
+       which says how long we told them it would take. */
+    pending: "Pending approval",
+  };
+
+  var isPending = function (m) {
+    return !!m && (m.status === "pending" || m.why_not === "pending");
   };
 
   function moduleRow(m, chosen) {
     var price = money(m.price);
     var on = chosen.indexOf(m.key) !== -1;
-    var can = m.held || m.can_add;
+    var can = (m.held || m.can_add) && !isPending(m);
     var why = !m.held && m.why_not ? (WHY[m.why_not] || m.why_not) : "";
     var notes = [];
     if (m.bonus_minutes) notes.push("+" + m.bonus_minutes + " minutes");
@@ -75,7 +82,8 @@
       (on ? " checked" : "") + (can ? "" : " disabled") + ">" +
       '<span class="mod-t"><b>' + esc(m.label) + "</b>" +
       (m.held ? ' <span class="mod-tag">On your line</span>' : "") +
-      (why ? ' <span class="mod-tag mod-no">' + esc(why) + "</span>" : "") +
+      (why ? ' <span class="mod-tag' + (isPending(m) ? " mod-wait" : " mod-no") +
+        '">' + esc(isPending(m) ? (m.status_label || why) : why) + "</span>" : "") +
       (m.description ? '<span class="mod-d">' + esc(m.description) + "</span>" : "") +
       (notes.length ? '<span class="mod-n">' + esc(notes.join(" \u00b7 ")) + "</span>" : "") +
       "</span>" +
@@ -84,7 +92,7 @@
       /* Added in place, one at a time, with its price and consent step.
          The tick box beside it is for the slower route: removals and
          several changes in one request. */
-      (!m.held && window.vcAddOns && window.vcAddOns.addable(m)
+      (!m.held && !isPending(m) && window.vcAddOns && window.vcAddOns.addable(m)
         ? '<button type="button" class="btn-ghost mod-add" data-add="' +
           esc(m.key) + '">Add</button>'
         : "") +

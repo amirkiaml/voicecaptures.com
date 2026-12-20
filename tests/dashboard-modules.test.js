@@ -368,6 +368,29 @@ ${withCard ? '<div id="modCard"><div id="modMount"></div></div>' : ""}
     await p.close();
   }
 
+  console.log("A module that is already with us");
+  {
+    /* The knowledge base, asked for and waiting on Amir. The row stays and
+       says where it has got to; neither the Add button nor the tick box
+       offers to ask for it a second time. */
+    const PENDING = JSON.parse(JSON.stringify(CA));
+    const kb = PENDING.modules.find(m => !m.held);
+    kb.held = false; kb.can_add = false; kb.why_not = "pending";
+    kb.status = "pending";
+    kb.status_label = "Pending approval (within 24 hours)";
+    const { p, errs } = await open({ status: 200, data: PENDING });
+    await p.waitForSelector("#modMount li");
+    const row = `[data-key="${kb.key}"]`;
+    eq(await p.$$eval(row, n => n.length), 1, "the row is still drawn");
+    ok((await p.textContent(row)).includes("Pending approval (within 24 hours)"),
+       "with the API's own words for where it has got to");
+    eq(await p.$$eval(row + " .mod-add", n => n.length), 0, "no Add button");
+    eq(await p.$eval(row + " input[type=checkbox]", b => b.disabled), true,
+       "and the tick box cannot ask for it again either");
+    eq(errs, [], "no errors");
+    await p.close();
+  }
+
   await browser.close();
   restore();
   fs.rmSync(tmp, { recursive: true, force: true });
