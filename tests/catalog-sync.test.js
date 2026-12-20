@@ -305,7 +305,11 @@ console.log("An endpoint that is not there");
     ok(page.includes("$21"), "showing the new base price");
   } finally {
     fs.writeFileSync(COPY, saved);
-    cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html"],
+    /* The FAQ is built from the modules catalog too, since the plan grid went:
+       it quotes the pack prices and the trial. Leaving it behind means the
+       next test in the suite reads this test's fixture prices. */
+    cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html",
+                         "faq/index.html"],
       { cwd: root });
     server.kill();
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -316,7 +320,11 @@ console.log("An endpoint that is not there");
   console.log(`\n${pass} checks passed`);
 })().catch(e => {
   fs.writeFileSync(COPY, saved);
-  cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html"], { cwd: root });
+  /* The FAQ is built from the modules catalog too, since the plan grid went:
+       it quotes the pack prices and the trial. Leaving it behind means the
+       next test in the suite reads this test's fixture prices. */
+    cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html",
+                         "faq/index.html"], { cwd: root });
   console.error(e);
   process.exit(1);
 });

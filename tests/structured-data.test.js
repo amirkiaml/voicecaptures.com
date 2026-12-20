@@ -101,8 +101,13 @@ console.log("\nthe pricing page");
   for (const o of svc.offers) {
     ok(["CAD", "USD"].includes(o.priceCurrency),
        `${o.name} is priced in a currency we sell in (${o.priceCurrency})`);
-    ok(html.includes("$" + o.price),
-       `${o.name}'s $${o.price} is the price the page prints`);
+    /* The figure has to be one the page itself carries: printed on it, or on
+       the data-cad / data-usd attribute the currency switch paints from. A
+       price in the markup that is nowhere in the page is a price Google
+       shows and nobody can find. */
+    ok(html.includes("$" + o.price) ||
+       new RegExp(`data-(cad|usd)="${o.price}"`).test(html),
+       `${o.name}'s ${o.price} is a figure the page carries`);
     ok(!o.priceSpecification || o.priceSpecification.priceCurrency === o.priceCurrency,
        `${o.name}: the price specification agrees with the offer's own currency`);
   }

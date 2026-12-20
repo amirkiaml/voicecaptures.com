@@ -3211,6 +3211,12 @@ MODULAR_CSS = """
 .mp-sum-in{background:var(--bg);border:1px solid var(--line);
   border-radius:var(--r-card);padding:var(--s6);
   box-shadow:0 10px 34px rgba(13,23,41,.08)}
+/* The switch beside the headline price. Same control as the one in the
+   summary panel: the price a visitor reads first is the one they most need
+   to know the currency of, and asking them to scroll to the bottom bar to
+   find out is how a Canadian reads $19 and budgets for the wrong number. */
+.mp-cur-top{margin:0 0 10px}
+.mp-base .mp-base-price{margin-top:0}
 .mp-cur{display:inline-flex;gap:0;border:1px solid var(--line);
   border-radius:var(--r-pill);padding:3px;margin-bottom:14px}
 .mp-cur-b{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;
@@ -3360,12 +3366,17 @@ MODULAR_CSS = """
 """
 
 
-def _money(n, cur="USD") -> str:
-    """$19 / CA$26. USD here, where pricing_data.money() is the CAD catalog.
-    Both figures are literals out of the catalog: this page never converts,
-    because a rate in the page is a second price that drifts away from what
-    Stripe charges."""
-    return ("CA$" if cur == "CAD" else "$") + format(int(round(n)), ",")
+def _money(n, cur="USD", sym=False) -> str:
+    """$19 / CA$26, or US$19 / CA$26 with sym. Both figures are literals out
+    of the catalog: this page never converts, because a rate in the page is a
+    second price that drifts away from what Stripe charges.
+
+    sym is for the one price a visitor reads before anything else, beside the
+    switch that changes it. "$19" there means dollars of whichever kind the
+    reader assumes, and the two assumptions are 37% apart."""
+    if cur == "CAD":
+        return "CA$" + format(int(round(n)), ",")
+    return ("US$" if sym else "$") + format(int(round(n)), ",")
 
 
 def _amount(usd, cad) -> str:
@@ -3491,6 +3502,30 @@ def _module_groups() -> str:
     return "".join(out)
 
 
+def _mod(key):
+    """One module out of the published catalog, by key."""
+    for m in MODULES["modules"]:
+        if m["key"] == key:
+            return m
+    raise KeyError(f"no module {key} in the catalog")
+
+
+def _mod_price(key) -> str:
+    """"$25" for a module, in the page's base currency, from the catalog."""
+    return _money(_mod(key)["price"])
+
+
+def _pack_phrases() -> str:
+    """"20 minutes for $20, 50 for $45 and 100 for $80", out of the catalog,
+    so the FAQ cannot promise a pack price the pricing page does not."""
+    parts = [f'{p["minutes"]} minutes for {_money(p["price"])}'
+             if i == 0 else f'{p["minutes"]} for {_money(p["price"])}'
+             for i, p in enumerate(MODULES["packs"])]
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
 def _modular_body():
     """The modular pricing page. Only reachable with the flag on."""
     d = MODULES
@@ -3513,8 +3548,15 @@ def _modular_body():
     the day you need it, turn it off the day you do not.</p>
 
     <div class="mp-base">
-      <p class="mp-base-price" data-role="base" data-usd="{b["price"]}"
-         data-cad="{b["price_cad"]}">{_money(b["price"])}<small>/mo</small></p>
+      <div class="mp-cur mp-cur-top" role="group" aria-label="Currency" hidden>
+        <button type="button" class="mp-cur-b" data-cur="USD"
+                aria-pressed="true">USD</button>
+        <button type="button" class="mp-cur-b" data-cur="CAD"
+                aria-pressed="false">CAD</button>
+      </div>
+      <p class="mp-base-price" data-role="base" data-sym="1"
+         data-usd="{b["price"]}"
+         data-cad="{b["price_cad"]}">{_money(b["price"], sym=True)}<small>/mo</small></p>
       <p class="mp-base-name">{b["name"]}, {b["minutes"]} minutes a month</p>
       <ul class="mp-does">{does}</ul>
       <span class="mp-in">Always included</span>
@@ -3606,7 +3648,9 @@ MODULAR_SCRIPT = """
   var APPROVAL_LINE = "@@APPROVAL_LINE@@";
   var minsEl = document.getElementById("mp-mins");
   var go = document.getElementById("mp-go");
-  var curBox = document.getElementById("mp-cur");
+  /* Two of them now: one beside the headline price, one in the summary
+     panel. They are the same control, so they move together. */
+  var curBoxes = [].slice.call(document.querySelectorAll(".mp-cur"));
   var steps = [].slice.call(document.querySelectorAll(".mp-step"));
   var packNote = document.getElementById("mp-packnote");
   var MAX_PACKS = 9;
@@ -3651,7 +3695,7 @@ MODULAR_SCRIPT = """
 
   // Both switches only work with script running, so they ship hidden and are
   // revealed here rather than sitting there inert.
-  curBox.hidden = false;
+  curBoxes.forEach(function(box){ box.hidden = false; });
   peek.hidden = false;
   // The folded line list on mobile. Hidden to start, and hidden only while
   // the narrow layout is on -- the desktop rail always shows it.
@@ -3673,8 +3717,8 @@ MODULAR_SCRIPT = """
   function amount(el){
     return parseFloat(el.getAttribute(cur === "CAD" ? "data-cad" : "data-usd")) || 0;
   }
-  function money(n){
-    return (cur === "CAD" ? "CA$" : "$") + String(Math.round(n)).replace(
+  function money(n, sym){
+    return (cur === "CAD" ? "CA$" : sym ? "US$" : "$") + String(Math.round(n)).replace(
       /\\B(?=(\\d{3})+(?!\\d))/g, ",");
   }
   function chosen(){
@@ -3729,7 +3773,7 @@ MODULAR_SCRIPT = """
     });
     [].forEach.call(document.querySelectorAll('[data-role="base"]'), function(el){
       var small = el.querySelector("small");
-      el.textContent = money(amount(el));
+      el.textContent = money(amount(el), el.hasAttribute("data-sym"));
       if (small) el.appendChild(small);
     });
     [].forEach.call(document.querySelectorAll('[data-role="pack"]'), function(el){
@@ -3882,13 +3926,15 @@ MODULAR_SCRIPT = """
     });
   });
 
-  [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(btn){
+  curBoxes.forEach(function(box){
+  [].forEach.call(box.querySelectorAll(".mp-cur-b"), function(btn){
     btn.addEventListener("click", function(){
       var picked = btn.getAttribute("data-cur");
       setCurrency(picked);
       remember(picked);          // an explicit choice, so keep it
       render();
     });
+  });
   });
 
   /* A choice, once made, should survive the visit. Only an explicit tap is
@@ -3913,9 +3959,11 @@ MODULAR_SCRIPT = """
 
   function setCurrency(next){
     cur = next;
-    [].forEach.call(curBox.querySelectorAll(".mp-cur-b"), function(o){
-      o.setAttribute("aria-pressed",
-        o.getAttribute("data-cur") === next ? "true" : "false");
+    curBoxes.forEach(function(box){
+      [].forEach.call(box.querySelectorAll(".mp-cur-b"), function(o){
+        o.setAttribute("aria-pressed",
+          o.getAttribute("data-cur") === next ? "true" : "false");
+      });
     });
     shown = null;              // snap, never roll across currencies
   }
@@ -4421,18 +4469,16 @@ FAQ_GROUPS = [
          "ringing through to you. You set that with your forwarding, not your "
          "plan &mdash; 24/7, after-hours and overflow all work the same way."),
         ("Can I cancel anytime?",
-         "A monthly plan is month to month with no contract: cancel and forwarding "
-         "reverts to your own phone the same day. An annual plan runs to the end of "
-         "its term \u2014 it stops renewing, your line keeps answering until then, "
-         "and unused months are not refunded."),
+         "Yes. The line is month to month with no contract: cancel and "
+         "forwarding reverts to your own phone the same day. Add-ons work the "
+         "same way \u2014 turn one off from your dashboard and it stops at the "
+         "end of the month you are in."),
         ("What happens after the trial?",
-         f"The trial is "
-         f"{pricing_data.PLANS['personal']['trial']['days']} days on "
-         f"{pricing_data.PLANS['personal']['name']} and "
-         f"{pricing_data.PLANS['business_lite']['trial']['days']} days on "
-         f"Business, with a card on file. Your plan starts the day after it "
-         f"ends, and we email you a reminder before then. Cancel before it "
-         f"ends and you pay nothing."),
+         f"The trial is {MODULES['base']['trial_days']} days, up to "
+         f"{MODULES['base']['trial_minutes_cap']} minutes, with a card on "
+         f"file, and whatever you add is included in it. Your line starts "
+         f"charging the day after it ends, and we email you a reminder before "
+         f"then. Cancel before it ends and you pay nothing."),
     ]),
     ("Plans and minutes", [
         ("What counts as a minute?",
@@ -4440,23 +4486,24 @@ FAQ_GROUPS = [
         ("What if I go over?",
          f"We text and email you at "
          f"{pricing_data.CATALOG['alerts']['warn_pct']}% of your minutes, and "
-         f"again at {pricing_data.CATALOG['alerts']['stop_pct']}%. Extra minutes "
-         f"come in packages, bought from your dashboard: "
-         f"{_package_phrases()}. "
-         f"{pricing_data.CATALOG['rules']['business_never_stops']} "
-         f"{pricing_data.CATALOG['rules']['personal_out_of_minutes']} "
-         f"There is no per-minute overage and no surprise charge."),
+         f"again at {pricing_data.CATALOG['alerts']['stop_pct']}%. More minutes "
+         f"come in packs, bought from your dashboard: {_pack_phrases()}. "
+         f"{_NO_CARRY_OVER} Some add-ons bring minutes of their own: calendar "
+         f"booking adds "
+         f"{_mod('calendar_booking')['bonus_minutes']} a month. Past your "
+         f"minutes without a pack, callers hear a short message that you "
+         f"cannot take the call right now. There is no per-minute overage and "
+         f"no surprise charge."),
         ("I have more than one location. How does pricing work?",
-         "Each plan covers one location. For two or more that is Enterprise: book "
-         "a call and we will quote one price for all of them, on one account and "
-         "one bill."),
+         "Each line covers one location. For two or more, book a call: we will "
+         "quote one price for all of them, on one account and one bill."),
         ("Is live booking included?",
-         f"It comes with Business Lite and up, and it is rolling out now: Google "
-         f"Calendar first, with Outlook and Apple coming soon. "
-         f"{pricing_data.PLANS['business_lite']['name']} books into "
-         f"{pricing_data.PLANS['business_lite']['calendars']} calendar, "
-         f"{pricing_data.PLANS['business_pro']['name']} up to "
-         f"{pricing_data.PLANS['business_pro']['calendars']}."),
+         f"It is an add-on: calendar booking, {_mod_price('calendar_booking')} "
+         f"a month, which also brings "
+         f"{_mod('calendar_booking')['bonus_minutes']} minutes a month with "
+         f"it. It books into Google Calendar today, with Outlook and Apple "
+         f"coming soon, so if you keep your diary in Outlook it is worth "
+         f"waiting."),
     ]),
     ("Data and privacy", [
         ("Where is my call data stored?",
@@ -4467,16 +4514,17 @@ FAQ_GROUPS = [
          "30 days to clear its backups. Our <a href=\"/privacy/\">Privacy Policy</a> sets "
          "out the detail."),
         ("What do you keep, and for how long?",
-         f"Call history, recordings and transcripts are kept for "
-         f"{pricing_data.PLANS['personal']['retention_days']} days on "
-         f"{pricing_data.PLANS['personal']['name']} and "
-         f"{pricing_data.PLANS['business_lite']['name']}, and "
-         f"{pricing_data.PLANS['business_pro']['retention_days']} days on "
-         f"{pricing_data.PLANS['business_pro']['name']}. Longer history is an "
-         f"add-on. For clinics we recommend staying at "
-         f"{pricing_data.PLANS['personal']['retention_days']} days &mdash; on a "
-         f"patient-facing line, keeping less is the safer setting, not a worse "
-         f"one."),
+         f"Call history and transcripts are kept for "
+         f"{pricing_data.PLANS['personal']['retention_days']} days. Longer is "
+         f"an add-on: {_mod('history_90')['name'].lower()} at "
+         f"{_mod_price('history_90')} a month, or "
+         f"{_mod('history_365')['name'].lower()} at "
+         f"{_mod_price('history_365')} a month, one or the other. Audio is "
+         f"kept only with the audio recordings add-on, at "
+         f"{_mod_price('audio_recordings')} a month. For clinics we recommend "
+         f"staying at {pricing_data.PLANS['personal']['retention_days']} days "
+         f"&mdash; on a patient-facing line, keeping less is the safer "
+         f"setting, not a worse one."),
         ("How do you handle patient information?",
          "Our assistant collects only contact details and the general reason for the "
          "call. Recording is off by default for clinics, and transcripts are deleted "
@@ -5751,17 +5799,23 @@ def _modular_ld():
         "serviceType": "AI answering service",
         "provider": {"@id": "https://voicecaptures.com/#org"},
         "areaServed": AREA_SERVED,
+        # CAD, as every other offer on this site is, and as the rest of the
+        # structured data is: we are a Canadian company and the page prints
+        # the Canadian price to anyone the switch reads as Canadian. The USD
+        # figure is the same price in the other currency, not a second offer,
+        # and a result that says "$19" to a Canadian searcher undersells the
+        # line by a third before they ever reach the page.
         "offers": [{
             "@type": "Offer",
             "name": b["name"],
-            "price": str(b["price"]),
-            "priceCurrency": "USD",
+            "price": str(b["price_cad"]),
+            "priceCurrency": "CAD",
             "url": "https://voicecaptures.com/pricing/",
             "availability": "https://schema.org/InStock",
             "priceSpecification": {
                 "@type": "UnitPriceSpecification",
-                "price": str(b["price"]),
-                "priceCurrency": "USD",
+                "price": str(b["price_cad"]),
+                "priceCurrency": "CAD",
                 "billingDuration": 1,
                 "billingIncrement": 1,
                 "unitCode": "MON",
