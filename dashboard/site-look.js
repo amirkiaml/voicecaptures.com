@@ -1,8 +1,8 @@
 /* The dashboard in the website's look: the palette, type, cards and buttons
  * of /pricing and the home page.
  *
- * Behind the DASHBOARD_SITE_LOOK build flag (default off): the committed page
- * does not reference this file unless the flag is on.
+ * Behind the DASHBOARD_SITE_LOOK build flag, on since 20 Dec 2026
+ * (DASHBOARD_SITE_LOOK=0 python3 build.py takes the tag out again).
  *
  * Visual only. Nothing here calls the API, changes what a button does, or
  * writes a word: every label, price and sentence on the page is the one the
@@ -105,6 +105,22 @@
       "background:linear-gradient(100deg,var(--sl-blue) 0%,#5B9BFF 48%,var(--sl-blue) 100%);background-size:220% 100%}",
     B + " .dv2-manage:hover:not(:disabled){background:var(--sl-blue-dk)}",
     "html.dv2.sl #dv2-billing:has(#v2Modular):has(#dv2BillBar:not([hidden])) #v2Manage{display:none}",
+    /* When the top bar is not drawn (admin view), "Your plan" keeps its
+       button: the same pill. */
+    B + " #v2Portal{border-radius:var(--sl-pill);border:0;color:#fff;font-weight:700;padding:13px 24px;" +
+      "background:linear-gradient(100deg,var(--sl-blue) 0%,#5B9BFF 48%,var(--sl-blue) 100%);background-size:220% 100%}",
+    B + " #v2Portal:hover:not(:disabled){background:var(--sl-blue-dk)}",
+
+    /* Receipts ("Billing"): a ruled list, View as a small pill link. */
+    B + " .sl-receipts .v2-row{padding:10px 0;margin:0;border-bottom:1px solid var(--line);font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
+    B + " .sl-receipts .v2-row:last-child{border-bottom:0}",
+    B + " .sl-receipts .v2-row a{margin-left:auto;font-size:13px;font-weight:700;text-decoration:none;color:var(--sl-blue);border:2px solid var(--sl-blue);" +
+      "border-radius:var(--sl-pill);padding:5px 14px}",
+    B + " .sl-receipts .v2-row a:hover{background:var(--sl-fblue)}",
+
+    /* The same sentence twice: kept in the summary panel, not repeated
+       under the cards. Only hidden when the panel really carries it. */
+    B + " .sl-dup{display:none}",
 
     "@media (max-width:640px){" + B + " .sl-grid{grid-template-columns:1fr}" + B + " #v2Modular{padding:18px}" + B + " #v2Modular .v2-total .sl-amt{font-size:28px}}",
     "@media (prefers-reduced-motion:reduce){" + B + " .sl-grid>.v2-add-row,.sl-grid>.v2-add-row:hover{transform:none;transition:none}}",
@@ -178,10 +194,29 @@
 
   /* The class goes on only once the V2 layout is on (html.dv2), so a page
      that is not V2 keeps exactly the classes it had. */
+  /* Classes only: which section is the receipts list, and which sentence
+     under the cards repeats one in the summary panel. No words change. */
+  function marks() {
+    var body = document.getElementById("v2BillBody");
+    var mod = document.getElementById("v2Modular");
+    if (!body || !mod) return;
+    [].forEach.call(body.querySelectorAll(":scope > .v2-sec"), function (sec) {
+      var h = sec.querySelector(":scope > .v2-h");
+      if (h && h.textContent.trim() === "Billing" && !sec.classList.contains("sl-receipts"))
+        sec.classList.add("sl-receipts");
+    });
+    var said = mod.textContent.replace(/\s+/g, " ");
+    [].forEach.call(document.querySelectorAll("#v2Add > .v2-row.muted"), function (r) {
+      var t = r.textContent.replace(/\s+/g, " ").trim();
+      var dup = !!t && said.indexOf(t) !== -1;
+      if (dup !== r.classList.contains("sl-dup")) r.classList.toggle("sl-dup", dup);
+    });
+  }
+
   function each() {
     if (!root.classList.contains("dv2")) return;
     if (!root.classList.contains("sl")) root.classList.add("sl");
-    group(); total();
+    group(); total(); marks();
   }
 
   function start() {
@@ -195,5 +230,5 @@
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start);
 
-  window.vcSiteLook = { GROUPS: GROUPS, group: group, total: total };
+  window.vcSiteLook = { GROUPS: GROUPS, group: group, total: total, marks: marks };
 })();
