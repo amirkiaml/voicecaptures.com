@@ -1126,9 +1126,7 @@ function renderPremium(c, i) {
   if (!last) return "";
   const reviewBtn = last.canReview && c.vapi_call_id
     ? `<div class="k">Call review</div><button class="tx-btn" type="button" data-call="${esc(c.vapi_call_id)}" data-i="${i}">Show scoring &amp; tool calls</button><div id="tx${i}"></div>` : "";
-  const modLock = typeof vcModularPremium === "function" ? vcModularPremium(last, c, i) : null;
-  if (modLock !== null) return reviewBtn + modLock;
-  if (!last.canSeeRecordings) {
+  if (!last.canSeeRecordings && last.canSeeTranscripts !== true) {
     const lock = c.has_recording ? `<div class="locked"><span class="pbadge">PREMIUM</span>
       <span>🔒 Listen to this call and read the full transcript.</span>
       <a href="mailto:hello@voicecaptures.com?subject=Premium%20recordings%20%26%20transcripts">Upgrade</a></div>` : "";
@@ -1138,7 +1136,9 @@ function renderPremium(c, i) {
   const note = last.isAdmin && off.length
     ? `<div class="admin-note">Admin preview — this client doesn't have: ${off.join(", ")}.</div>` : "";
   // No src yet: recording links expire, so a fresh one is fetched when the call is opened.
-  const audio = c.has_recording && c.vapi_call_id
+  const modListen = typeof vcModularPremium === "function" ? vcModularPremium(last, c, i) : null;
+  const audio = modListen !== null ? modListen
+    : c.has_recording && c.vapi_call_id
     ? `<div class="k">Recording</div>${playerHtml(c, i)}<div class="admin-note" id="aue${i}"></div>` : "";
   const tx = c.vapi_call_id
     ? `<div class="k">Transcript${last.canReview ? " &amp; review" : ""}</div><button class="tx-btn" type="button" data-call="${esc(c.vapi_call_id)}" data-i="${i}">${last.canReview ? "Show transcript &amp; scoring" : "Show transcript"}</button><div id="tx${i}"></div>` : "";

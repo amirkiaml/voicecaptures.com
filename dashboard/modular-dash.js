@@ -141,22 +141,28 @@
   /* ------------------ 4. transcripts free, Listen is paid ------------------ */
 
   /* Every line with a plan key reads its transcripts; audio stays behind the
-     Audio recordings module. Returns the HTML for the locked half of the
-     call detail, or null to leave renderPremium exactly as it was.
-     `canSeeTranscripts` absent (the API before launch) returns null too. */
+     Audio recordings module. This draws what goes where the player would be
+     on a line that has transcripts and not audio, and nothing at all for
+     anyone else, so the page's own code runs for them.
+
+     The price comes from `audioAddOn` on /api/dashboard, which the API sends
+     only when the add-on is the thing standing between them and the audio.
+     Without it there is a line and no button: a customer who cannot add it
+     from here is told why the player is missing rather than being sold
+     something, and never handed a mailto. */
   function premium(last, c) {
     if (!last || last.canSeeTranscripts !== true) return null;
     if (last.canSeeRecordings) return null;      // the player draws as usual
-    if (!c || !c.has_recording) return "";       // nothing to offer
-    var d = cache && cache.__value;
-    var mod = moduleByKey(d, "audio_recordings");
-    if (!mod || mod.held || mod.can_add !== true) return "";
-    var price = money(mod.price);
-    return '<div class="v2-listen"><span>Listen to your calls: ' +
-      esc(mod.label || "Audio recordings") +
-      (price ? ", " + esc(price) + "/month" : "") + "</span>" +
-      '<button type="button" class="btn-ghost" data-add="audio_recordings">' +
-      "Add</button></div>";
+    if (!c || !c.has_recording) return "";       // nothing to listen to
+    var add = last.audioAddOn;
+    if (!add || !add.module) {
+      return '<div class="v2-listen"><span>Listen to this call: audio ' +
+        "recordings are an add-on.</span></div>";
+    }
+    return '<div class="v2-listen"><span>Listen to this call: ' +
+      esc(add.text || add.label || "Audio recordings") + "</span>" +
+      '<button type="button" class="btn-ghost" data-add="' + esc(add.module) +
+      '">Add</button></div>';
   }
 
   /* ---------------- 5. who an email actually went to ---------------- */
