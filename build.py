@@ -285,6 +285,7 @@ def stamp_assets() -> None:
 import demo_gate
 import announcements
 import billing_modular
+import dashboard_look
 import dashboard_modules
 import testimonials
 
@@ -447,6 +448,21 @@ def main():
         if after != before:
             page.write_text(after, encoding="utf-8")
         print("  dashboard/index.html  (DASHBOARD_MODULES on)")
+
+    # The website's look on the dashboard (one page at a time). Off removes
+    # the tag again, like MODULES_BILLING_VIEW.
+    page = dashboard_look.PAGE
+    before = page.read_text(encoding="utf-8")
+    if dashboard_look.enabled():
+        try:
+            after = dashboard_look.apply(before)
+        except dashboard_look.PatchProblem as e:
+            sys.exit(f"DASHBOARD_SITE_LOOK: {e}")
+        print("  dashboard/index.html  (DASHBOARD_SITE_LOOK on)")
+    else:
+        after = dashboard_look.strip(before)
+    if after != before:
+        page.write_text(after, encoding="utf-8")
 
     for key, meta in PAGES.items():
         folder = ROOT / meta["slug"]

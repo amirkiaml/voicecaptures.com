@@ -30,6 +30,7 @@ repo. Suggested order, least coupled first:
 | 4 | `DASHBOARD_MODULES` | the Dashboard's `DASHBOARD_MODULES` |
 | — | `DEMO_GATE` | **already on, 17 Dec 2026** |
 | 6 | `MODULAR_PRICING` | the backend selling modules, and Stripe prices |
+| 7 | `DASHBOARD_SITE_LOOK` | nothing outside this repo (visual only) |
 
 `MODULAR_PRICING` is last because it is the only one a visitor cannot miss.
 
@@ -251,6 +252,31 @@ rather than rebuilding, because it moves eight files at once and a revert puts
 all eight back together.
 
 ---
+
+## 7. `DASHBOARD_SITE_LOOK` — the dashboard in the website's look
+
+```bash
+DASHBOARD_SITE_LOOK=1 python3 build.py
+git add -A && git commit -m "Dashboard site look on" && git push
+```
+
+**What moves:** one `<script>` tag for `dashboard/site-look.js` goes into
+`dashboard/index.html`, just ahead of `layout-v2.js`. It is visual only: no
+request, no new words, every button doing what it did. It is built one page
+at a time; so far **Billing**, for a customer on modules only: the /pricing
+palette and type, the "Add to your line" rows grouped as /pricing groups them
+(price and Add on each card), "What you pay for" as the /pricing summary
+panel, and one "Manage my plan" (the one at the top). Legacy clients, Lite and
+Pro customers and CReATe have no modular card, so their Billing is unchanged
+(the test compares it pixel for pixel).
+
+**What it needs first:** nothing outside this repo.
+
+**Check it worked:** The BBQ's Billing shows the grouped cards; Over The
+Vines' Billing looks exactly as before.
+
+**Roll back:** `DASHBOARD_SITE_LOOK=0 python3 build.py` (or `git revert`): the
+tag comes out again and the page is byte for byte the committed one.
 
 ## /demo/ is a redirect, not a 301
 
