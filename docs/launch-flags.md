@@ -72,10 +72,11 @@ git add -A && git commit -m "Review ask on" && git push
 after `loadV2()`. Both dashboards, modular and legacy: the same page serves
 both and both are asked on the same terms.
 
-**What it needs first:** the Dashboard's own `FEATURE_REVIEW_REWARD` and the
-three routes in `docs/review-reward-contract.md`. Until they answer, the GET
-is a 404 and the page draws nothing, so turning this on early is harmless and
-pointless in equal measure.
+**What it needs first:** the Dashboard's own `FEATURE_REVIEW_REWARD`. The
+three routes are live (TorontoLeads #308) and the client is written against
+them (`docs/review-reward-contract.md`). While that flag is off every GET is
+a 404 and the page draws nothing, so the two can be turned on in either
+order.
 
 **Check it worked:** `git diff --stat` shows `dashboard/index.html`, and the
 page has one `<!--review-reward:start-->` marker.

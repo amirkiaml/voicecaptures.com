@@ -32,10 +32,12 @@ ROOT = pathlib.Path(__file__).resolve().parent
 PAGE = ROOT / "dashboard" / "index.html"
 CLIENT = "/dashboard/review-reward.js"
 
-#: Off until the Dashboard's own FEATURE_REVIEW_REWARD is on and the
-#: endpoints in docs/review-reward-contract.md answer. With it off the GET is
-#: a 404 and the client draws nothing, so turning this on early is safe --
-#: but there is no point to it either.
+#: The routes are live (TorontoLeads #308) and the client matches them, so
+#: this can go on whenever the Dashboard's own FEATURE_REVIEW_REWARD does.
+#: Still off here, because a flag that turns a thing on belongs to whoever is
+#: watching when it does. With it off the page is byte for byte what it is;
+#: with it on and the Dashboard's off, every GET is a 404 and the page draws
+#: nothing, so neither order breaks anything.
 DEFAULT = False
 
 
