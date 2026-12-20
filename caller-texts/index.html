@@ -309,19 +309,9 @@ html.rv-on .rv.rv-in.rv-s6{transition-delay:.35s}
 .btn-dark:hover{background:#0D1729}
 .btn-sm{font-size:15px; padding:13px 22px; min-height:46px; white-space:nowrap}
 .beta{font-style:normal; font-weight:700; font-size:.78em; opacity:.72; margin-left:3px}
-/* The beta tag. A corner pill rather than a parenthetical, so it never changes
-   the button's width or pushes its label off centre: it is positioned out of
-   flow, and the ring is the page background so it reads as a tag sitting on
-   the edge. The button keeps the full wording in its aria-label, so screen
-   readers still hear "beta"; the tag itself is decorative. */
+/* Kept from the beta tag that used to hang off this button: .spark and the
+   shine are positioned against it. */
 .btn{position:relative}
-.beta-tag{position:absolute; top:-7px; right:-5px; z-index:1;
-  padding:2px 6px; border-radius:var(--r-pill);
-  background:rgba(13,23,41,.92); color:#fff;
-  font-size:10px; font-weight:800; line-height:1.1; letter-spacing:.06em;
-  text-transform:uppercase; white-space:nowrap; pointer-events:none;
-  box-shadow:0 1px 3px rgba(13,23,41,.28)}
-
 /* ---- nav ---- */
 header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px solid var(--line)}
 .bar{max-width:1280px; margin:0 auto; padding:var(--s3) var(--s6);
@@ -478,11 +468,6 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
 .mega{position:absolute; left:0; right:0; top:100%; background:#fff;
   border-bottom:1px solid var(--line); border-top:1px solid var(--line)}
 .mega[hidden]{display:none}
-/* The beta mark sits inside the row's title rather than beside the link, so
-   it wraps with the words instead of hanging off the end. */
-.mg-beta{display:inline-block; margin-left:7px; padding:1px 6px; border-radius:999px;
-  background:var(--ink); color:#fff; font-size:10px; font-weight:800;
-  letter-spacing:.04em; text-transform:uppercase; vertical-align:2px}
 /* Win-back is a different purchase from the receptionist -- outbound, quoted
    on a call -- so it carries the violet its own cards already use rather than
    reading as one more feature of the same thing. */
@@ -534,6 +519,18 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
    the label shortens and the padding tightens. The full wording is still in
    the burger panel. */
 .cta-s{display:none}
+/* "Takes 2 minutes" under the label, in the same pill. The bar is measured
+   to the pixel at the narrow end (see the note above), so the note is the
+   first thing to go: below 1200, where the burger appears and the bar is
+   already tight, the button is the label alone and the hero button on the
+   page carries the note instead. */
+.cta-t{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15}
+.cta-sub{display:none; font-size:10.5px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; opacity:.78; margin-top:2px}
+@media(min-width:1200px){
+  .btn-sm:has(.cta-sub){padding-top:9px; padding-bottom:9px}
+  .cta-sub{display:block}
+}
 @media(max-width:520px){
   .brand span{display:none}
   .btn-sm{font-size:14px; padding:13px 14px; min-height:46px}
@@ -601,8 +598,20 @@ html.mnav-open .vc-bubble{display:none}
 /* Both buttons the same width, set by whichever label is longer, so neither
    reads as the smaller option. A grid rather than two min-widths: the widths
    follow the copy, so editing a label cannot leave them mismatched. */
+/* The button and what it costs to try, as one column: "Takes 2 minutes" is
+   the question somebody asks before pressing it, so it is answered under the
+   button rather than three paragraphs down. The header carries the same note
+   and drops it at narrow widths, where the bar has no room; this one is on
+   the page itself, so it stays at every width. */
+.cta-stack{display:inline-flex; flex-direction:column; align-items:center; gap:6px}
+.cta-stack .btn{width:100%}
+.cta-note{font-size:11px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--muted)}
 .hero-cta{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
-  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8)}
+  width:max-content; max-width:100%; gap:var(--s3); margin-top:var(--s8);
+  /* The primary button now has a note under it. Without this the ghost
+     button beside it stretches to cover both and stands a line taller. */
+  align-items:start}
 .hero-cta .btn{width:100%}
 /* Stacked on a phone, where equal width means full width. */
 @media (max-width:560px){
@@ -2119,7 +2128,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
         <span class="sales-w">Sales:</span><span class="sales-addr">sales@voicecaptures.com</span>
       </a>
       <a class="login" href="/login">Log in</a>
-      <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant (beta)"><span class="cta-l">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></span><span class="cta-s">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></span></a>
+      <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant"><span class="cta-t"><span class="cta-l">Build your assistant</span><span class="cta-s">Build assistant</span><small class="cta-sub">Takes 2 minutes</small></span></a>
       <button type="button" class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mnav">
         <span></span><span></span><span></span>
       </button>
@@ -2129,7 +2138,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   <div class="mega" id="m-recep" hidden>
     <div class="mega-in">
       <div class="mega-grid">
-        <a class="mg" href="/demo/?src=nav"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 15zm6-3.5a6 6 0 01-5 5.92V21h-2v-3.58a6 6 0 01-5-5.92h2a4 4 0 008 0z"/></svg></i><span><b>Build your assistant <span class="mg-beta">Beta</span></b><em>Hear it answer as your own business, in about 30 seconds</em></span></a>
+        <a class="mg" href="/demo/?src=nav"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 15zm6-3.5a6 6 0 01-5 5.92V21h-2v-3.58a6 6 0 01-5-5.92h2a4 4 0 008 0z"/></svg></i><span><b>Build your assistant</b><em>Hear it answer as your own business, in about 30 seconds</em></span></a>
         <a class="mg" href="/playground/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2h10V2h2v2h3v18H2V4h3V2zM4 9v11h16V9zm3 2h4v4H7z"/></svg></i><span><b>Call the demo line</b><em>Book yourself in on the phone and watch it land</em></span></a>
         <a class="mg" href="/faq/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-2h2zm1.8-7.1-.9.9A2.5 2.5 0 0013 13h-2v-.5a3 3 0 01.9-2.1l1.2-1.2A1.6 1.6 0 1010.4 8h-2a3.6 3.6 0 117.4 1.9z"/></svg></i><span><b>Common questions</b><em>Setup, numbers, data and cancelling</em></span></a>
         <a class="mg mg-wb" href="/win-back/"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2v6h-2V5.4l-5.3 5.3-1.4-1.4L16.6 4H14V2zM4 6h6v2H6v10h10v-4h2v6H4z"/></svg></i><span><b>Win-back campaigns</b><em>We call your past customers and book them back in</em></span></a>
@@ -2253,7 +2262,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
       <div class="mnav-foot">
         <a class="mnav-act" href="/login"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm-9 9a9 9 0 0118 0z"/></svg></i>Log in</a>
         <a class="mnav-act" href="mailto:sales@voicecaptures.com"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm1.4 2L12 12.2 19.6 7H4.4z"/></svg></i>Sales</a>
-        <a class="btn btn-primary" href="/demo/?src=nav" aria-label="Build your assistant (beta)">Build assistant<span class="beta-tag" aria-hidden="true">Beta</span></a>
+        <a class="btn btn-primary" href="/demo/?src=nav" aria-label="Build your assistant">Build assistant</a>
       </div>
     </div>
   </div>
@@ -2325,7 +2334,7 @@ any caller texts on for a clinic.</p>
         <a class="brand" href="/" aria-label="VoiceCaptures home"><img src="/logo-mark.png" width="390" height="174" alt=""><span>VoiceCaptures</span></a>
         <p>An AI receptionist that answers on your existing number, books into your
         calendar and texts you the details.</p>
-        <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant (beta)">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></a>
+        <a class="btn btn-primary btn-sm" href="/demo/?src=preview" aria-label="Build your assistant">Build your assistant</a>
         <dl class="fmeta">
           <dd><a href="tel:+16476921081">(647)&nbsp;692-1081</a> &middot; demo line</dd>
           <dd><a href="mailto:hello@voicecaptures.com">hello@voicecaptures.com</a></dd>

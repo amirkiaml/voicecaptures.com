@@ -4730,7 +4730,7 @@ PLAYGROUND_BODY = f"""<section class="pr-hero">
     assistant from your own website in about 30 seconds, or talk to us about
     putting it on your real line.</p>
     <p class="btns" style="margin-top:var(--s8)">
-      <a class="btn btn-primary" href="/demo/?src=playground">Build your assistant<span class="beta-tag" aria-hidden="true">Beta</span></a>
+      <a class="btn btn-primary" href="/demo/?src=playground">Build your assistant</a>
       <a class="btn btn-ghost" href="{CAL30}" target="_blank" rel="noopener">Book a 30-minute call</a>
     </p>
   </div>
@@ -6056,11 +6056,13 @@ def main():
             cur_pricing=' aria-current="page"' if slug == "pricing" else "",
             cal=CAL30 if slug == "about" else CAL,
             cta="" if slug in ("win-back", "demo") else
-                ('<a class="btn btn-primary nav-cta demo-cta" href="' + DEMO_PAGE + '?src=nav" aria-label="Build your assistant (beta)">'
+                ('<a class="btn btn-primary nav-cta demo-cta" href="' + DEMO_PAGE + '?src=nav" aria-label="Build your assistant">'
                  '<span class="spark" aria-hidden="true"></span>'
                  '<span class="demo-cta-t"><span><span class="dc-full">Build your assistant</span>'
-                 '<span class="dc-min">Build <span class="dc-y">your </span>assistant</span> <span class="beta-tag" aria-hidden="true">Beta</span></span>'
-                 '<small>in seconds</small></span></a>'),
+                 '<span class="dc-min">Build <span class="dc-y">your </span>assistant</span></span>'
+                 # Dropped below 1021px by the rule above: the bar has no
+                 # room for it, and the hero button carries the same note.
+                 '<small>Takes 2 minutes</small></span></a>'),
             cur_winback=' aria-current="page"' if slug == "win-back" else "",
             cur_careers=' aria-current="page"' if slug == "careers" else "",
         )
