@@ -60,6 +60,29 @@ way to test it: run the build, see `index.html` unchanged.
 rollback — remove it from `reviews/approved.json` and rebuild, and the section
 disappears by itself when the last one goes.
 
+## 1b. `REVIEW_REWARD` — the review ask on the dashboard
+
+```bash
+REVIEW_REWARD=1 python3 build.py
+git add -A && git commit -m "Review ask on" && git push
+```
+
+**What moves:** a mount, a stylesheet and a `<script>` tag in
+`dashboard/index.html`, above every card, plus one `loadReviewAsk()` call
+after `loadV2()`. Both dashboards, modular and legacy: the same page serves
+both and both are asked on the same terms.
+
+**What it needs first:** the Dashboard's own `FEATURE_REVIEW_REWARD` and the
+three routes in `docs/review-reward-contract.md`. Until they answer, the GET
+is a 404 and the page draws nothing, so turning this on early is harmless and
+pointless in equal measure.
+
+**Check it worked:** `git diff --stat` shows `dashboard/index.html`, and the
+page has one `<!--review-reward:start-->` marker.
+
+**Roll back:** `REVIEW_REWARD=0 python3 build.py`, which takes a published ask
+back out, then commit. Or `git revert`.
+
 ## 2. `ANNOUNCEMENTS` — product news on the legacy dashboard
 
 ```bash

@@ -284,6 +284,7 @@ def stamp_assets() -> None:
 # sector pages and the waitlist all say Canada and the United States.
 import demo_gate
 import announcements
+import review_reward
 import billing_modular
 import dashboard_look
 import dashboard_modules
@@ -414,6 +415,21 @@ def main():
         if after != before:
             page.write_text(after, encoding="utf-8")
         print("  dashboard/index.html  (ANNOUNCEMENTS on)")
+
+    # The review ask, same arrangement again. Off by default until the
+    # Dashboard's FEATURE_REVIEW_REWARD and the endpoints are live; with it
+    # off the page is byte for byte what it is today.
+    page = review_reward.PAGE
+    before = page.read_text(encoding="utf-8")
+    try:
+        after = (review_reward.apply(before) if review_reward.enabled()
+                 else review_reward.strip(before))
+    except review_reward.PatchProblem as e:
+        sys.exit(f"REVIEW_REWARD: {e}")
+    if after != before:
+        page.write_text(after, encoding="utf-8")
+        print("  dashboard/index.html  (REVIEW_REWARD "
+              + ("on" if review_reward.enabled() else "off: the ask taken out") + ")")
 
     # The modular Billing card, same arrangement, same page.
     page = billing_modular.PAGE
