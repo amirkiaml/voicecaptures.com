@@ -19,10 +19,18 @@ const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("
 const ROOT = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(ROOT, "dashboard", "index.html"), "utf8");
 
-/* load() exactly as it was before V2 (main at 8d3096d): its sha256. V2 must not need it changed. */
+/* load() exactly as it was before V2 (main at 8d3096d): its sha256. V2 must
+   not need it changed.
+
+   Build flags inject their own one-line calls into it -- the review ask does,
+   announcements does when it is on -- and those are not V2 changing load().
+   They are taken out before hashing, so this still catches V2, or anything
+   else, editing the function itself. */
 const LOAD_SHA256 = "9199277a530350d48b944be029960e0dae3e5283bf18fc660ab83a448426edbc";
+const INJECTED = /\n {4}load(?:ReviewAsk|Announcements)\(\);/g;
 const loadSrc = /\nasync function load\(\) \{[\s\S]*?\n\}\n/.exec(html)[0];
-eq(require("crypto").createHash("sha256").update(loadSrc).digest("hex"), LOAD_SHA256, "load() byte for byte as before V2");
+eq(require("crypto").createHash("sha256").update(loadSrc.replace(INJECTED, "")).digest("hex"),
+   LOAD_SHA256, "load() byte for byte as before V2, once the flags' own calls are taken out");
 /* layout-v2.js stays the LAST script before </body>: it reads the finished
    page, so anything that draws a card has to run before it. Flag-on builds
    now put their own <script> tags in between -- the modular billing card,

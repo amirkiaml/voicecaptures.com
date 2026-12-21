@@ -47,14 +47,27 @@ function build(env) {
 
 console.log("The flag");
 {
-  ok(/^DEFAULT = False$/m.test(py),
-     "off by default: there is nothing to show until the Dashboard's own flag is on");
-  const off = build({});
-  eq(off.html, original.toString("utf8"), "off: the page is byte for byte what it is");
-  ok(!off.html.includes("review-reward.js"), "and the client is not referenced");
+  /* On since 20 December, in the code rather than in the environment: a
+     build.py run without the variable strips the ask back out, so a default
+     of False would mean the next ordinary build quietly took it down. */
+  ok(/^DEFAULT = True$/m.test(py), "on by default");
+  ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
+     "and the environment can force it either way");
+  /* The committed page carries the ask, so an ordinary build leaves it
+     alone and =0 is the way back. */
+  const plain = build({});
+  eq(plain.html, original.toString("utf8"),
+     "an ordinary build leaves the committed page alone");
+
+  const off = build({ REVIEW_REWARD: "0" });
+  ok(!off.html.includes("review-reward.js"), "off: the client is not referenced");
+  ok(!off.html.includes("rvwMount") && !off.html.includes("loadReviewAsk"),
+     "and nothing of it is left on the page");
 
   const on = build({ REVIEW_REWARD: "1" });
   eq(on.status, 0, "on: the build runs");
+  eq(on.html, original.toString("utf8"),
+     "on: the same page again, so off and on are a round trip");
   eq(on.html.split("review-reward.js").length - 1, 1, "one script tag");
   eq(on.html.split('id="rvwMount"').length - 1, 1, "one mount");
   eq(on.html.split("loadReviewAsk();").length - 1, 1, "called once");
@@ -63,13 +76,14 @@ console.log("The flag");
   ok(on.html.indexOf("loadReviewAsk();") > on.html.indexOf("loadV2();"),
      "and it is called after the dashboard has a session, not before");
 
-  /* Built twice must not stack, and off must take it back out again. */
-  fs.writeFileSync(PAGE, on.html);
+  /* Built twice must not stack, and a page that has been stripped must come
+     back identical. */
   const again = build({ REVIEW_REWARD: "1" });
   eq(again.html, on.html, "building twice changes nothing");
-  fs.writeFileSync(PAGE, on.html);
-  const back = build({ REVIEW_REWARD: "0" });
-  eq(back.html, original.toString("utf8"), "=0 takes a published ask back out");
+  fs.writeFileSync(PAGE, off.html);
+  const restored = build({ REVIEW_REWARD: "1" });
+  eq(restored.html, original.toString("utf8"),
+     "and a stripped page is put back exactly as it was");
   fs.writeFileSync(PAGE, original);
 }
 

@@ -71,6 +71,9 @@ when the last one goes.
 
 ## 1b. `REVIEW_REWARD` — the review ask on the dashboard
 
+**On since 20 December 2026: it defaults to **on** in `review_reward.py`.**
+The command below is for a preview or for the way back.
+
 ```bash
 REVIEW_REWARD=1 python3 build.py
 git add -A && git commit -m "Review ask on" && git push
