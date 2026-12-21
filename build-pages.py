@@ -101,15 +101,43 @@ def _trial_phrases() -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
+# 14 days is where every line starts: the admin retention control takes 14, 90
+# and 365 days and nothing else. The longer windows are not written out here --
+# they come from the history modules in the catalog, so a module that changes or
+# goes away cannot leave this page promising a window nobody can buy.
+BASE_RETENTION_DAYS = 14
+
+# The trial, as the catalog sells it, and the minutes the line includes.
+_TRIAL = modules_data.CATALOG["base"]["trial"]
+_BASE_MIN = modules_data.CATALOG["base"]["minutes"]
+
+
 def _retention_phrase() -> str:
-    """"14 days on Personal Line and Business Lite, and 90 days on Business Pro",
-    built from the catalog so the privacy page cannot promise a window the plans
-    do not give."""
+    """"14 days, or 90 days or a year with a history module" -- the window on a
+    VoiceCaptures line, from the catalog."""
+    longer = []
+    for m in modules_data.CATALOG["modules"]:
+        if m["key"].startswith("history_") and m.get("available"):
+            days = int(m["key"].split("_")[1])
+            longer.append("a year" if days >= 365 else f"{days} days")
+    if not longer:
+        return f"{BASE_RETENTION_DAYS} days"
+    tail = " or ".join([", ".join(longer[:-1]), longer[-1]] if len(longer) > 2
+                       else longer)
+    return f"{BASE_RETENTION_DAYS} days, or {tail} with a history module"
+
+
+def _legacy_retention_phrase() -> str:
+    """"14 days on Personal Line and Business Lite, and 90 days on Business
+    Pro". The earlier plans are closed to new customers but the lines on them
+    are still answering calls, and this page is their privacy policy too, so
+    their windows are stated beside the modular one rather than replaced by it.
+    Built from the same plan data the old pricing page used."""
     by_days = {}
     for key in pricing_data.ORDER:
-        p = pricing_data.PLANS[key]
-        if p.get("retention_days"):
-            by_days.setdefault(p["retention_days"], []).append(p["name"])
+        pl = pricing_data.PLANS[key]
+        if pl.get("retention_days"):
+            by_days.setdefault(pl["retention_days"], []).append(pl["name"])
     parts = []
     for days, names in sorted(by_days.items()):
         who = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1
@@ -139,7 +167,7 @@ def _promo_phrases() -> str:
 TERMS_RULES = pricing_data.CATALOG["rules"]
 
 ROOT = pathlib.Path(__file__).parent
-PRIVACY_UPDATED = "17 December 2026"
+PRIVACY_UPDATED = "20 December 2026"
 TERMS_UPDATED = "2 December 2026"
 # Its own date, because this page borrowed the terms' one and so moved whenever the terms
 # did. A "last updated" that changes while the words do not is the one thing a date like
@@ -1889,11 +1917,15 @@ clinic&rsquo;s purposes.</p>
 
 <h2>How long we keep it</h2>
 <p>Recordings, transcripts and call details are kept for
-<strong>{_retention_phrase()}</strong>, and then deleted. A business client can
-choose to keep them longer with the history add-on, up to one year.
-<strong>For clinics we recommend staying at
-{pricing_data.PLANS["personal"]["retention_days"]} days</strong> &mdash; on a
-patient-facing line, keeping less is the safer setting, not a worse one.</p>
+<strong>{_retention_phrase()}</strong>, and then deleted.</p>
+<p>Customers who joined before we moved to one line and modules keep the window
+their plan sets: {_legacy_retention_phrase()}. A line we built to order keeps
+the window we agreed with that business, which is {BASE_RETENTION_DAYS}, 90 or
+365 days. Whichever applies to you, your dashboard states it above your call
+log, and you can ask us to change it.</p>
+<p><strong>For clinics we recommend staying at {BASE_RETENTION_DAYS} days</strong>
+&mdash; on a patient-facing line, keeping less is the safer setting, not a worse
+one.</p>
 <p><strong>Trial accounts that never convert are deleted after 7 days</strong>,
 along with anything recorded during the trial. Win-back lists are used only for that business&rsquo;s campaigns and are
 deleted when the business asks, or when they stop working with us. To have your
@@ -1904,12 +1936,12 @@ until you ask us to delete them.</p>{_DEMO_GATE_PRIVACY}
 <h2>Where your information is stored and processed</h2>
 <p>The call records we keep &mdash; recordings, transcripts and call details
 &mdash; are stored in Canada. The live call runs on providers in the United
-States: our phone provider carries the call and stores no call audio, and our
-AI provider holds a copy of the conversation for 14 days, the shortest window
-it offers, before deleting it. Text message records are kept for 14 days.
-Deleted data can take up to a further 30 days to clear a provider&rsquo;s
-backup systems. While information is with a provider it may be subject to US
-law. We use service providers only to run the service, and each one receives
+States. We do not ask Twilio to record calls, so the only recording we keep is
+the copy made while the call runs, stored in Canada. Vapi and Twilio each keep
+their own records of what they carry, for as long as their own retention
+policies say: those windows are theirs to set and to change, not ours, and
+deleting something on our side does not clear a provider&rsquo;s backups the
+same day. While information is with a provider it may be subject to US law. We use service providers only to run the service, and each one receives
 only what it needs to do its part.</p>
 <p>The providers we rely on, and what each one handles:</p>
 <ul>
@@ -1962,13 +1994,14 @@ that run this feature, and each receives only the part it needs:</p>
   summary and monthly report, which say what was booked.</li>
 </ul>
 <p>None of them receives your calendar itself.</p>
-<p><strong>How long they keep it, and how it is protected.</strong> Our AI
-provider holds a copy of the conversation for 14 days, the shortest window it
-offers, before deleting it. Text message records are kept for 14 days. Our phone
-provider stores no call audio. Deleted data can take up to a further 30 days to
-clear a provider&rsquo;s backup systems. Your Google tokens never leave us: they
-are not sent to any of these processors. Information moves between us and each
-provider over encrypted connections.</p>
+<p><strong>How long they keep it, and how it is protected.</strong> What we
+keep ourselves &mdash; the call record, and the times discussed on the call if
+they are in the transcript &mdash; follows your line&rsquo;s call history
+window, above. Vapi, OpenAI and Twilio each keep their own records under their
+own retention policies, which they set and can change. We do not ask Twilio to
+record calls. Your Google tokens never leave us: they are not sent to any of
+these processors. Information moves between us and each provider over encrypted
+connections.</p>
 <p>We never sell Google user data, never use it for advertising, and never use
 it to train AI models.</p>
 <p>{BRAND}&rsquo; use and transfer to any other app of information received from
