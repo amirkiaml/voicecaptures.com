@@ -123,7 +123,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const errs = [];
-  async function open(kind, html, { width = 1366, theme = "light", portal = true } = {}) {
+  async function open(kind, html, { width = 1366, theme = "light", portal = true, tab = "billing" } = {}) {
     global.PAGE_HTML = html;
     const A = answers(kind);
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce" });
@@ -152,7 +152,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     p.on("pageerror", e => errs.push(e.message));
     await p.goto(BASE + "/dashboard/");
     await p.waitForFunction(() => !document.getElementById("app").hidden);
-    await p.click('#dv2Nav a[data-tab="billing"]');
+    await p.click(`#dv2Nav a[data-tab="${tab}"]`);
     await p.waitForTimeout(700);
     return p;
   }
@@ -204,6 +204,66 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   const ph = await open("modular", on, { width: 390, theme: "dark" });
   ok(await ph.$$eval("#v2Add .sl-grid", g => g.every(x => getComputedStyle(x).gridTemplateColumns.split(" ").length === 1)), "phone: one card per row");
   await ph.context().close();
+
+  /* ------------------------------------------------------------ Overview --
+   * Unlike Billing, this tab is the same page for everybody, so the look is
+   * not scoped by plan. What has to hold is that it is only a look: the same
+   * cards in the same order, the same words, the same numbers.
+   */
+  console.log("Overview");
+  {
+    const read = q => q.evaluate(() => {
+      const o = document.getElementById("dv2-overview");
+      return {
+        cards: [...o.querySelectorAll(":scope > .card, :scope > .row2 > .card, :scope > .grid > .card")]
+          .map(c => c.getAttribute("data-section") || c.id || c.className),
+        titles: [...o.querySelectorAll(".panel-title")].map(t => t.textContent.trim()),
+        kpis: [...o.querySelectorAll(".kpi")].map(k => k.textContent.replace(/\s+/g, " ").trim()),
+        words: o.textContent.replace(/\s+/g, " ").trim(),
+      };
+    });
+    const offO = await open("modular", offHtml, { tab: "overview" });
+    const was = await read(offO); await offO.context().close();
+
+    const q = await open("modular", on, { tab: "overview" });
+    const now = await read(q);
+    eq(now.cards, was.cards, "the same cards, in the same order");
+    eq(now.titles, was.titles, "under the same headings");
+    eq(now.kpis, was.kpis, "the same figures, with the same notes");
+    eq(now.words, was.words, "and not one word of the tab is different");
+    ok(was.kpis.length > 0 && was.titles.includes("Calls per day"),
+       "(the fixture really does draw the tab)");
+
+    /* Visual: the site's geometry on the cards, and the assistant's number
+       in the site's blue, the way /pricing opens with its line card. */
+    const geom = await q.evaluate(() => {
+      const c = document.querySelector("#dv2-overview .card");
+      const a = document.querySelector("#dv2-overview .dv2-assist");
+      const h = document.querySelector("#dv2-overview .tc-h");
+      return { radius: getComputedStyle(c).borderRadius,
+               shadow: getComputedStyle(c).boxShadow !== "none",
+               assist: getComputedStyle(a).backgroundColor,
+               pill: h ? getComputedStyle(h).borderRadius : null,
+               font: getComputedStyle(c).fontFamily };
+    });
+    eq(geom.radius, "24px", "the site's 24px corners");
+    ok(geom.shadow, "and its soft shadow");
+    ok(/Manrope/.test(geom.font), "set in Manrope, as the site is");
+    eq(geom.assist, "rgb(232, 238, 251)", "the assistant's number sits in the site's pale blue");
+    eq(geom.pill, "999px", "and Top callers' column heads are the site's pills");
+    await q.context().close();
+
+    /* The flag off is the way back, on this tab too. */
+    const back = await open("modular", offHtml, { tab: "overview" });
+    eq(await back.evaluate(() => document.documentElement.classList.contains("sl")), false,
+       "flag off: no site look, the tab as it was");
+    await back.context().close();
+
+    const phone = await open("modular", on, { tab: "overview", width: 390, theme: "dark" });
+    eq(await phone.$eval("#dv2-overview .card", c => getComputedStyle(c).borderRadius), "18px",
+       "phone: the corners come in, as on the site");
+    await phone.context().close();
+  }
 
   console.log("Legacy clients: unchanged");
   for (const [w, t] of [[1366, "light"], [1366, "dark"], [390, "light"]]) {
