@@ -32,13 +32,15 @@ ROOT = pathlib.Path(__file__).resolve().parent
 PAGE = ROOT / "dashboard" / "index.html"
 CLIENT = "/dashboard/review-reward.js"
 
-#: The routes are live (TorontoLeads #308) and the client matches them, so
-#: this can go on whenever the Dashboard's own FEATURE_REVIEW_REWARD does.
-#: Still off here, because a flag that turns a thing on belongs to whoever is
-#: watching when it does. With it off the page is byte for byte what it is;
-#: with it on and the Dashboard's off, every GET is a 404 and the page draws
-#: nothing, so neither order breaks anything.
-DEFAULT = False
+#: On since 20 December 2026. The routes are live (TorontoLeads #308) and the
+#: client is written against them.
+#:
+#: The default is here rather than in whoever remembers the variable, for the
+#: reason the testimonials flag needed the same: this page is generated, and
+#: a build.py run without REVIEW_REWARD=1 strips the ask back out. With the
+#: default off, the next ordinary build would quietly take it off the
+#: dashboard again.
+DEFAULT = True
 
 
 class PatchProblem(Exception):

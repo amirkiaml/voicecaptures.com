@@ -68,8 +68,16 @@ let flagOn;
      "the mount sits above the cards, where an announcement should be");
   eq((flagOn.match(/\n {4}loadAnnouncements\(\);/g) || []).length, 1,
      "and it is called once");
-  ok(/loadV2\(\);\n {4}loadAnnouncements\(\);/.test(flagOn),
-     "next to the other loads that run after sign-in, not before there is a session");
+  /* What matters is that it runs after loadV2(), which is to say after the
+     dashboard has answered and there is a session: earlier and it fires
+     without one, which sends people to the login page. It used to be the
+     line straight after; the review ask is injected in the same place now,
+     so the test asks for the order rather than for adjacency. */
+  {
+    const load = /\nasync function load\(\) \{[\s\S]*?\n\}\n/.exec(flagOn)[0];
+    ok(load.indexOf("loadAnnouncements();") > load.indexOf("loadV2();"),
+       "after the loads that need a session, not before there is one");
+  }
 
   fs.writeFileSync(path.join(tmp, "built.html"), flagOn);
   fs.writeFileSync(PAGE, flagOn);                   // as a preview branch has it
