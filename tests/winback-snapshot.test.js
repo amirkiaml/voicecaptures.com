@@ -42,7 +42,11 @@ for (const phrase of [
   "own past customers only",
   "never cold lists or purchased leads",
   "free pilot",
-  "at least 25 names, at most 100",
+  // The pilot's size, changed from "the first 20% of your list, at least 25
+  // names, at most 100" on 21 December 2026. Pinned for the same reason the
+  // old wording was: what the pilot includes is an offer, not a style choice,
+  // and a pricing edit must not reword it in passing.
+  "The first 25 names on your list are a free pilot",
 ]) {
   ok(flat.includes(phrase), `compliance wording kept: "${phrase}"`);
 }
