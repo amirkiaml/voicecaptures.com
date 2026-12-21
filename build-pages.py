@@ -2469,7 +2469,9 @@ CONTACT_SCRIPT = f"""
     "Square","Acuity or Squarespace Scheduling","Mindbody","Jane",
     "Dentrix, Open Dental or Eaglesoft","OpenTable, Resy or Toast",
     "HubSpot or another CRM","Something else","Not sure"];
-  var PLANS = ["AI receptionist for my business","Personal line (beta)",
+  /* One line, sold to a business and to a person, so one option. Two of
+     them sent the same enquiry down two branches and told us nothing. */
+  var PLANS = ["VoiceCaptures line (for a business or for you)",
     "Win-back campaign","A custom build we own","Not sure yet"];
 
   function $(id){{ return document.getElementById(id); }}

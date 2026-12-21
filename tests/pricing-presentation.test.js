@@ -245,9 +245,14 @@ const SPARKLES = {
   for (const f of ["pricing/index.html", "faq/index.html", "persian/index.html"])
     ok(!/beta-tag|mg-beta|assistant \(beta\)/.test(
          fs.readFileSync(path.join(root, f), "utf8")), `nor on /${f.split("/")[0]}/`);
-  /* The contact form offers a Personal line that really is in beta. That is
-     the product saying something true about itself, not a tag on the CTA. */
-  ok(/Personal line \(beta\)/.test(home), "the form's own wording is left alone");
+  /* The contact form named a Personal line in beta. The product is one line
+     now, and the catalog calls it the VoiceCaptures line, so the form says
+     that; the beta word has gone with the plan it belonged to. */
+  ok(!/Personal line \(beta\)/.test(home), "the form no longer offers a beta Personal line");
+  ok(/<option>VoiceCaptures line \(for a business or for you\)<\/option>/.test(home),
+     "it offers the one line, for a business or for you");
+  ok(!/<option>AI receptionist for my business<\/option>/.test(home),
+     "and not a second option for the same product");
 
   console.log("\n  Takes 2 minutes");
   {

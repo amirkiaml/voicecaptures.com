@@ -1,8 +1,13 @@
 """The testimonials section: approved reviews, published from the dashboard.
 
-Behind the TESTIMONIALS build flag, ON since 20 December 2026, when the first
-review cleared the queue and FEATURE_REVIEWS_FEED went on at the dashboard's
-end. TESTIMONIALS=0 python3 build.py takes the section back out.
+Behind the TESTIMONIALS build flag, ON since 20 December 2026.
+TESTIMONIALS=0 python3 build.py takes the section back out.
+
+The flag is on ahead of the first review rather than because of one: no
+review has cleared the approval queue yet, so the committed feed is empty and
+this module writes nothing. It is on so that the day a review is published
+the section appears with it, instead of waiting on somebody remembering a
+build flag.
 
 The default lives here rather than in whoever remembers to set the variable:
 the home page is generated, so with the default off the next ordinary build
@@ -66,8 +71,8 @@ class FeedProblem(Exception):
     """Say what is wrong with the feed, rather than publish a broken quote."""
 
 
-#: On since 20 December 2026. The environment can force it either way, for
-#: a preview and for the way back.
+#: On since 20 December 2026, with an empty feed. The environment can force
+#: it either way, for a preview and for the way back.
 DEFAULT = True
 
 
