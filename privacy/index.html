@@ -2272,7 +2272,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <main class="wrap doc">
 <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Legal</p>
 <h1>Privacy <span class="pay">policy.</span></h1>
-<p class="updated">Last updated: 17 December 2026</p>
+<p class="updated">Last updated: 20 December 2026</p>
 
 <p class="intro"><strong>VoiceCaptures</strong> is a registered business based in
 Toronto, Ontario, Canada. This policy explains what we collect when our AI voice assistant answers
@@ -2367,11 +2367,15 @@ clinic&rsquo;s purposes.</p>
 
 <h2>How long we keep it</h2>
 <p>Recordings, transcripts and call details are kept for
-<strong>14 days on Personal Line and Business Lite, and 90 days on Business Pro</strong>, and then deleted. A business client can
-choose to keep them longer with the history add-on, up to one year.
-<strong>For clinics we recommend staying at
-14 days</strong> &mdash; on a
-patient-facing line, keeping less is the safer setting, not a worse one.</p>
+<strong>14 days, or 90 days or a year with a history module</strong>, and then deleted.</p>
+<p>Customers who joined before we moved to one line and modules keep the window
+their plan sets: 14 days on Personal Line and Business Lite, and 90 days on Business Pro. A line we built to order keeps
+the window we agreed with that business, which is 14, 90 or
+365 days. Whichever applies to you, your dashboard states it above your call
+log, and you can ask us to change it.</p>
+<p><strong>For clinics we recommend staying at 14 days</strong>
+&mdash; on a patient-facing line, keeping less is the safer setting, not a worse
+one.</p>
 <p><strong>Trial accounts that never convert are deleted after 7 days</strong>,
 along with anything recorded during the trial. Win-back lists are used only for that business&rsquo;s campaigns and are
 deleted when the business asks, or when they stop working with us. To have your
@@ -2383,12 +2387,12 @@ until you ask us to delete them.</p>
 <h2>Where your information is stored and processed</h2>
 <p>The call records we keep &mdash; recordings, transcripts and call details
 &mdash; are stored in Canada. The live call runs on providers in the United
-States: our phone provider carries the call and stores no call audio, and our
-AI provider holds a copy of the conversation for 14 days, the shortest window
-it offers, before deleting it. Text message records are kept for 14 days.
-Deleted data can take up to a further 30 days to clear a provider&rsquo;s
-backup systems. While information is with a provider it may be subject to US
-law. We use service providers only to run the service, and each one receives
+States. We do not ask Twilio to record calls, so the only recording we keep is
+the copy made while the call runs, stored in Canada. Vapi and Twilio each keep
+their own records of what they carry, for as long as their own retention
+policies say: those windows are theirs to set and to change, not ours, and
+deleting something on our side does not clear a provider&rsquo;s backups the
+same day. While information is with a provider it may be subject to US law. We use service providers only to run the service, and each one receives
 only what it needs to do its part.</p>
 <p>The providers we rely on, and what each one handles:</p>
 <ul>
@@ -2441,13 +2445,14 @@ that run this feature, and each receives only the part it needs:</p>
   summary and monthly report, which say what was booked.</li>
 </ul>
 <p>None of them receives your calendar itself.</p>
-<p><strong>How long they keep it, and how it is protected.</strong> Our AI
-provider holds a copy of the conversation for 14 days, the shortest window it
-offers, before deleting it. Text message records are kept for 14 days. Our phone
-provider stores no call audio. Deleted data can take up to a further 30 days to
-clear a provider&rsquo;s backup systems. Your Google tokens never leave us: they
-are not sent to any of these processors. Information moves between us and each
-provider over encrypted connections.</p>
+<p><strong>How long they keep it, and how it is protected.</strong> What we
+keep ourselves &mdash; the call record, and the times discussed on the call if
+they are in the transcript &mdash; follows your line&rsquo;s call history
+window, above. Vapi, OpenAI and Twilio each keep their own records under their
+own retention policies, which they set and can change. We do not ask Twilio to
+record calls. Your Google tokens never leave us: they are not sent to any of
+these processors. Information moves between us and each provider over encrypted
+connections.</p>
 <p>We never sell Google user data, never use it for advertising, and never use
 it to train AI models.</p>
 <p>VoiceCaptures&rsquo; use and transfer to any other app of information received from
@@ -2669,7 +2674,7 @@ Toronto, Ontario, Canada<br>
     ["Pricing", "/pricing/", "Every plan, every product, and what a minute costs when you go over.", "price pricing cost costs plan plans tier tiers monthly subscription how much cheap expensive quote budget", IMG+"dashboard.webp?v=61ca1210"],
     ["Extra minutes", "/pricing/", "Packages bought from your dashboard: 20 minutes for $20, 50 for $75, 100 for $110. No per-minute overage.", "overage extra minutes package packages bundle top up topup usage limit included minutes went over bill", IMG+"dashboard.webp?v=61ca1210"],
     ["Annual plans", "/pricing/", "Pay for the year and get 2 months free, with your rate locked for the term.", "annual yearly upfront discount commitment term contract length save prepaid", ""],
-    ["Free trial", "/demo/", "14 days free, up to 60 minutes, card on file. Personal Line is 7 days.", "free trial try test pilot risk no card 14 days evaluate", ""],
+    ["Free trial", "/demo/", "7 days free, up to 15 minutes, card on file. 30 minutes a month after that.", "free trial try test pilot risk no card evaluate", ""],
     ["Build your assistant", "/demo/", "Build an assistant on your own business in about two minutes.", "demo build assistant beta self serve builder try hear sample preview", ""],
     ["Win-back calls", "/win-back/", "We call your own past customers when they come due. Quoted on a call, free pilot first.", "winback win back reactivation outbound lapsed dormant past customers campaign list database revive dead leads", IMG+"winback.webp?v=4211cb85"],
     ["Win-back pricing", "/win-back/#pay", "Quoted on a 30-minute call, in writing before any work starts.", "winback cost price quote campaign always on one time own build", ""],
