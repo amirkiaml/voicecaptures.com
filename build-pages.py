@@ -5648,12 +5648,15 @@ PAGES = [
      FAQ_BODY, ""),
 
     ("pricing",
-     ("One assistant, $19. Add what you need. | VoiceCaptures"
+     # No figure in the title or the description: the page shows US$ or CA$
+     # by where the visitor is, and a search result that says one of them is
+     # wrong for half the people who read it.
+     ("One assistant. Add what you need. | VoiceCaptures"
       if MODULAR_PRICING["enabled"] else "Pricing | VoiceCaptures"),
-     (f"One AI receptionist at {_money(MODULES['base']['price'])} a month with "
-      f"{MODULES['base']['minutes']} minutes and a "
-      f"{MODULES['base']['trial_days']}-day free trial. Booking, transfers, "
-      f"history and more are modules you add when you need them."
+     (f"One AI receptionist with {MODULES['base']['minutes']} minutes and a "
+      f"{MODULES['base']['trial_days']}-day free trial, in US or Canadian "
+      f"dollars. Booking, transfers, history and more are modules you add "
+      f"when you need them."
       if MODULAR_PRICING["enabled"] else
       f"AI receptionist pricing, from "
       f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
