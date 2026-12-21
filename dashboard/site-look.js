@@ -42,6 +42,7 @@
 
   var B = "html.dv2.sl #dv2-billing:has(#v2Modular)";
   var O = "html.dv2.sl #dv2-overview";
+  var C = "html.dv2.sl #dv2-calls";
   var CSS = [
     /* Site tokens, light and dark. Dark reuses the dashboard's own dark
        surfaces with the same three tints, darkened. */
@@ -167,6 +168,32 @@
     O + " .tc-switch button.on{background:var(--sl-blue);border-color:var(--sl-blue);color:#fff}",
 
     "@media (max-width:640px){" + O + " .card{padding:18px;border-radius:18px}}",
+
+    /* -------------------------------------------------------- Calls ---
+       The log is the page people come back to, so it changes least: the
+       same rows in the same order, in the site's frame. The status pills
+       keep their colours -- booked green, waiting amber, missed red say
+       what happened, and a tint of ours over them would cost the reader
+       the one thing that column is for. */
+    C + "{font-family:Manrope,'DM Sans',system-ui,sans-serif}",
+    C + " .card{border-radius:var(--sl-r);box-shadow:var(--sl-shadow);padding:24px}",
+    C + " .panel-title{font-weight:800;letter-spacing:-.01em;font-size:17px}",
+    C + " .panel-sub{color:var(--muted);font-size:13.5px}",
+
+    /* The column heads read as the site's pills, the way Top callers' do. */
+    C + " thead th{font-size:11px;font-weight:800;letter-spacing:.08em;" +
+      "text-transform:uppercase;color:var(--ink2)}",
+    /* Times and lengths line up when the figures are tabular. */
+    C + " td{font-variant-numeric:tabular-nums}",
+    C + " .pill{border-radius:var(--sl-pill);font-weight:700;font-size:13px}",
+
+    /* Two buttons on this tab, both the site's ghost pill. */
+    C + " .more," + C + " .cb-toggle{border-radius:var(--sl-pill);font-weight:700;" +
+      "border:2px solid var(--sl-blue);color:var(--sl-blue);background:transparent;" +
+      "padding:9px 18px}",
+    C + " .cb-count{border-radius:var(--sl-pill);font-weight:800}",
+
+    "@media (max-width:640px){" + C + " .card{padding:18px;border-radius:18px}}",
 
     "@media (max-width:640px){" + B + " .sl-grid{grid-template-columns:1fr}" + B + " #v2Modular{padding:18px}" + B + " #v2Modular .v2-total .sl-amt{font-size:28px}}",
     "@media (prefers-reduced-motion:reduce){" + B + " .sl-grid>.v2-add-row,.sl-grid>.v2-add-row:hover{transform:none;transition:none}}",

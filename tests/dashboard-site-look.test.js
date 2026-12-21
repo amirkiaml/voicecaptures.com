@@ -265,6 +265,61 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
     await phone.context().close();
   }
 
+  /* ---------------------------------------------------------- Calls ---
+   * The tab people come back to, so it changes least. Same rows, same
+   * order, same words, and the status pills keep the colours that say what
+   * happened on the call.
+   */
+  console.log("Calls");
+  {
+    const read = q => q.evaluate(() => {
+      const c = document.getElementById("dv2-calls");
+      return {
+        titles: [...c.querySelectorAll(".panel-title")].map(t => t.textContent.trim()),
+        rows: [...c.querySelectorAll("#log tr")].map(r => r.textContent.replace(/\s+/g, " ").trim()),
+        pills: [...c.querySelectorAll(".pill")].map(x => [x.textContent.trim(),
+          getComputedStyle(x).backgroundColor, getComputedStyle(x).color]),
+        words: c.textContent.replace(/\s+/g, " ").trim(),
+      };
+    });
+    const offC = await open("modular", offHtml, { tab: "calls" });
+    const was = await read(offC); await offC.context().close();
+
+    const q = await open("modular", on, { tab: "calls" });
+    const now = await read(q);
+    eq(now.titles, was.titles, "the same cards, under the same headings");
+    eq(now.rows, was.rows, "the same calls, in the same order");
+    eq(now.words, was.words, "and not one word of the tab is different");
+    ok(was.rows.length > 0, "(the fixture really does draw a log)");
+
+    /* The colours in that column are the only thing on the tab that says
+       what happened to a call. They are not ours to restyle. */
+    eq(now.pills.map(p => [p[1], p[2]]), was.pills.map(p => [p[1], p[2]]),
+       "booked green and waiting amber are exactly as they were");
+
+    const geom = await q.evaluate(() => {
+      const c = document.querySelector("#dv2-calls .card");
+      const pill = document.querySelector("#dv2-calls .pill");
+      return { radius: getComputedStyle(c).borderRadius,
+               shadow: getComputedStyle(c).boxShadow !== "none",
+               font: getComputedStyle(c).fontFamily,
+               pill: pill ? getComputedStyle(pill).borderRadius : null,
+               nums: getComputedStyle(document.querySelector("#dv2-calls td"))
+                 .fontVariantNumeric };
+    });
+    eq(geom.radius, "24px", "the site's 24px corners");
+    ok(geom.shadow, "and its soft shadow");
+    ok(/Manrope/.test(geom.font), "set in Manrope");
+    eq(geom.pill, "999px", "the status pills take the site's shape");
+    ok(/tabular-nums/.test(geom.nums), "and times and lengths line up");
+    await q.context().close();
+
+    const back = await open("modular", offHtml, { tab: "calls" });
+    eq(await back.evaluate(() => document.documentElement.classList.contains("sl")), false,
+       "flag off: the tab as it was");
+    await back.context().close();
+  }
+
   console.log("Legacy clients: unchanged");
   for (const [w, t] of [[1366, "light"], [1366, "dark"], [390, "light"]]) {
     const a = await open("legacy", offHtml, { width: w, theme: t });
