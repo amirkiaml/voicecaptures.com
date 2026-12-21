@@ -98,11 +98,18 @@ console.log("Nothing here asks for a good review");
 }
 
 /* ------------------------------------------------------------ in a page --- */
+/* TorontoLeads reviews.js, read on 20 December: the GET's own answer, with
+   its own constants. If this drifts from the server the form breaks, which
+   is the point of copying it rather than inventing one. */
 const ANSWER = {
-  shown: true, state: "eligible", reward_minutes: 50,
-  consent: { version: "review-2026-12-14",
+  show: true, reward_minutes: 50,
+  disclosure: "Received bonus minutes for leaving a review.",
+  consent: { version: "2026-12-16.1",
              text: "I agree that VoiceCaptures may publish this review with my name and business name on its website and social media. I can ask for it to be removed at any time." },
-  prefill: { display_name: "Sam Patel", business_name: "The BBQ", city: "Toronto" },
+  prefill: { display_name: "", business_name: "The BBQ" },
+  limits: { testimonial: 1000, photo_mb: 1, photo_types: ["image/png", "image/jpeg", "image/webp"] },
+  copy: { title: "Tell us how it's going: get 50 bonus minutes",
+          body: "Leave a review of VoiceCaptures for our website. You get 50 bonus minutes for any honest review, good or bad. We only publish it with your OK below." },
 };
 
 const harness = (answer, post) => `<!doctype html><meta charset="utf-8">
@@ -110,7 +117,7 @@ const harness = (answer, post) => `<!doctype html><meta charset="utf-8">
 <script>
 window.sent = [];
 const GET = ${JSON.stringify(answer).replace(/<\//g, "<\\/")};
-const POST = ${JSON.stringify(post || { ok: true, data: { minutes_added: 50 } }).replace(/<\//g, "<\\/")};
+const POST = ${JSON.stringify(post || { ok: true, data: { minutes_credited: 50, message: "Thank you! 50 bonus minutes are on your account." } }).replace(/<\//g, "<\\/")};
 window.loadV2Bill = () => { window.reloaded = (window.reloaded || 0) + 1; };
 window.api = async function (p, o) {
   const method = (o && o.method) || "GET";
@@ -141,9 +148,9 @@ window.api = async function (p, o) {
   console.log("\nWhen there is nobody to ask");
   for (const [what, answer] of [
     ["a 404 (the Dashboard's flag is off)", null],
-    ["shown: false", { shown: false }],
-    ["already reviewed", { ...ANSWER, state: "submitted" }],
-    ["dismissed before", { ...ANSWER, state: "dismissed" }],
+    ["show: false", { show: false }],
+    ["already reviewed", { show: false, submitted: true, status: "in_review" }],
+    ["dismissed before", { show: false, dismissed: true }],
   ]) {
     const p = await open(answer);
     eq(await p.$eval("#rvwMount", e => e.innerHTML), "", `${what}: nothing is drawn`);
@@ -155,7 +162,8 @@ window.api = async function (p, o) {
     const p = await open(ANSWER);
     const t = await p.textContent("#rvwCard");
     ok(/50 bonus minutes/.test(t), "it says how many minutes");
-    ok(/whatever it says/.test(t), "and that they come whatever the review says");
+    ok(/any honest review, good or bad/.test(t),
+       "in the server's own words, which say any honest review");
     eq(await p.$$eval("#rvwCard .btn, #rvwCard .btn-ghost", b => b.map(x => x.textContent)),
        ["Leave a review", "Not now"], "two ways out of it, and only two");
     await p.close();
@@ -165,9 +173,17 @@ window.api = async function (p, o) {
   {
     const p = await open(ANSWER);
     await p.click("#rvwOpen");
-    eq(await p.$eval("#rvwName", i => i.value), "Sam Patel", "the name is filled in, and editable");
-    eq(await p.$eval("#rvwBiz", i => i.value), "The BBQ", "so is the business name");
-    eq(await p.$eval("#rvwCity", i => i.value), "Toronto", "and the city");
+    eq(await p.$eval("#rvwBiz", i => i.value), "The BBQ",
+       "the business name is filled in, and editable");
+    eq(await p.$eval("#rvwName", i => i.value), "",
+       "the server sends no name, so the field is empty rather than guessed at");
+    eq(await p.$eval("#rvwQuote", i => i.maxLength), 1000,
+       "the review is capped where the server caps it");
+    ok(await p.$("#rvwPhoto"), "a photo can be attached, since the server takes one");
+    eq(await p.$eval("#rvwPhoto", i => i.accept), "image/png,image/jpeg,image/webp",
+       "of the types it accepts, and no others");
+    ok(/Received bonus minutes for leaving a review/.test(await p.textContent("#rvwCard")),
+       "and the disclosure a published review carries is said before they agree");
     eq(await p.$$eval(".rvw-star input", s => s.length), 5, "five stars");
     eq(await p.$$eval(".rvw-star input:checked", s => s.length), 0, "none picked for them");
     eq(await p.textContent(".rvw-consent"), ANSWER.consent.text,
@@ -181,6 +197,8 @@ window.api = async function (p, o) {
     await p.click("#rvwGo");
     ok(/line or two/i.test(await p.textContent("#rvwMsg")), "no words: it says so");
     await p.fill("#rvwQuote", "It answers when I cannot. The hours took a week to get right.");
+    await p.fill("#rvwName", "Sam Patel");
+    await p.fill("#rvwCity", "Toronto");
     await p.click("#rvwGo");
     ok(/tick the box/i.test(await p.textContent("#rvwMsg")),
        "no consent: it says so, and nothing is sent");
@@ -194,12 +212,13 @@ window.api = async function (p, o) {
     eq(posts.length, 1, "one POST");
     eq(posts[0].p, "/api/dashboard/v2/review", "to the review endpoint");
     eq(posts[0].body, { rating: 2,
-      quote: "It answers when I cannot. The hours took a week to get right.",
+      testimonial: "It answers when I cannot. The hours took a week to get right.",
       display_name: "Sam Patel", business_name: "The BBQ", city: "Toronto",
-      consent: { version: "review-2026-12-14" } },
-      "carrying what was typed, and the version of the consent they were shown");
+      consent: true, consent_version: "2026-12-16.1" },
+      "in the fields the server reads, with the tick and the version of the "
+      + "words that were ticked");
     ok(/50 bonus minutes/.test(await p.textContent("#rvwMount")),
-       "then it says the minutes have landed");
+       "then it says the minutes have landed, from minutes_credited");
     eq(await p.evaluate(() => window.reloaded || 0), 1,
        "and the minutes meter is reloaded, since it is now behind");
     await p.close();
@@ -215,6 +234,7 @@ window.api = async function (p, o) {
       await p.click("#rvwOpen");
       await p.click(`.rvw-star input[value="${rating}"]`);
       await p.fill("#rvwQuote", "A line about how it is going.");
+      await p.fill("#rvwName", "Sam Patel");
       await p.click(".rvw-consent input");
       await p.click("#rvwGo");
       await p.waitForTimeout(80);
@@ -246,6 +266,7 @@ window.api = async function (p, o) {
     await p.click("#rvwOpen");
     await p.click('.rvw-star input[value="5"]');
     await p.fill("#rvwQuote", "Worth it.");
+    await p.fill("#rvwName", "Sam Patel");
     await p.click(".rvw-consent input");
     await p.click("#rvwGo");
     await p.waitForTimeout(80);
@@ -260,12 +281,54 @@ window.api = async function (p, o) {
   {
     const p = await open({ ...ANSWER,
       consent: { version: "v1", text: "<img src=x onerror=window.pwned=1>Agree?" },
-      prefill: { display_name: '"><script>window.pwned=1<\/script>', business_name: "X" } });
+      prefill: { display_name: '"><script>window.pwned=1<\/script>', business_name: "X" },
+      limits: ANSWER.limits });
     await p.click("#rvwOpen");
     await p.waitForTimeout(60);
     eq(await p.evaluate(() => window.pwned), undefined, "nothing runs");
     eq(await p.$eval("#rvwName", i => i.value), '"><script>window.pwned=1<\/script>',
        "and the value is in the field as text");
+    await p.close();
+  }
+
+  console.log("\nA photo, when one is attached");
+  {
+    const p = await open(ANSWER);
+    await p.click("#rvwOpen");
+    await p.setInputFiles("#rvwPhoto", {
+      name: "logo.png", mimeType: "image/png",
+      buffer: Buffer.from("89504e470d0a1a0a0000000d49484452", "hex") });
+    ok(/logo\.png/.test(await p.textContent("#rvwPhotoNote")),
+       "the file is named back, so it is clear one is attached");
+    await p.click('.rvw-star input[value="5"]');
+    await p.fill("#rvwQuote", "Worth it.");
+    await p.fill("#rvwName", "Sam Patel");
+    await p.click(".rvw-consent input");
+    await p.click("#rvwGo");
+    await p.waitForTimeout(120);
+    const body = await p.evaluate(() => window.sent.filter(x => x.method === "POST")[0].body);
+    eq(body.photo.type, "image/png", "it goes as the type the server named");
+    ok(/^[A-Za-z0-9+/=]+$/.test(body.photo.data),
+       "base64, with no data: prefix for the server to strip");
+    await p.close();
+  }
+
+  console.log("\nA photo the server would refuse");
+  {
+    const p = await open(ANSWER);
+    await p.click("#rvwOpen");
+    await p.setInputFiles("#rvwPhoto", {
+      name: "big.png", mimeType: "image/png", buffer: Buffer.alloc(1024 * 1024 + 1) });
+    await p.click('.rvw-star input[value="5"]');
+    await p.fill("#rvwQuote", "Worth it.");
+    await p.fill("#rvwName", "Sam Patel");
+    await p.click(".rvw-consent input");
+    await p.click("#rvwGo");
+    await p.waitForTimeout(120);
+    ok(/over 1 MB/.test(await p.textContent("#rvwMsg")),
+       "is refused here, with the server's own limit, rather than after the upload");
+    eq(await p.evaluate(() => window.sent.filter(x => x.method === "POST").length), 0,
+       "and nothing is sent");
     await p.close();
   }
 
