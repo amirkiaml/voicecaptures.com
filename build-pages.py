@@ -1640,8 +1640,8 @@ WINBACK_BODY = f"""
     a CSV export and Google Calendar instead, and we&rsquo;ll tell you before
     you pay. All amounts in CAD, plus HST.</p>
 
-    <p class="fine" style="margin-top:10px">The free pilot is the first 20% of
-    your list, up to 100 names and never fewer than 25.</p>
+    <p class="fine" style="margin-top:10px">The free pilot is the first 25 names
+    on your list.</p>
 
     <p class="pay-cta" style="margin-top:22px">
       <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute chat</a>
@@ -1674,9 +1674,9 @@ WINBACK_BODY = f"""
 <section>
   <div class="wrap center">
     <h2>Start with a free pilot</h2>
-    <p class="sub">We work the first 20% of your list at no cost &mdash; up to 100
-    names, and never fewer than 25. If it books people, you continue at the rates
-    above. If it doesn&rsquo;t, you&rsquo;ve lost nothing but the export.</p>
+    <p class="sub">The first 25 names on your list, free. If it books people, you
+    continue at the rates above. If it doesn&rsquo;t, you&rsquo;ve lost nothing but
+    the export.</p>
     <a class="btn btn-primary" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute chat</a>
   </div>
 </section>
