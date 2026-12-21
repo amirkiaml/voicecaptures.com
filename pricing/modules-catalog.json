@@ -1,14 +1,14 @@
 {
-  "version": "2a8f1816edceee2b",
+  "version": "612961b78098675d",
   "schema": 1,
   "base": {
     "key": "personal_line",
-    "label": "Personal line",
+    "label": "VoiceCaptures line",
     "plan_key": "personal",
     "line_types": {
       "personal": {
         "plan_key": "personal",
-        "label": "Personal line"
+        "label": "VoiceCaptures line"
       },
       "business": {
         "plan_key": "business_line",
@@ -31,7 +31,7 @@
     {
       "key": "caller_confirmation",
       "label": "Caller confirmation",
-      "description": "Callers get a confirmation after they leave a message (a text in Canada; email elsewhere, later).",
+      "description": "Callers get a confirmation text after they leave a message. Canada only for now.",
       "price_month": {
         "USD": 15,
         "CAD": 21
@@ -46,7 +46,7 @@
     {
       "key": "calendar_booking",
       "label": "Calendar booking",
-      "description": "Callers book straight into your Google Calendar.",
+      "description": "Books the appointment into your Google Calendar while the caller is still on the line (Google Calendar only).",
       "price_month": {
         "USD": 25,
         "CAD": 34
@@ -93,8 +93,10 @@
         "CA",
         "US"
       ],
-      "available": false,
-      "lookup_key": "mod_knowledge_base_month"
+      "available": true,
+      "lookup_key": "mod_knowledge_base_month",
+      "sold_via": "dashboard_request",
+      "note": "Ask for it at signup and we set it up within 24 hours, or add it from your dashboard later. You're only charged once it's approved."
     },
     {
       "key": "live_transfer",
