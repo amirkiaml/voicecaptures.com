@@ -321,12 +321,30 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
   }
 
   console.log("Legacy clients: unchanged");
+  /* Two screenshots of two separate page loads, compared byte for byte, so
+     anything that finishes in its own time can differ between them and fail a
+     test about CSS. A web font that had arrived for one shot and not the other
+     is the likeliest of those, and it is why this block went red twice tonight
+     on branches that touch no dashboard file. Wait for the fonts, and let
+     Playwright freeze transitions, before either shot. */
+  const shoot = async p => {
+    await p.evaluate(() => document.fonts && document.fonts.ready);
+    await p.waitForTimeout(50);
+    return p.screenshot({ fullPage: true, animations: "disabled", caret: "hide" });
+  };
   for (const [w, t] of [[1366, "light"], [1366, "dark"], [390, "light"]]) {
     const a = await open("legacy", offHtml, { width: w, theme: t });
-    const shotA = await a.screenshot({ fullPage: true }); await a.context().close();
+    const shotA = await shoot(a); await a.context().close();
     const b = await open("legacy", on, { width: w, theme: t });
     ok(!(await b.$("#v2Modular")), "legacy Billing has no modular card");
-    const shotB = await b.screenshot({ fullPage: true }); await b.context().close();
+    const shotB = await shoot(b); await b.context().close();
+    if (!shotA.equals(shotB)) {
+      // Next time this fails, the two shots are on disk to be compared.
+      const dir = require("os").tmpdir();
+      fs.writeFileSync(path.join(dir, `sl-${w}-${t}-off.png`), shotA);
+      fs.writeFileSync(path.join(dir, `sl-${w}-${t}-on.png`), shotB);
+      console.log(`  (shots written to ${dir}/sl-${w}-${t}-{off,on}.png)`);
+    }
     ok(shotA.equals(shotB), `legacy Billing ${w}px ${t}: pixel for pixel the same with the flag on`);
   }
 
