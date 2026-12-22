@@ -57,6 +57,11 @@
     /* Under talk.js's own launcher (60) and its meeting card (61), under the
        search overlay (70): a video about the product must never cover the
        thing the visitor opened themselves. */
+    /* One corner, one invitation. talk.js's launcher and its "Hear it answer
+       your phone" nudge both point at the same thing this bubble now fronts,
+       and a nudge beside a hidden button is worse than no nudge. Both step
+       aside by class, so dismissing the bubble brings them straight back. */
+    "html.vb-on #vc-bubble,html.vb-on .vc-nudge{display:none !important}",
     ".vb{position:fixed;right:16px;bottom:16px;z-index:59}",
     ".vb[hidden]{display:none}",
     ".vb-ball{position:relative;width:84px;height:84px;border-radius:50%;",
@@ -221,11 +226,9 @@
 
     /* ------------------------------------------------------- behaviour --- */
     var seen = {};                              // 25/50/75/100 fired once each
-    var launcher = null;
 
     function hideLauncher(on) {
-      launcher = launcher || document.getElementById("vc-bubble");
-      if (launcher) launcher.style.display = on ? "none" : "";
+      document.documentElement.classList.toggle("vb-on", on);
     }
     hideLauncher(true);                         // this bubble replaces it
 

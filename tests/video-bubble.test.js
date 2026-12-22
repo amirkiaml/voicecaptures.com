@@ -131,8 +131,18 @@ const probe = (file, entries) => cp.execFileSync("ffprobe",
   ok(await p.$eval(".vb-ball video", v => v.muted && v.loop && v.hasAttribute("playsinline")),
      "...muted, looping and inline, which is what iOS asks for before it allows that");
   eq(await p.evaluate(() => {
-    const l = document.getElementById("vc-bubble"); return l ? l.style.display : "missing"; }),
+    const l = document.getElementById("vc-bubble");
+    return l ? getComputedStyle(l).display : "missing"; }),
      "none", "talk.js's own launcher steps aside while the bubble is up");
+  /* The "Hear it answer your phone" nudge points at that launcher. With the
+     launcher gone it would float beside nothing, offering a second way in to
+     the thing this bubble already fronts. */
+  ok(await p.evaluate(() => {
+    const el = document.createElement("div"); el.className = "vc-nudge";
+    document.body.appendChild(el);
+    const gone = getComputedStyle(el).display === "none";
+    el.remove(); return gone; }),
+     "...and so does its nudge, which pointed at it");
   eq(await p.$eval(".vb-ball", n => n.getAttribute("aria-label")),
      "Play a 23-second intro from Amir, the founder", "the bubble says what it is");
   await p.waitForTimeout(2400);
@@ -172,8 +182,14 @@ const probe = (file, entries) => cp.execFileSync("ffprobe",
   await p.evaluate(() => { document.querySelector(".vb").hidden = false; });
   await p.click(".vb-kill", { force: true });
   eq(await p.evaluate(() => {
-    const l = document.getElementById("vc-bubble"); return l ? l.style.display : "missing"; }),
-     "", "dismissing it gives the normal launcher back");
+    const l = document.getElementById("vc-bubble");
+    const el = document.createElement("div"); el.className = "vc-nudge";
+    document.body.appendChild(el);
+    const r = { launcher: l ? getComputedStyle(l).display : "missing",
+                nudge: getComputedStyle(el).display };
+    el.remove(); return r; }),
+     { launcher: "flex", nudge: "flex" },
+     "dismissing it gives the normal launcher and its nudge back");
   await p.reload({ waitUntil: "load" });
   await p.waitForTimeout(2200);
   ok(await p.evaluate(() => !document.querySelector(".vb")), "and it stays away across a reload");

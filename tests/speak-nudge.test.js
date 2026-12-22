@@ -34,9 +34,18 @@ function serve() {
   });
 }
 
-/** A page with the widget loaded and the clock under our control. */
+/** A page with the widget loaded and the clock under our control.
+ *
+ * The home page now opens with the founder video bubble in that corner, and
+ * while it is up talk.js's launcher and this nudge both step aside -- one
+ * corner, one invitation (see video-bubble.js). This file is about the nudge,
+ * so every page here starts from the state a visitor reaches by dismissing
+ * the bubble: tested on its own terms in tests/video-bubble.test.js. */
 async function open(ctx, base, url) {
   const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    try { localStorage.setItem("vc-vb-hidden-until", String(Date.now() + 864e5)); } catch (e) {}
+  });
   await p.goto(base + url);
   await p.waitForSelector("#vc-bubble", { timeout: 5000 });
   return p;

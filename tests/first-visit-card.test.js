@@ -231,18 +231,32 @@ const shown = (p, ms = 6000) =>
       const page = await ctx.newPage();
       await page.goto(base + "/");
       ok(await shown(page), `${w}x${h}: shown`);
-      const r = await page.evaluate(() => ({
-        card: document.getElementById("vc-meet").getBoundingClientRect().toJSON(),
-        hear: document.getElementById("vc-bubble").getBoundingClientRect().toJSON(),
-        header: (document.querySelector("header") || document.body).getBoundingClientRect().toJSON(),
-      }));
+      /* The bubble mounts when the page goes idle, so wait for it rather than
+         racing it: measuring a corner it has not reached yet would pass for
+         the wrong reason. */
+      await page.waitForSelector(".vb-ball", { timeout: 8000 }).catch(() => {});
+      /* Whatever is in that corner, not whichever one of them it used to be:
+         the founder video bubble takes it on the home page and puts talk.js's
+         launcher away while it is up, and the card has to clear the one the
+         visitor can actually see. */
+      const r = await page.evaluate(() => {
+        const corner = document.querySelector(".vb-ball") || document.getElementById("vc-bubble");
+        return {
+          card: document.getElementById("vc-meet").getBoundingClientRect().toJSON(),
+          hear: corner.getBoundingClientRect().toJSON(),
+          what: corner.className,
+          header: (document.querySelector("header") || document.body).getBoundingClientRect().toJSON(),
+        };
+      });
       await ctx.close();
       return r;
     };
     for (const [w, h] of [[1280, 800], [1440, 900], [1280, 720]]) {
-      const { card, hear } = await place(w, h);
+      const { card, hear, what } = await place(w, h);
+      ok(/vb-ball|vc-bubble/.test(what), `${w}x${h}: there is something in that corner to clear`);
       eq(Math.round(w - card.right), 18, `${w}x${h}: it stays in the bottom-right, 18px from the edge`);
-      ok(card.bottom <= hear.top - 12, `${w}x${h}: and clears the "Hear it" button by at least 12px`);
+      ok(card.bottom <= hear.top - 12,
+         `${w}x${h}: and clears the corner widget by at least 12px`);
       ok(card.top > 80, `${w}x${h}: without reaching up into the header`);
     }
     const { card, hear } = await place(390, 844);
