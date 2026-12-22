@@ -104,6 +104,26 @@ let apiPending = 0;
      last response triggered has actually run. If the page never goes quiet
      it throws, which is a complaint about the page rather than a false
      negative on whatever was being asserted. */
+  /* Playwright's own 30s is a page's whole life on a runner with nothing left
+     to give: a browser whose turn on the CPU keeps being taken can still be
+     starting up. Waits that are about the page having run at all, rather than
+     about one thing it does, get this instead. */
+  const SLOW = 60000;
+
+  /* Wait for something the page does in its own time, with a deadline a loaded
+     machine can live with. The fixed-iteration polls this replaces gave up
+     after two seconds: generous when nothing else is running, not nearly
+     enough on a busy runner, which was two of tonight's three flakes. A page
+     that is genuinely broken still fails, and says what it waited for. */
+  async function until(page, fn, what, timeout = 15000) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      if (await fn()) return;
+      if (Date.now() > deadline) throw new Error(`waited ${timeout}ms for ${what}`);
+      await page.waitForTimeout(20);
+    }
+  }
+
   async function settle(page, { quiet = 50, timeout = 10000 } = {}) {
     const deadline = Date.now() + timeout;
     let lastBusy = Date.now();
@@ -129,6 +149,14 @@ let apiPending = 0;
   }
   async function open(url, { dash = DASH(), settings = SETTINGS(F("live", { connected: false })), width = 1280, height = 900, theme = "light", bill = null, plans = null, tell = false, portal = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block" });
+    /* Per context, not per file. These counters used to be globals, so a
+       request from a page that had just been closed could still land and push
+       to the list the next test was counting, and one test's keep-plan POST
+       left its billing answer in place for the next one. What a route records
+       now belongs to the context that asked for it, which is also why the
+       resets these sections used to need are gone. */
+    ctx.hits = { dash: [], bill: [], keep: 0, portal: 0 };
+    ctx.billNow = null;
     await ctx.addInitScript(([t, tell]) => { try { localStorage.setItem("vc_theme", t); if (tell) localStorage.setItem("vc_tell_business", "1"); } catch (e) {} }, [theme, tell]);
     await ctx.route("**/*", r => {
       const u = new URL(r.request().url());
@@ -141,12 +169,12 @@ let apiPending = 0;
         apiPending++;
         const J = (b, s = 200) => { apiPending--; return r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) }); };
         if (u.pathname === "/api/dashboard/config") return J({ supabaseUrl: "https://x.supabase.co", supabaseKey: "k" });
-        if (u.pathname === "/api/dashboard") { (globalThis.dashHits = globalThis.dashHits || []).push(u.searchParams.get("business")); return J(dash); }
+        if (u.pathname === "/api/dashboard") { ctx.hits.dash.push(u.searchParams.get("business")); return J(dash); }
         if (u.pathname === "/api/dashboard/v2/settings") return J(settings);
         if (u.pathname === "/api/dashboard/callbacks") return J({ open: [], done: [] });
-        if (u.pathname === "/api/dashboard/v2/billing") { (globalThis.billHits = globalThis.billHits || []).push(u.search); return J(globalThis.billNow || bill || BILL); }
-        if (u.pathname === "/api/dashboard/v2/keep-plan" && r.request().method() === "POST") { globalThis.keepHits = (globalThis.keepHits || 0) + 1; globalThis.billNow = { ...(bill || BILL), cancel: { at: null, cancelled: false, canReactivate: false, top: true } }; return J({ ok: true, kept: true }); }
-        if (u.pathname === "/api/dashboard/billing-portal") { if (r.request().method() === "POST") { globalThis.portalHits = (globalThis.portalHits || 0) + 1; return J({ url: "https://billing.stripe.com/p/session/test" }); } return J({ available: portal }); }
+        if (u.pathname === "/api/dashboard/v2/billing") { ctx.hits.bill.push(u.search); return J(ctx.billNow || bill || BILL); }
+        if (u.pathname === "/api/dashboard/v2/keep-plan" && r.request().method() === "POST") { ctx.hits.keep++; ctx.billNow = { ...(bill || BILL), cancel: { at: null, cancelled: false, canReactivate: false, top: true } }; return J({ ok: true, kept: true }); }
+        if (u.pathname === "/api/dashboard/billing-portal") { if (r.request().method() === "POST") { ctx.hits.portal++; return J({ url: "https://billing.stripe.com/p/session/test" }); } return J({ available: portal }); }
         if (u.pathname === "/api/dashboard/v2/plans") return J(plans || PLANS);
         return J({ error: "not here" }, 404);
       }
@@ -157,6 +185,26 @@ let apiPending = 0;
     await page.goto(BASE + url);
     await page.waitForFunction(() => !document.getElementById("app").hidden && document.getElementById("biz").textContent !== "Loading…");
     await settle(page);
+    /* The data being in is not the page being drawn. layout-v2 moves the markup
+       into panes and draws the switcher from #bizSelect, and the switcher's own
+       redraw hangs off a MutationObserver, so it lands a microtask or two after
+       the fetch that filled the select. Waiting on the fetch alone leaves a gap
+       that is invisible on an idle machine and wide open on a loaded one: both
+       switcher flakes (#dv2Sw never appearing, and a one-business page still
+       showing it) were assertions that landed inside that gap. Wait for the
+       marks layout-v2 leaves when it has finished a pass instead. */
+    await page.waitForFunction(() => {
+      var root = document.documentElement;
+      // A legacy dashboard never runs layout-v2: nothing to wait for.
+      if (!document.getElementById("dv2Biz")) return true;
+      var name = document.getElementById("dv2BizName");
+      var sel = document.getElementById("bizSelect");
+      var sw = document.getElementById("dv2Sw");
+      if (!root.hasAttribute("data-dv2-tab") || !name || !name.textContent.trim()) return false;
+      // The switcher has caught up with the select it mirrors.
+      var should = sel && !sel.hidden && sel.options.length > 0;
+      return !!sw && sw.hidden === !should;
+    }, null, { timeout: SLOW });
     return page;
   }
   const dom = page => page.evaluate(() => {
@@ -275,9 +323,9 @@ let apiPending = 0;
      nothing; the 300ms after it was doing the real work. Switching business
      refetches the dashboard, so wait for that request to have been made and
      for the redraw it triggers to finish. */
-  for (let i = 0; i < 200 && !(globalThis.dashHits || []).includes("b-2"); i++) await sw.waitForTimeout(10);
+  await until(sw, () => sw.context().hits.dash.includes("b-2"), "the switch to b-2 to be fetched");
   await settle(sw);
-  ok((globalThis.dashHits || []).includes("b-2"), "arrow down + Enter: the page's own switch loads Create Ivf");
+  ok(sw.context().hits.dash.includes("b-2"), "arrow down + Enter: the page's own switch loads Create Ivf");
   ok(await sw.isHidden("#dv2SwPop"), "…and the list closes");
   await sw.context().close();
   const one = await open("/dashboard/", { dash: DASH({ layout: "v2" }) });
@@ -285,7 +333,6 @@ let apiPending = 0;
   await one.context().close();
   const MANY = DASH({ layout: "v2", businesses: Array.from({ length: 9 }, (_, i) => ({ id: `b-${i + 1}`, name: i ? `Client ${i}` : "Bluewave Plumbing" })) });
   const mp = await open("/dashboard/", { dash: MANY, width: 390, height: 844 });
-  await mp.waitForSelector("#dv2Sw:not([hidden])");
   ok(await mp.evaluate(() => !!document.querySelector(".topbar #dv2Sw")) && await mp.isVisible("#dv2SwBtn"), "phone: the switcher is in the top bar (it was unreachable before)");
   await mp.click("#dv2SwBtn"); await mp.fill("#dv2SwSearch", "client 7");
   eq(await mp.$$eval("#dv2SwList li:not([hidden])", l => l.map(x => x.dataset.name)), ["Client 7"], "nine businesses: a search box that filters");
@@ -305,9 +352,9 @@ let apiPending = 0;
   await cb.click("#dv2Manage");
   // The button POSTs for a portal session; wait for the POST the next line
   // asserts on rather than for 400ms.
-  for (let i = 0; i < 200 && !(globalThis.portalHits || 0); i++) await cb.waitForTimeout(10);
+  await until(cb, () => cb.context().hits.portal >= 1, "the billing portal POST");
   await settle(cb);
-  ok((globalThis.portalHits || 0) >= 1, "…it opens the same Stripe billing portal as Manage billing");
+  ok(cb.context().hits.portal >= 1, "…it opens the same Stripe billing portal as Manage billing");
   await cb.context().close();
   const nb = await open("/dashboard/#billing", { dash: DASH({ layout: "v2" }) });
   ok(await nb.isHidden("#dv2BillBar"), "no billing portal for this customer: no Manage my plan");
@@ -407,19 +454,18 @@ let apiPending = 0;
      which is what made this test fail on an unrelated PR. Wait for the thing
      being asserted instead; if it never arrives this still fails, just with a
      clearer complaint. */
-  await f.waitForSelector("#dv2Notice", { state: "visible" });
+  await f.waitForSelector("#dv2Notice", { state: "visible", timeout: SLOW });
   ok(await f.isVisible("#dv2-settings") && await f.isVisible("#dv2Notice"), "?calendar=failed opens Settings with the message");
   eq(await f.$eval("#dv2Notice", e => [e.textContent, e.children.length]), ["<b>Google</b> refused", 0], "the reason is text, never HTML");
   eq(await f.evaluate(() => location.pathname + location.search + location.hash), "/dashboard/#settings/calendar", "the query is removed");
   await f.context().close();
   const c = await open("/dashboard/?calendar=connected", { dash: DASH({ layout: "v2" }) });
-  await c.waitForSelector("#dv2Notice", { state: "visible" });
+  await c.waitForSelector("#dv2Notice", { state: "visible", timeout: SLOW });
   eq(await c.$eval("#dv2Notice", e => e.textContent), "Google Calendar connected.", "?calendar=connected: the success message");
   await c.context().close();
 
   console.log("Cancel scheduled in the portal: said at the top, on every tab (FEATURE_CANCEL_TOP_BANNER)");
   const CXB = (cx, o = {}) => ({ ...BILL, canManage: true, cancel: { at: "2026-12-23T05:00:00Z", cancelled: false, canReactivate: false, ...cx }, ...o });
-  globalThis.billHits = []; globalThis.keepHits = 0; globalThis.billNow = null;
   const cx1 = await open("/dashboard/?billing=updated#overview", { dash: DASH({ layout: "v2" }), bill: CXB({ top: true }) });
   /* Same race 08a0153 closed for the calendar deep links, one block later.
      The top card is drawn only once the billing read comes back -- a second
@@ -431,23 +477,20 @@ let apiPending = 0;
   ok(await cx1.isVisible("#cancelTopCard") && /Your plan is cancelled\. Service ends /.test(await cx1.textContent("#cancelTopCard")) && await cx1.isVisible("#cancelTopKeep"), "v2, Overview: the top card says the plan is cancelled, with Keep my plan");
   ok(await cx1.evaluate(() => { const t = document.getElementById("cancelTopCard"), p = document.getElementById("dv2-overview"); return !p.contains(t) && !!(t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING); }), "…above the tab panels, not inside one");
   for (const t of ["calls", "settings", "billing"]) { await tab(cx1, t); ok(await cx1.isVisible("#cancelTopCard"), `…still shown on ${t}`); }
-  eq(globalThis.billHits.filter(q => q.includes("fresh=1")).length, 1, "back from the portal (?billing=updated): the first billing read asks ?fresh=1, once");
+  eq(cx1.context().hits.bill.filter(q => q.includes("fresh=1")).length, 1, "back from the portal (?billing=updated): the first billing read asks ?fresh=1, once");
   ok(!(await cx1.evaluate(() => location.search)).includes("billing="), "…and the query is removed, so a refresh doesn't ask again");
   await cx1.click("#cancelTopKeep");
   await cx1.waitForFunction(() => document.getElementById("cancelTopCard").hidden);
-  eq(globalThis.keepHits, 1, "Keep my plan: one POST to keep-plan, then the card goes");
-  await cx1.context().close(); globalThis.billNow = null;
+  eq(cx1.context().hits.keep, 1, "Keep my plan: one POST to keep-plan, then the card goes");
+  await cx1.context().close();
   /* This one asserts an absence, so the same race makes it pass for the
      wrong reason: a card that has not been drawn yet is also hidden. The
-     mock server already records every billing read in globalThis.billHits,
-     so wait until this page's read has actually been served, then let the
-     render that follows it run, before believing the card is not there. */
-  const billsBefore = globalThis.billHits.length;
+     mock server records this page's own billing reads on its context, so wait
+     until its read has been served, then let the render that follows it run,
+     before believing the card is not there. */
   const cx2 = await open("/dashboard/", { dash: DASH({ layout: "v2" }), bill: CXB({}) });
-  for (let i = 0; i < 100 && globalThis.billHits.length === billsBefore; i++) {
-    await cx2.waitForTimeout(20);
-  }
-  ok(globalThis.billHits.length > billsBefore,
+  await until(cx2, () => cx2.context().hits.bill.length > 0, "this page's billing read");
+  ok(cx2.context().hits.bill.length > 0,
      "the billing read was served, so the absence below means something");
   await settle(cx2);
   ok(await cx2.isHidden("#cancelTopCard"), "no top: true (flag off): no top card; the billing card still has its banner");
