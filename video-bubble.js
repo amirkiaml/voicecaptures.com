@@ -91,7 +91,11 @@
     "  border-radius:22px;overflow:hidden;background:#0d1729;",
     "  box-shadow:0 24px 60px rgba(13,23,41,.42)}",
     ".vb-card video{width:100%;height:100%;object-fit:cover;display:block}",
-    ".vb-bar{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;",
+    /* The end overlay covers the whole card and comes after this bar in the
+       DOM, so without a z-index of its own the bar ends up underneath it: the
+       video finishes and close, mute and restart are still drawn but no
+       longer take a click. That shipped. The bar stays on top. */
+    ".vb-bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;gap:8px;",
     "  align-items:center;padding:12px;",
     "  background:linear-gradient(rgba(13,23,41,.65),rgba(13,23,41,0))}",
     ".vb-bar .vb-sp{flex:1}",
@@ -100,7 +104,7 @@
     ".vb-ic:hover{background:rgba(255,255,255,.3)}",
     ".vb-ic:focus-visible{outline:2px solid #fff;outline-offset:2px}",
     /* The mid-video button lands at the top, where the arrow points. */
-    ".vb-now{position:absolute;left:12px;right:12px;top:58px;display:none;",
+    ".vb-now{position:absolute;left:12px;right:12px;top:58px;z-index:3;display:none;",
     "  justify-content:center}",
     ".vb-now.on{display:flex;animation:vb-in .3s ease-out}",
     "@keyframes vb-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}",
@@ -109,7 +113,7 @@
     "  border-radius:999px;background:#2563eb;color:#fff;text-decoration:none}",
     ".vb-btn:hover{background:#1d4ed8}",
     ".vb-btn.ghost{background:rgba(255,255,255,.16);color:#fff}",
-    ".vb-end{position:absolute;inset:0;display:none;flex-direction:column;",
+    ".vb-end{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;",
     "  align-items:center;justify-content:center;gap:10px;padding:24px;",
     "  background:rgba(13,23,41,.82);text-align:center}",
     ".vb-end.on{display:flex}",
@@ -170,7 +174,8 @@
 
     /* ---------------------------------------------------------- player --- */
     var wrap = el("div", { class: "vb-wrap" });
-    wrap.appendChild(el("div", { class: "vb-scrim" }));
+    var scrim = el("div", { class: "vb-scrim" });
+    wrap.appendChild(scrim);
     var card = el("div", {
       class: "vb-card", role: "dialog", "aria-modal": "true",
       "aria-label": "Intro from Amir, the founder"
@@ -266,6 +271,8 @@
       e.stopPropagation(); clearTimeout(tagTimer); showTag(false);
     });
     bClose.addEventListener("click", close);
+    // Clicking away from the card is the other thing people try.
+    scrim.addEventListener("click", close);
     function restart() {
       vid.currentTime = 0;
       end.classList.remove("on");

@@ -205,6 +205,35 @@ function mp4(file) {
   ok(cal && booking[0] === cal[1] + "/30min",
      "it books the same 30 minutes the rest of the site books (CAL30)");
 
+  /* The way out has to work when the video has finished, which is exactly
+     when it did not: the end overlay covers the card, and the control bar sat
+     underneath it, so the cross was drawn but took no clicks. These clicks are
+     not forced -- Playwright fails them if anything is in front, which is the
+     whole point of checking it this way. */
+  await p.click(".vb-bar .vb-ic[aria-label='Close the video']");
+  eq(await p.$eval(".vb-wrap", n => n.classList.contains("on")), false,
+     "the close button still closes the player with the end overlay up");
+  eq(await p.evaluate(() => document.querySelector(".vb").hidden), false,
+     "...and the bubble comes back");
+
+  await p.click(".vb-ball");
+  await p.waitForTimeout(400);
+  await p.keyboard.press("Escape");
+  eq(await p.$eval(".vb-wrap", n => n.classList.contains("on")), false, "Esc closes it too");
+
+  await p.click(".vb-ball");
+  await p.waitForTimeout(400);
+  await p.click(".vb-scrim", { position: { x: 40, y: 40 } });
+  eq(await p.$eval(".vb-wrap", n => n.classList.contains("on")), false,
+     "and so does clicking away from the card");
+
+  /* Back to the end, for the hand-over. */
+  await p.click(".vb-ball");
+  await p.waitForTimeout(400);
+  await p.$eval(".vb-v", v => { v.currentTime = v.duration - 0.15; });
+  await p.waitForTimeout(1200);
+  ok(await p.$eval(".vb-end", n => n.classList.contains("on")), "the overlay is back up");
+
   /* The hand-over is the whole point: one Vapi instance, talk.js's own. */
   await p.evaluate(() => { window.__talk = []; window.vcTalk = (a) => window.__talk.push(a); });
   await p.click(".vb-end .vb-btn");
