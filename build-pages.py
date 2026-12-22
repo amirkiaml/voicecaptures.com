@@ -3138,6 +3138,14 @@ MODULAR_CSS = """
    slack, so the prices sit on one line across a row however long the blurbs
    and the footnote run. */
 .mp-grid>li{display:flex}
+
+/* Not a module card: no tint, a quiet outline instead, so it reads as the
+   thing you ask about rather than the thing you tap. */
+.mp-custom-card{border:1px solid var(--line);border-radius:var(--r-card);
+  padding:var(--s6);margin-top:14px}
+.mp-custom-p{margin:0 0 10px;color:var(--ink-2)}
+.mp-custom-p:last-of-type{margin-bottom:var(--s4)}
+.mp-custom-cta{display:inline-flex}
 /* The home page's tinted card: var(--r-card) corners, generous padding, no
    border. The tint comes from the group, the way the sector cards take theirs
    from the subject, so the three rows read as three kinds of thing before a
@@ -3543,6 +3551,29 @@ def _module_groups() -> str:
     return "".join(out)
 
 
+def _custom_card() -> str:
+    """The work that is not a module: an integration we build, or a language
+    we tune to an accent. It sits with the add-ons because that is where
+    people are deciding, but it is deliberately not one of them -- no
+    .mp-card class, so the calculator never counts it, and a call instead of
+    a toggle, because the price depends on what they need. The amount uses
+    the page's own currency span, so it follows the US/CA switch like every
+    other figure here rather than naming one currency at a visitor who is
+    reading the other."""
+    return (
+        '<section class="mp-group mp-custom">'
+        '<h3 class="rv">Custom integrations and languages</h3>'
+        '<div class="mp-custom-card rv rv-s2">'
+        '<p class="mp-custom-p">CRM, special calendars, custom workflows, or '
+        'another language with local accents '
+        f'(+{_amount(15, 21)} a month).</p>'
+        '<p class="mp-custom-p">Pick your add-ons, tell us at checkout, and '
+        'we&rsquo;ll set up a call.</p>'
+        f'<a class="btn btn-primary mp-custom-cta" href="{CAL30}" '
+        'target="_blank" rel="noopener">Book a call</a>'
+        '</div></section>')
+
+
 def _mod(key):
     """One module out of the published catalog, by key."""
     for m in MODULES["modules"]:
@@ -3615,6 +3646,8 @@ def _modular_body():
         take it off. You can turn them on and off from your dashboard later,
         too.</p>
         {_module_groups()}
+
+        {_custom_card()}
 
         <section class="mp-group mp-packs-group">
           <h3>More minutes</h3>

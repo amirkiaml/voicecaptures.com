@@ -295,12 +295,18 @@ fs.writeFileSync(page_path, built);
   ok(built.includes("In the US, messages are sent by email; text messages are available in Canada."),
      "the US/Canada messaging note is on the page, word for word");
   /* One product: the line and its modules. No second plan, no "talk to us",
-     nothing a visitor has to ask the price of. */
-  const page = built.split("<footer")[0];   // the footer's "Book a call" is
+     nothing a visitor has to ask the price of -- with one exception, added
+     on 22 December 2026: the custom integrations and languages card, which
+     is work we quote rather than a plan, and which is the only place on the
+     page allowed to ask for a call. Everything outside that card, and
+     outside the footer, is still held to the rule. */
+  const page = built.split("<footer")[0]    // the footer's "Book a call" is
                                             // the company link, not a plan
+    .replace(/<section class="mp-group mp-custom">[\s\S]*?<\/section>/, "");
+  ok(!page.includes("mp-custom-card"), "the custom card was found and set aside");
   for (const gone of ["Multi-location", "Talk to us", "Business Lite",
                       "Business Pro", "Enterprise", "Book a call"])
-    ok(!page.includes(gone), `the page does not offer "${gone}"`);
+    ok(!page.includes(gone), `the page does not offer "${gone}" outside that card`);
   ok(built.includes('id="wl-form"') || built.includes("Not in Canada or the US?"),
      "the waitlist block survives, so /pricing/#waitlist still lands somewhere");
   /* The structured data has to move with the page. _pricing_ld() advertises
