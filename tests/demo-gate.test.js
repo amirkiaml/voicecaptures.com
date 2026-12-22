@@ -187,6 +187,11 @@ const server = http.createServer((req, res) => {
   async function open(url, { width = 1280, height = 900, abort = false,
                              noStorage = false, fakeSdk = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height } });
+    /* The home page also mounts the founder video bubble, which takes that
+       corner and puts talk.js's launcher away while it is there. This file is
+       about the gate in front of a call, reached through that launcher, so the
+       bubble stays out of it; it has its own test. */
+    await ctx.route("**/video-bubble.js*", r => r.abort());
     if (noStorage) await ctx.addInitScript(() => {
       Object.defineProperty(window, "localStorage", {
         get() { throw new DOMException("blocked", "SecurityError"); } });
