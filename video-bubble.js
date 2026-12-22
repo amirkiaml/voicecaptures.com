@@ -32,8 +32,6 @@
      sends them. tests/video-bubble.test.js checks the two have not drifted. */
   var BOOK = "https://calendly.com/hello-voicecaptures/30min";
 
-  var HIDE_KEY = "vc-vb-hidden-until";
-  var HIDE_MS = 24 * 60 * 60 * 1000;
   var TAG_DELAY = 2000;
 
   /* No analytics provider on this site yet. These calls name the events the
@@ -45,15 +43,6 @@
       (window.dataLayer = window.dataLayer || []).push(
         Object.assign({ event: name }, props || {}));
     } catch (e) { /* never the visitor's problem */ }
-  }
-
-  function stored() {
-    try { return parseInt(localStorage.getItem(HIDE_KEY) || "0", 10) || 0; }
-    catch (e) { return 0; }
-  }
-  function hideFor24h() {
-    try { localStorage.setItem(HIDE_KEY, String(Date.now() + HIDE_MS)); }
-    catch (e) {}
   }
 
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -93,8 +82,6 @@
     "  font-size:13px;padding:0;display:grid;place-items:center}",
     ".vb-tag .vb-x{right:6px;top:50%;transform:translateY(-50%);",
     "  background:transparent;color:#64748b}",
-    ".vb-kill{right:-2px;top:-2px;opacity:0;transition:opacity .15s;z-index:3}",
-    ".vb:hover .vb-kill,.vb-kill:focus-visible{opacity:1}",
 
     /* ---- the player ---- */
     ".vb-wrap{position:fixed;inset:0;z-index:62;display:none}",
@@ -132,7 +119,6 @@
     "@media (max-width:640px){",
     "  .vb{right:12px;bottom:12px}",
     "  .vb-ball{width:68px;height:68px}",
-    "  .vb-kill{opacity:1}",           /* no hover on a phone */
     "  .vb-tag{right:80px;bottom:18px;font-size:13px}",
     "  .vb-card{inset:0;width:auto;height:auto;border-radius:0}",
     "}"
@@ -147,7 +133,6 @@
 
   function mount() {
     if (document.querySelector(".vb")) return;
-    if (stored() > Date.now()) return;          // dismissed, still inside 24h
 
     var style = el("style"); style.textContent = CSS;
     document.head.appendChild(style);
@@ -176,11 +161,6 @@
     }
     ball.appendChild(el("span", { class: "vb-dot" }));
     root.appendChild(ball);
-
-    var kill = el("button", {
-      type: "button", class: "vb-x vb-kill", "aria-label": "Hide this for a day"
-    }, "&times;");
-    root.appendChild(kill);
 
     var tag = el("div", { class: "vb-tag" }, "Hi, I&rsquo;m Amir \uD83D\uDC4B");
     var tagX = el("button", { type: "button", class: "vb-x", "aria-label": "Close this message" }, "&times;");
@@ -237,10 +217,10 @@
     /* ------------------------------------------------------- behaviour --- */
     var seen = {};                              // 25/50/75/100 fired once each
 
-    function hideLauncher(on) {
-      document.documentElement.classList.toggle("vb-on", on);
-    }
-    hideLauncher(true);                         // this bubble replaces it
+    /* The bubble does not stand beside talk.js's launcher, it stands in for
+       it: one circle in that corner, there for as long as the page is. What
+       opens and closes is the video, not the way in. */
+    document.documentElement.classList.add("vb-on");
 
     function showTag(on) { tag.classList.toggle("on", on); }
     var tagTimer = setTimeout(function () { showTag(true); }, TAG_DELAY);
@@ -272,7 +252,12 @@
       close();
       root.hidden = true;                       // out of the way of the call
       if (typeof window.vcTalk === "function") window.vcTalk(true);
-      else { hideLauncher(false); root.hidden = false; }
+      else {
+        // No talk.js on the page: give the corner back rather than leave the
+        // visitor looking at nothing.
+        document.documentElement.classList.remove("vb-on");
+        root.hidden = false;
+      }
     }
 
     ball.addEventListener("click", open);
@@ -280,14 +265,6 @@
     tagX.addEventListener("click", function (e) {
       e.stopPropagation(); clearTimeout(tagTimer); showTag(false);
     });
-    kill.addEventListener("click", function (e) {
-      e.stopPropagation();
-      hideFor24h();
-      root.remove();
-      hideLauncher(false);                      // back to the normal launcher
-      ev("bubble_dismiss");
-    });
-
     bClose.addEventListener("click", close);
     function restart() {
       vid.currentTime = 0;
