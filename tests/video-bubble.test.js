@@ -48,17 +48,45 @@ function serve() {
   });
 }
 
-try { cp.execFileSync("ffprobe", ["-version"], { stdio: "ignore" }); }
-catch (e) {
-  console.error("ffprobe not found. The asset checks read the real files rather " +
-                "than trusting a note in a commit message, so this test needs " +
-                "ffmpeg installed (it is on ubuntu-latest by default).");
-  process.exit(1);
+/* The asset checks read the files themselves rather than trusting a note in a
+ * commit message -- but ffprobe is not on the CI runner, and installing ffmpeg
+ * to read four numbers would slow every run of every test here. An MP4 keeps
+ * those numbers in its own boxes, so we walk them: mvhd for the duration,
+ * tkhd for the picture size, hdlr for what each track carries, stsz for how
+ * many frames are in it. */
+function boxes(buf, start, end, want, out) {
+  let p = start;
+  while (p + 8 <= end) {
+    let size = buf.readUInt32BE(p);
+    const type = buf.toString("latin1", p + 4, p + 8);
+    let head = 8;
+    if (size === 1) { size = Number(buf.readBigUInt64BE(p + 8)); head = 16; }
+    if (size < head || p + size > end) break;
+    if (want.has(type)) (out[type] = out[type] || []).push(buf.subarray(p + head, p + size));
+    if (["moov", "trak", "mdia", "minf", "stbl"].includes(type))
+      boxes(buf, p + head, p + size, want, out);
+    p += size;
+  }
+  return out;
 }
 
-const probe = (file, entries) => cp.execFileSync("ffprobe",
-  ["-v", "error", "-show_entries", entries, "-of", "default=noprint_wrappers=1:nokey=1",
-   path.join(root, file)], { encoding: "utf8" }).trim().split("\n");
+function mp4(file) {
+  const buf = fs.readFileSync(path.join(root, file));
+  const b = boxes(buf, 0, buf.length, new Set(["mvhd", "tkhd", "hdlr", "stsz"]), {});
+  const mvhd = b.mvhd[0];
+  const v32 = mvhd[0] === 0;
+  const timescale = v32 ? mvhd.readUInt32BE(12) : mvhd.readUInt32BE(20);
+  const units = v32 ? mvhd.readUInt32BE(16) : Number(mvhd.readBigUInt64BE(24));
+  // tkhd carries width and height as 16.16 fixed point, at its very end.
+  const sizes = b.tkhd.map(t => [t.readUInt32BE(t.length - 8) / 65536,
+                                 t.readUInt32BE(t.length - 4) / 65536])
+                      .filter(([w, h]) => w > 0 && h > 0);
+  const kinds = b.hdlr.map(h => h.toString("latin1", 8, 12));
+  const frames = (b.stsz || []).map(z => z.readUInt32BE(8));
+  return { seconds: units / timescale, width: sizes[0][0], height: sizes[0][1],
+           kinds: kinds, frames: Math.max.apply(null, frames.concat(0)),
+           bytes: buf.length };
+}
 
 (async () => {
   console.log("Assets");
@@ -67,26 +95,23 @@ const probe = (file, entries) => cp.execFileSync("ffprobe",
                    "video/amir-bubble.jpg", "video/amir-intro-poster.jpg"])
     ok(fs.existsSync(path.join(root, f)), `${f} is in the repo`);
 
-  const [iw, ih] = probe("video/amir-intro.mp4", "stream=width,height");
-  eq([iw, ih], ["720", "1280"], "the intro is 720x1280");
-  const intro = fs.statSync(path.join(root, "video/amir-intro.mp4")).size;
-  ok(intro < 6 * 1024 * 1024, `the intro is under 6 MB (${(intro / 1048576).toFixed(1)} MB)`);
-  ok(probe("video/amir-intro.mp4", "stream=codec_name").includes("aac"),
-     "...and it still has its sound");
+  const intro = mp4("video/amir-intro.mp4");
+  eq([intro.width, intro.height], [720, 1280], "the intro is 720x1280");
+  ok(intro.bytes < 6 * 1024 * 1024,
+     `the intro is under 6 MB (${(intro.bytes / 1048576).toFixed(1)} MB)`);
+  ok(intro.kinds.includes("soun"), "...and it still has its sound");
 
-  const [bw, bh] = probe("video/amir-bubble.mp4", "stream=width,height");
-  eq([bw, bh], ["240", "240"], "the loop is a 240px square");
-  const dur = parseFloat(probe("video/amir-bubble.mp4", "format=duration")[0]);
-  ok(dur > 1.2 && dur < 1.5, `the loop is about 1.3s (${dur.toFixed(2)}s)`);
-  const loop = fs.statSync(path.join(root, "video/amir-bubble.mp4")).size;
-  ok(loop < 300 * 1024, `the loop is under 300 KB (${Math.round(loop / 1024)} KB)`);
-  eq(probe("video/amir-bubble.mp4", "stream=codec_type"), ["video"],
-     "the loop carries no audio track at all");
+  const loop = mp4("video/amir-bubble.mp4");
+  eq([loop.width, loop.height], [240, 240], "the loop is a 240px square");
+  ok(loop.seconds > 1.2 && loop.seconds < 1.5,
+     `the loop is about 1.3s (${loop.seconds.toFixed(2)}s)`);
+  ok(loop.bytes < 300 * 1024, `the loop is under 300 KB (${Math.round(loop.bytes / 1024)} KB)`);
+  eq(loop.kinds, ["vide"], "the loop carries no audio track at all");
 
   /* The loop is the first frames played forward and then backwards, so its
      first and last frames are neighbours and the seam does not jump. */
-  const frames = parseInt(probe("video/amir-bubble.mp4", "stream=nb_frames")[0], 10);
-  ok(frames % 2 === 0, `the loop is a palindrome, so it has an even frame count (${frames})`);
+  ok(loop.frames > 0 && loop.frames % 2 === 0,
+     `the loop is a palindrome, so it has an even frame count (${loop.frames})`);
 
   console.log("Wiring");
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");

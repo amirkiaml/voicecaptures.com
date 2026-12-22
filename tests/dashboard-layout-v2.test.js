@@ -207,12 +207,29 @@ let apiPending = 0;
     }, null, { timeout: SLOW });
     return page;
   }
-  const dom = page => page.evaluate(() => {
+  const snap = page => page.evaluate(() => {
     const a = document.getElementById("app");
     return { cls: document.documentElement.className, style: !!document.getElementById("dv2Style"), parent: a.parentElement.className,
       order: [...a.querySelectorAll("[id]")].map(e => e.id).join(","),
       side: !!document.getElementById("dv2Side"), url: location.pathname + location.search };
   });
+
+  /* Snapshot a page that has stopped moving, not one that is still filling in.
+     The billing panel writes #v2Plans and its friends into #v2BillBody after
+     its own fetch has been answered, so a snapshot taken a frame too early
+     lists fewer ids than the next page's -- and the two pages then differ for
+     no reason but which one won the race. Wait until the list of ids is the
+     same twice running before believing it. */
+  const dom = async page => {
+    let last = null;
+    for (let i = 0; i < 100; i++) {
+      const now = await snap(page);
+      if (last && last.order === now.order) return now;
+      last = now;
+      await page.waitForTimeout(50);
+    }
+    throw new Error("the page never stopped adding elements");
+  };
 
   if (process.env.SHOTS) {
     const dir = process.env.SHOTS, real = process.env.DASH_FIXTURE ? JSON.parse(fs.readFileSync(process.env.DASH_FIXTURE, "utf8")) : DASH({ layout: "v2" });
