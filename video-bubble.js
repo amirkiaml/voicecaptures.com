@@ -26,6 +26,12 @@
    * be looked at. It stays for the rest of the video. */
   var TALK_CUE = 16.8;
 
+  /* The same 30-minute Calendly the rest of the site books into (CAL30 in
+     build-pages.py). Not everyone who watches to the end wants to talk to the
+     assistant right then; some want a person, and this is where the site
+     sends them. tests/video-bubble.test.js checks the two have not drifted. */
+  var BOOK = "https://calendly.com/hello-voicecaptures/30min";
+
   var HIDE_KEY = "vc-vb-hidden-until";
   var HIDE_MS = 24 * 60 * 60 * 1000;
   var TAG_DELAY = 2000;
@@ -117,7 +123,7 @@
     ".vb-btn:hover{background:#1d4ed8}",
     ".vb-btn.ghost{background:rgba(255,255,255,.16);color:#fff}",
     ".vb-end{position:absolute;inset:0;display:none;flex-direction:column;",
-    "  align-items:center;justify-content:center;gap:12px;padding:24px;",
+    "  align-items:center;justify-content:center;gap:10px;padding:24px;",
     "  background:rgba(13,23,41,.82);text-align:center}",
     ".vb-end.on{display:flex}",
     ".vb-end a.lnk{color:#cbd5e1;font:600 14px/1 inherit;text-decoration:underline}",
@@ -210,9 +216,13 @@
 
     var end = el("div", { class: "vb-end" });
     var endBtn = el("button", { type: "button", class: "vb-btn" }, "Talk to our AI now");
+    var book = el("a", {
+      class: "vb-btn ghost", href: BOOK, target: "_blank", rel: "noopener"
+    }, "Book a 30-minute chat");
     var again = el("button", { type: "button", class: "vb-btn ghost" }, "Watch again");
     var pricing = el("a", { class: "lnk", href: "/pricing/" }, "See pricing");
-    end.appendChild(endBtn); end.appendChild(again); end.appendChild(pricing);
+    end.appendChild(endBtn); end.appendChild(book); end.appendChild(again);
+    end.appendChild(pricing);
     card.appendChild(end);
 
     /* Tap the picture to pause or play. The controls above are buttons of
@@ -296,6 +306,7 @@
     tapper.addEventListener("click", function () {
       if (vid.paused) vid.play(); else vid.pause();
     });
+    book.addEventListener("click", function () { ev("book_call_click", { source: "end" }); });
     nowBtn.addEventListener("click", function () { talkNow("mid"); });
     endBtn.addEventListener("click", function () { talkNow("end"); });
 

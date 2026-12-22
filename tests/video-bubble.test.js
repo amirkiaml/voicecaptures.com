@@ -191,7 +191,19 @@ function mp4(file) {
   eq(await p.$eval(".vb-now", n => n.classList.contains("on")), false,
      "...and the mid-video button gets out from under it");
   eq(await p.$eval(".vb-end a.lnk", a => a.getAttribute("href")), "/pricing/",
-     "the overlay's third way out is the pricing page");
+     "the overlay's last way out is the pricing page");
+  eq(await p.$$eval(".vb-end .vb-btn", n => n.map(b => b.textContent)),
+     ["Talk to our AI now", "Book a 30-minute chat", "Watch again"],
+     "...and somebody who would rather talk to a person can book the call there");
+  const booking = await p.$eval(".vb-end a.vb-btn",
+    a => [a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("rel")]);
+  eq(booking.slice(1), ["_blank", "noopener"],
+     "the booking link opens away from the page, without handing it a window");
+  /* One Calendly, not two that drift. */
+  const pages = fs.readFileSync(path.join(root, "build-pages.py"), "utf8");
+  const cal = /^CAL = "([^"]+)"/m.exec(pages);
+  ok(cal && booking[0] === cal[1] + "/30min",
+     "it books the same 30 minutes the rest of the site books (CAL30)");
 
   /* The hand-over is the whole point: one Vapi instance, talk.js's own. */
   await p.evaluate(() => { window.__talk = []; window.vcTalk = (a) => window.__talk.push(a); });
