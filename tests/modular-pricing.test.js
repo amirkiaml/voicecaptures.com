@@ -295,12 +295,23 @@ fs.writeFileSync(page_path, built);
   ok(built.includes("In the US, messages are sent by email; text messages are available in Canada."),
      "the US/Canada messaging note is on the page, word for word");
   /* One product: the line and its modules. No second plan, no "talk to us",
-     nothing a visitor has to ask the price of. */
-  const page = built.split("<footer")[0];   // the footer's "Book a call" is
+     nothing a visitor has to ask the price of -- with one exception, added
+     on 22 December 2026: the custom integrations and languages card, which
+     is work we quote rather than a plan, and which is the only place on the
+     page allowed to ask for a call. Everything outside that card, and
+     outside the footer, is still held to the rule. */
+  const page = built.split("<footer")[0]    // the footer's "Book a call" is
                                             // the company link, not a plan
+    .replace(/<section class="mp-group mp-custom">[\s\S]*?<\/section>/, "");
+  // The class name alone would match this page's own stylesheet, so look for
+  // the card's markup.
+  ok(built.includes('<section class="mp-group mp-custom">'),
+     "the custom integrations card is on the page");
+  ok(!page.includes('<section class="mp-group mp-custom">'),
+     "...and it is the only part of the page the rule below does not cover");
   for (const gone of ["Multi-location", "Talk to us", "Business Lite",
                       "Business Pro", "Enterprise", "Book a call"])
-    ok(!page.includes(gone), `the page does not offer "${gone}"`);
+    ok(!page.includes(gone), `the page does not offer "${gone}" outside that card`);
   ok(built.includes('id="wl-form"') || built.includes("Not in Canada or the US?"),
      "the waitlist block survives, so /pricing/#waitlist still lands somewhere");
   /* The structured data has to move with the page. _pricing_ld() advertises
@@ -336,8 +347,9 @@ fs.writeFileSync(page_path, built);
        false, `${label}: nothing overflows sideways`);
     eq(await p.$$eval(".mp-card", n => n.length), 12, `${label}: twelve toggles`);
     eq(await p.$$eval(".mp-group h3", n => n.map(e => e.textContent)),
-       ["Talk to callers", "Organize", "Keep and analyse", "More minutes"],
-       `${label}: the three module groups, then the minute packs, all in one calculator`);
+       ["Talk to callers", "Organize", "Keep and analyse",
+        "Custom integrations and languages", "More minutes"],
+       `${label}: the three module groups, then what we quote, then the minute packs, all in one calculator`);
     eq(await p.$$eval(".mp-packs-sec", n => n.length), 0,
        `${label}: the packs are not a separate section any more`);
     eq(await p.$$eval(".mp-step", n => n.length), CONTRACT.packs.length,
