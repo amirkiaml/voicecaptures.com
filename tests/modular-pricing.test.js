@@ -303,7 +303,12 @@ fs.writeFileSync(page_path, built);
   const page = built.split("<footer")[0]    // the footer's "Book a call" is
                                             // the company link, not a plan
     .replace(/<section class="mp-group mp-custom">[\s\S]*?<\/section>/, "");
-  ok(!page.includes("mp-custom-card"), "the custom card was found and set aside");
+  // The class name alone would match this page's own stylesheet, so look for
+  // the card's markup.
+  ok(built.includes('<section class="mp-group mp-custom">'),
+     "the custom integrations card is on the page");
+  ok(!page.includes('<section class="mp-group mp-custom">'),
+     "...and it is the only part of the page the rule below does not cover");
   for (const gone of ["Multi-location", "Talk to us", "Business Lite",
                       "Business Pro", "Enterprise", "Book a call"])
     ok(!page.includes(gone), `the page does not offer "${gone}" outside that card`);
@@ -342,8 +347,9 @@ fs.writeFileSync(page_path, built);
        false, `${label}: nothing overflows sideways`);
     eq(await p.$$eval(".mp-card", n => n.length), 12, `${label}: twelve toggles`);
     eq(await p.$$eval(".mp-group h3", n => n.map(e => e.textContent)),
-       ["Talk to callers", "Organize", "Keep and analyse", "More minutes"],
-       `${label}: the three module groups, then the minute packs, all in one calculator`);
+       ["Talk to callers", "Organize", "Keep and analyse",
+        "Custom integrations and languages", "More minutes"],
+       `${label}: the three module groups, then what we quote, then the minute packs, all in one calculator`);
     eq(await p.$$eval(".mp-packs-sec", n => n.length), 0,
        `${label}: the packs are not a separate section any more`);
     eq(await p.$$eval(".mp-step", n => n.length), CONTRACT.packs.length,
