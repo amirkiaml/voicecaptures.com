@@ -2305,6 +2305,11 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <script src="/attr.js?v=be2472c6" defer></script>
 <script type="module" src="/talk.js?v=396bfd83"></script>
+<!-- The founder bubble, home page only: the shell lifts the header, the
+     footer, the nav script, talk.js and attr.js out of this file, and
+     nothing else, so this tag does not travel to the built pages. The
+     Persian page builds its own body and takes only the stylesheet. -->
+<script src="/video-bubble.js?v=fab6a832" defer></script>
 
 <!--demo-gate:start-->
 <style>
