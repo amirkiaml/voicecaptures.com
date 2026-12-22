@@ -216,20 +216,20 @@ function mp4(file) {
      { player: false, bubble: true },
      "...the player closes and the bubble stays out of the way of the call");
 
-  await p.evaluate(() => { document.querySelector(".vb").hidden = false; });
-  await p.click(".vb-kill", { force: true });
+  /* The bubble is not a thing to get rid of: on this page it is the way in,
+     in place of talk.js's launcher. What a visitor opens and closes is the
+     video. So there is no dismiss on the circle, and a reload brings back a
+     page that still has it. */
+  eq(await p.$$eval(".vb .vb-x", n => n.length), 1,
+     "the only cross on the bubble belongs to the tag, which is a message");
+  await p.reload({ waitUntil: "load" });
+  await p.waitForSelector(".vb-ball", { timeout: 15000 });
+  ok(await p.evaluate(() => !!document.querySelector(".vb-ball")),
+     "...so it is still there after a reload");
   eq(await p.evaluate(() => {
     const l = document.getElementById("vc-bubble");
-    const el = document.createElement("div"); el.className = "vc-nudge";
-    document.body.appendChild(el);
-    const r = { launcher: l ? getComputedStyle(l).display : "missing",
-                nudge: getComputedStyle(el).display };
-    el.remove(); return r; }),
-     { launcher: "flex", nudge: "flex" },
-     "dismissing it gives the normal launcher and its nudge back");
-  await p.reload({ waitUntil: "load" });
-  await p.waitForTimeout(2200);
-  ok(await p.evaluate(() => !document.querySelector(".vb")), "and it stays away across a reload");
+    return l ? getComputedStyle(l).display : "missing"; }), "none",
+     "...and the launcher it replaced is still out of the way");
   await p.context().close();
 
   const m = await browser.newContext(Object.assign({}, devices["Pixel 5"]));
@@ -240,8 +240,6 @@ function mp4(file) {
   await mp.waitForSelector(".vb-ball", { timeout: 15000 });
   eq(await mp.$eval(".vb-ball", n => Math.round(n.getBoundingClientRect().width)), 68,
      "the bubble is 68px on a phone");
-  eq(await mp.$eval(".vb-kill", n => getComputedStyle(n).opacity), "1",
-     "the dismiss cross is always there on a phone, which has no hover");
   await mp.click(".vb-ball");
   await mp.waitForTimeout(600);
   const card = await mp.$eval(".vb-card", n => {
