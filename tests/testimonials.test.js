@@ -253,8 +253,23 @@ console.log("The committed feed");
 console.log("The /reviews/ page");
 {
   ok(pageHtml.includes("What customers say"), "has its own heading");
-  eq((pageHtml.match(/class="tm-card tsr"/g) || []).length, 3,
-     "and one card per approved review, the same card as the carousel");
+  eq((pageHtml.match(/class="tm-card tsr"/g) || []).length, 4,
+     "the case study plus one card per approved review");
+  /* The case study leads, as it does in the carousel, so somebody who
+     followed "All reviews" off that slide finds it here. */
+  ok(pageHtml.indexOf("Over The Vines") < pageHtml.indexOf(THREE[0].display_name),
+     "with the case study first");
+  /* The first <li> only: a slice that ran to the first reviewer's name would
+     swallow the next card's stars and pass for the wrong reason. */
+  const liAt = pageHtml.indexOf('<ul class="rvp-list">');
+  const story = pageHtml.slice(liAt, pageHtml.indexOf("</li>", liAt));
+  ok(/slava-otv\.webp/.test(story), "carrying his photo");
+  ok(/Director of Technology, Over The Vines/.test(story)
+     && /Wisconsin/.test(story), "his title, business and city");
+  /* It is not a feed review and must not be dressed as one. */
+  ok(!/tst-stars/.test(story), "no stars, because nobody rated anything");
+  ok(!story.includes(DISCLOSURE),
+     "and no bonus-minutes line, because nothing was given for it");
   eq((pageHtml.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length,
      3, "disclosure on every one of them here too");
   const ids = THREE.map(r => pageHtml.indexOf(r.display_name));
@@ -270,8 +285,12 @@ console.log("The /reviews/ page");
   const empty = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
   ok(empty.page.includes("What customers say"),
      "with nothing approved the page still exists rather than 404ing");
-  ok(/rvp-none/.test(empty.page) && !/tm-card tsr/.test(empty.page),
-     "and says so instead of showing an empty list");
+  ok(/Over The Vines/.test(empty.page),
+     "and with no approved reviews it is the case study alone");
+  eq((empty.page.match(/class="tm-card tsr"/g) || []).length, 1,
+     "one card, his");
+  ok(/rvp-none/.test(empty.page) && /More reviews appear here/.test(empty.page),
+     "saying more are coming, rather than that there are none");
   restore();
 
   const built = fs.readFileSync(path.join(root, "faq/index.html"), "utf8");
@@ -403,7 +422,9 @@ console.log("The carousel in a browser");
        which beat a bare class and once left the quote indented and the
        disclosure run onto the name line. */
     const rp = await open("reviews.html");
-    const card = await rp.$eval(".tsr", e => ({
+    /* The second card: the first is the case study, which carries no
+       disclosure to measure. */
+    const card = await rp.$eval(".rvp-list > li:nth-child(2) .tsr", e => ({
       q: getComputedStyle(e.querySelector(".tsr-q")).marginLeft,
       nm: getComputedStyle(e.querySelector(".tsr-nm")).display,
       dsc: getComputedStyle(e.querySelector(".tsr-dsc")).display }));

@@ -330,6 +330,43 @@ def _card(r: dict, *, tag="div") -> str:
             + f'</div></div></{tag}>')
 
 
+#: The Over The Vines case study, as a card for /reviews/.
+#:
+#: It is the first thing on the page for the same reason it is slide one of
+#: the carousel: it is the fullest thing a customer has said about the line,
+#: and a reader who followed "All reviews" off that slide should find it
+#: here rather than wonder where it went. It is not a feed review and must
+#: not be dressed as one: no stars, because nobody rated anything, and no
+#: bonus-minutes line, because nothing was given for it.
+STORY = {
+    "photo": "/img/slava-otv.webp",
+    "name": "Slava",
+    "title": "Director of Technology",
+    "business": "Over The Vines",
+    "city": "Wisconsin",
+    "quote": ("Couples can now get information, check available wedding "
+              "dates and book an actual tour, in the evenings and on "
+              "weekends."),
+}
+
+
+def _story_card() -> str:
+    """STORY in the review card's clothes, minus what it has not earned."""
+    e = html.escape
+    by = [f'<span class="tsr-nm">{e(STORY["name"])}</span>',
+          f'<span class="tsr-biz">{e(STORY["title"])}, '
+          f'{e(STORY["business"])}</span>',
+          f'<span class="tsr-biz">{e(STORY["city"])}</span>']
+    return ('<div class="tm-card tsr">'
+            f'<div class="tsr-in"><img class="tsr-face" '
+            f'src="{e(STORY["photo"])}" alt="" width="96" height="96" '
+            f'loading="lazy" decoding="async">'
+            '<div class="tsr-txt">'
+            f'<blockquote class="tsr-q">{e(STORY["quote"])}</blockquote>'
+            '<p class="tsr-by">' + "".join(by) + '</p>'
+            '</div></div></div>')
+
+
 HEADING = "What customers say"
 INTRO = ("Reviews from businesses running a VoiceCaptures line, published "
          "with their permission.")
@@ -459,16 +496,15 @@ def page_body(reviews=None) -> str:
     """The body of /reviews/: every approved review, newest first."""
     reviews = load() if reviews is None else reviews
     e = html.escape
-    if reviews:
-        inner = ('<ul class="rvp-list">'
-                 + "".join(f"<li>{_card(r)}</li>" for r in reviews)
-                 + "</ul>")
-    else:
-        # The page is linked from every footer, so it exists before the first
-        # review does. Saying so is better than a heading over nothing.
-        inner = ('<p class="rvp-none">No reviews have been published yet. '
-                 "When a customer leaves one and it is approved, it appears "
-                 "here.</p>")
+    # The case study leads, then the approved reviews, newest first. So the
+    # page is never empty, and the old "nothing yet" copy would now be a
+    # heading over a card: it says instead that more are coming.
+    items = [f"<li>{_story_card()}</li>"]
+    items += [f"<li>{_card(r)}</li>" for r in reviews]
+    inner = '<ul class="rvp-list">' + "".join(items) + "</ul>"
+    if not reviews:
+        inner += ('<p class="rvp-none">More reviews appear here as customers '
+                  "leave them and we approve them.</p>")
     return (f"<style>{CSS}</style>\n"
             '<section class="rvp">\n  <div class="wrap">\n'
             f'    <h1>{e(HEADING)}</h1>\n'

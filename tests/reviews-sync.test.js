@@ -180,9 +180,13 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     /* An unattended job with push rights to main is only safe while it can
        only touch these three paths: the feed, the home page it feeds, and
        the /reviews/ page built from the same data. */
-    ok(/git add reviews\/approved\.json reviews\/photos index\.html reviews\/index\.html/.test(y),
-       "it stages the feed, the photos and the two pages, and nothing else");
-    const guard = /grep -vE '\^\(([^']+)\)\$'/.exec(y);
+    /* One list. Two of them, in two syntaxes, is what broke the first real
+       sync; the behavioural checks below are what actually prove the guard,
+       but this keeps the second list from coming back. */
+    eq((y.match(/grep -vE/g) || []).length, 1, "one allow-list, not two");
+    ok(!/git status --porcelain/.test(y),
+       "...and no second check written against a different list");
+    const guard = /ALLOWED='\^\(([^']+)\)\$'/.exec(y);
     /* Not split on "|": the photo arm has its own alternation inside it. */
     const allow = guard && guard[1];
     for (const arm of ["reviews/approved\\.json", "reviews/index\\.html",
@@ -195,9 +199,10 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(/exit 1/.test(y),
        "...failing rather than pushing anything else the build changed");
     ok(/concurrency:/.test(y), "one run at a time, so two cannot race to push");
-    ok(/reviews\/photos/.test(y), "the photos are staged too");
     ok(guard && /reviews\/photos/.test(guard[1]),
-       "...and named in the guard, by extension, not as a free-for-all");
+       "the photos are named in the guard, by extension, not as a free-for-all");
+    ok(/git add -A/.test(y),
+       "everything is staged, so the guard sees the whole tree");
     /* Every 15 minutes, as the brief asks. Not on the quarter hours: Actions
        queues the world's schedules and drops or delays the busy minutes. */
     const crons = [...y.matchAll(/- cron: "([^"]+)"/g)].map(m => m[1]);
@@ -208,6 +213,107 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(gaps.every(g => g === 15), `evenly 15 minutes apart (${mins.join()})`);
     ok(mins.every(m => m % 15 !== 0), "and none of them on a quarter hour");
     ok(/workflow_dispatch/.test(y), "and it can still be run by hand");
+  }
+
+  console.log("\nThe commit step, run for real");
+  {
+    /* The guard was asserted by reading the YAML, and it shipped broken
+       anyway: two allow-lists in two syntaxes, the second never updated, and
+       the first real sync failed on a file the first check had just passed.
+       A regex over the YAML could not see that. This runs the step's own
+       shell in a scratch repo with a real origin, which can. */
+    const y = fs.readFileSync(WORKFLOW, "utf8").split("\n");
+    const at = y.findIndex(l => /name: Commit the reviews/.test(l));
+    ok(at > -1, "the commit step is found by name");
+    const runAt = y.findIndex((l, i) => i > at && /^\s*run: \|/.test(l));
+    const indent = y[runAt + 1].match(/^ */)[0].length;
+    const body = [];
+    for (let i = runAt + 1; i < y.length; i++) {
+      if (y[i].trim() && y[i].match(/^ */)[0].length < indent) break;
+      body.push(y[i].slice(indent));
+    }
+    const script = body.join("\n");
+    ok(/git push origin HEAD:main/.test(script), "and its shell is extracted");
+
+    const git = (cwd, ...a) =>
+      cp.execFileSync("git", a, { cwd, encoding: "utf8", stdio: "pipe" });
+    const scratch = () => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), "rv-repo-"));
+      const bare = path.join(d, "origin.git"), work = path.join(d, "work");
+      fs.mkdirSync(bare); fs.mkdirSync(work);
+      cp.execFileSync("git", ["init", "--bare", "-b", "main", bare], { stdio: "ignore" });
+      cp.execFileSync("git", ["init", "-b", "main", work], { stdio: "ignore" });
+      git(work, "config", "user.email", "t@t"); git(work, "config", "user.name", "t");
+      for (const f of ["reviews/approved.json", "index.html", "reviews/index.html",
+                       "faq/index.html", "reviews/photos/rv1.png"]) {
+        fs.mkdirSync(path.join(work, path.dirname(f)), { recursive: true });
+        fs.writeFileSync(path.join(work, f), "before\n");
+      }
+      git(work, "add", "-A"); git(work, "commit", "-m", "base");
+      git(work, "remote", "add", "origin", bare);
+      git(work, "push", "-q", "origin", "main");
+      return { d, bare, work };
+    };
+    const runStep = work => cp.spawnSync("bash", ["-c", script], {
+      cwd: work, encoding: "utf8",
+      env: { ...process.env, VERSION: "a".repeat(16), SUMMARY: "1 published review",
+             GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
+             GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    const pushed = bare =>
+      cp.execFileSync("git", ["log", "--oneline", "-1", "main"],
+        { cwd: bare, encoding: "utf8" }).trim();
+
+    /* Exactly what a real sync changes. This is the case that failed in
+       production on run 51446361260. */
+    let s1 = scratch();
+    for (const f of ["reviews/approved.json", "index.html", "reviews/index.html"])
+      fs.writeFileSync(path.join(s1.work, f), "after\n");
+    fs.writeFileSync(path.join(s1.work, "reviews/photos/rv2.png"), "new\n");
+    let r = runStep(s1.work);
+    eq(r.status, 0, "the feed, both pages and a new photo: the step succeeds");
+    ok(/Reviews a{16}/.test(pushed(s1.bare)), "and the commit reaches origin/main");
+    const inCommit = cp.execFileSync("git",
+      ["show", "--name-only", "--pretty=format:", "main"],
+      { cwd: s1.bare, encoding: "utf8" }).trim().split("\n").sort();
+    eq(inCommit, ["index.html", "reviews/approved.json", "reviews/index.html",
+                  "reviews/photos/rv2.png"],
+       "carrying those four files and no others");
+    fs.rmSync(s1.d, { recursive: true, force: true });
+
+    /* A deleted photo is a takedown, and must still go through. */
+    s1 = scratch();
+    fs.writeFileSync(path.join(s1.work, "reviews/approved.json"), "after\n");
+    fs.unlinkSync(path.join(s1.work, "reviews/photos/rv1.png"));
+    r = runStep(s1.work);
+    eq(r.status, 0, "a deleted photo: the step succeeds");
+    ok(cp.execFileSync("git", ["show", "--name-only", "--pretty=format:", "main"],
+         { cwd: s1.bare, encoding: "utf8" }).includes("reviews/photos/rv1.png"),
+       "and the deletion is what gets pushed");
+    fs.rmSync(s1.d, { recursive: true, force: true });
+
+    /* Anything else in the tree stops the push, which is the whole point. */
+    for (const [f, why] of [["faq/index.html", "another built page"],
+                            ["reviews/photos/evil.svg", "a photo type we do not serve"],
+                            ["scripts/reviews_sync.py", "a file that is not a page"]]) {
+      const s2 = scratch();
+      fs.writeFileSync(path.join(s2.work, "reviews/approved.json"), "after\n");
+      fs.mkdirSync(path.join(s2.work, path.dirname(f)), { recursive: true });
+      fs.writeFileSync(path.join(s2.work, f), "touched\n");
+      const rr = runStep(s2.work);
+      eq(rr.status, 1, `${why}: the step fails`);
+      ok(rr.stdout.includes(f), `${why}: and names the file`);
+      eq(pushed(s2.bare), pushed(s2.bare) && /base/.test(pushed(s2.bare))
+           ? pushed(s2.bare) : "", `${why}: nothing is pushed`);
+      fs.rmSync(s2.d, { recursive: true, force: true });
+    }
+
+    /* The feed moved but the page was already in step. */
+    const s3 = scratch();
+    r = runStep(s3.work);
+    eq(r.status, 0, "nothing changed: the step succeeds");
+    ok(/Nothing to commit/.test(r.stdout), "and says so rather than committing");
+    ok(/base/.test(pushed(s3.bare)), "origin is untouched");
+    fs.rmSync(s3.d, { recursive: true, force: true });
   }
 
   console.log("\nPhotos");
