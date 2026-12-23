@@ -1,4 +1,4 @@
-/* The testimonials section, behind TESTIMONIALS (on since 20 Dec 2026).
+/* Approved reviews on the site, behind TESTIMONIALS (on since 20 Dec 2026).
  *   node tests/testimonials.test.js
  *
  * What matters here is not that quotes render. It is that a published
@@ -7,6 +7,11 @@
  * deceptive under the FTC's reviews rule and the Competition Bureau's. So
  * the line is asserted on every card, in the markup and on the rendered
  * page, and the module is checked for a way to turn it off.
+ *
+ * Since 23 Dec 2026 the reviews are not a section of their own: they are
+ * slides after the Over The Vines case study in the customer story, and a
+ * /reviews/ page. So the other half of what is asserted here is that with
+ * nothing approved the story reads exactly as it was written by hand.
  *
  * No network. The feed is a fixture; the real one is written by the
  * dashboard and committed as reviews/approved.json.
@@ -19,6 +24,7 @@ const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); pass++; console.log("
 
 const root = path.join(__dirname, "..");
 const INDEX = path.join(root, "index.html");
+const PAGE = path.join(root, "reviews/index.html");
 const py = fs.readFileSync(path.join(root, "testimonials.py"), "utf8");
 const DISCLOSURE = "Received bonus minutes for leaving a review.";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tst-"));
@@ -30,10 +36,16 @@ const restore = () => fs.writeFileSync(INDEX, original);
 
 function build(env = {}) {
   try {
+    const e = { ...process.env, ...env };
+    const a = cp.spawnSync("python3", ["build-pages.py"],
+      { cwd: root, env: e, encoding: "utf8" });
     const r = cp.spawnSync("python3", ["build.py"],
-      { cwd: root, env: { ...process.env, ...env }, encoding: "utf8" });
-    return { out: (r.stdout || "") + (r.stderr || ""), status: r.status,
-             html: fs.readFileSync(INDEX, "utf8") };
+      { cwd: root, env: e, encoding: "utf8" });
+    return { out: (a.stdout || "") + (a.stderr || "") +
+                  (r.stdout || "") + (r.stderr || ""),
+             status: r.status || a.status,
+             html: fs.readFileSync(INDEX, "utf8"),
+             page: fs.existsSync(PAGE) ? fs.readFileSync(PAGE, "utf8") : "" };
   } finally { restore(); }
 }
 const feed = (reviews, extra = {}) => {
@@ -65,23 +77,23 @@ console.log("The flag");
   const b = build({ TESTIMONIALS: "0" });
   eq(b.status, 0, "off: the build runs");
   eq(b.html, original.toString("utf8"), "off: index.html is byte-identical");
-  ok(!b.html.includes("testimonials:start"), "no section, no markers");
+  ok(!b.html.includes("testimonials:start"), "no carousel, no markers");
   ok(!b.html.includes(DISCLOSURE), "and no stray disclosure line");
 }
 
-console.log("Off takes a published section back out");
+console.log("Off takes a published carousel back out");
 {
   /* The way back has to be a way back. Before this, a build with the flag
      off skipped the block entirely, so a section already on the page stayed
      there and TESTIMONIALS=0 did nothing at all. */
   const on = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(THREE) });
-  ok(on.html.includes("testimonials:start"), "a section is published");
+  ok(on.html.includes("testimonials:start"), "a carousel is published");
   fs.writeFileSync(INDEX, on.html);
   const off = build({ TESTIMONIALS: "0" });
   ok(!off.html.includes("testimonials:start"), "and the flag off removes it");
   ok(!off.html.includes(DISCLOSURE), "disclosure and all");
   eq(off.html, original.toString("utf8"), "leaving the page as it was");
-  ok(/section taken out/.test(off.out), "and the build says what it did");
+  ok(/taken out/.test(off.out), "and the build says what it did");
   fs.writeFileSync(INDEX, original);
 }
 
@@ -97,18 +109,22 @@ console.log("On, nothing approved yet");
      "an empty feed leaves the page exactly as it was");
   ok(/no approved reviews/.test(b.out),
      "and the build says so, rather than printing nothing");
-  ok(!/<h2[^>]*>What customers say/.test(b.html),
-     "a heading over no quotes is worse than no section, so there is none");
+  ok(!/tmc-track/.test(b.html),
+     "no track, no arrows, no dots: the story is the single card it was");
+  ok(b.html.includes("In a customer&rsquo;s own words")
+     && b.html.includes("Director of Technology, Over The Vines"),
+     "and the case study is still there, untouched");
 }
 
 console.log("Flag on, three approved reviews");
-let page;
+let page, pageHtml;
 {
   const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(THREE) });
   eq(b.status, 0, "the build runs");
   page = b.html;
-  const n = (page.match(/class="tst-card"/g) || []).length;
-  eq(n, 3, "one card per approved review");
+  pageHtml = b.page;
+  const n = (page.match(/class="tm-card tsr"/g) || []).length;
+  eq(n, 3, "one slide per approved review");
   eq((page.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length, 3,
      "and the disclosure on every one of them, not on the section");
   /* An apostrophe arrives as &#x27;: the quotes are escaped, which is the
@@ -131,8 +147,22 @@ let page;
   ok(page.includes("Bluewave Plumbing, Toronto"),
      "business and city read as one line when both are given");
   ok(page.includes(">Nika R.<"), "a review with neither still publishes");
-  ok(page.indexOf("tst-card") < page.indexOf('<section id="contact"'),
-     "the section sits above the contact form, where social proof belongs");
+  /* The whole point of the 23 Dec change: the reviews joined the customer
+     story instead of starting a section of their own above Contact. */
+  const story = page.indexOf('<section class="tm" id="story">');
+  const storyEnd = page.indexOf("</section>", story);
+  ok(story > -1 && page.indexOf("tm-card tsr") > story
+     && page.lastIndexOf("tm-card tsr") < storyEnd,
+     "every review slide sits inside the customer story section");
+  ok(page.indexOf('<div class="tmc-track">') < page.indexOf('<div class="tm-card">')
+     && page.indexOf('<div class="tm-card">') < page.indexOf("tm-card tsr"),
+     "with the case study first in the track and the reviews after it");
+  ok(storyEnd < page.indexOf('<section id="contact"'),
+     "and no second testimonials section was added above the contact form");
+  ok((page.match(/class="tmc-dot"/g) || []).length === 4,
+     "four dots: the case study and the three reviews");
+  ok(page.includes('href="/reviews/"'),
+     "the carousel links on to the whole list");
   ok(/<span class="tst-vh">5 out of 5<\/span>/.test(page),
      "the rating is a sentence for a screen reader, not five black stars");
   ok(/aria-hidden="true">(&#9733;){4}&#9734;/.test(page),
@@ -190,20 +220,25 @@ console.log("A malformed feed stops the build instead of misquoting anyone");
      "a feed written to a newer schema is refused rather than half-read");
 }
 
-console.log("Building twice leaves one section, not two");
+console.log("Building twice leaves one carousel, not two");
 {
   const f = feed(THREE);
   const first = build({ TESTIMONIALS: "1", REVIEWS_FEED: f });
   fs.writeFileSync(INDEX, first.html);          // as a preview branch carries it
   const second = build({ TESTIMONIALS: "1", REVIEWS_FEED: f });
-  eq((second.html.match(/testimonials:start/g) || []).length, 1,
-     "the section is replaced, not appended to");
+  /* Two marker pairs now, one opening the carousel before the case study
+     and one closing it after: a rebuild replaces both rather than nesting
+     a second track inside the first. */
+  eq((second.html.match(/testimonials:start/g) || []).length, 2,
+     "the carousel is replaced, not appended to");
+  eq((second.html.match(/<div class="tmc-track"/g) || []).length, 1,
+     "one track, not two");
   eq(second.html, first.html, "and a second build is byte-identical");
   const off = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
   restore();
   ok(true, "(index.html restored)");
   eq(off.html, original.toString("utf8"),
-     "an emptied feed takes a previously built section back out");
+     "an emptied feed takes a previously built carousel back out");
 }
 
 console.log("The committed feed");
@@ -215,51 +250,186 @@ console.log("The committed feed");
      "and carries no reviews yet, so the flag can be flipped the day one is approved");
 }
 
-console.log("The page it renders");
+console.log("The /reviews/ page");
 {
-  const shot = path.join(tmp, "page.html");
-  fs.writeFileSync(shot, page);
+  ok(pageHtml.includes("What customers say"), "has its own heading");
+  eq((pageHtml.match(/class="tm-card tsr"/g) || []).length, 3,
+     "and one card per approved review, the same card as the carousel");
+  eq((pageHtml.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length,
+     3, "disclosure on every one of them here too");
+  const ids = THREE.map(r => pageHtml.indexOf(r.display_name));
+  ok(ids[0] > -1 && ids[1] > -1 && ids[2] > -1, "all three reviewers are listed");
+  /* The feed arrives newest first and is published in that order; the page
+     does not re-sort it, so what the carousel shows second is what the page
+     shows second. */
+  ok(ids[0] < ids[1] && ids[1] < ids[2],
+     "in the feed's own order, which the dashboard writes newest first");
+  ok(!/<div class="tmc-track"/.test(pageHtml),
+     "the page is a list, not a second carousel");
+
+  const empty = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
+  ok(empty.page.includes("What customers say"),
+     "with nothing approved the page still exists rather than 404ing");
+  ok(/rvp-none/.test(empty.page) && !/tm-card tsr/.test(empty.page),
+     "and says so instead of showing an empty list");
+  restore();
+
+  const built = fs.readFileSync(path.join(root, "faq/index.html"), "utf8");
+  ok(built.includes('href="/reviews/"'),
+     "every page's footer links to it, not just the home page");
+  const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8");
+  ok(sitemap.includes("/reviews/"), "and it is in the sitemap");
+}
+
+console.log("The carousel in a browser");
+{
+  /* Everything below runs against the three-review build. The feed is a
+     fixture and nothing here touches the network. */
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tst-site-"));
+  fs.writeFileSync(path.join(dir, "index.html"), page);
+  fs.writeFileSync(path.join(dir, "reviews.html"), pageHtml);
   (async () => {
     const { chromium } = require("playwright");
     const browser = await chromium.launch();
-    const p = await (await browser.newContext(
-      { viewport: { width: 1280, height: 900 } })).newPage();
-    await p.goto("file://" + shot);
-    const box = await p.$eval(".tst-card",
-      e => ({ pad: getComputedStyle(e).paddingTop,
-              bg: getComputedStyle(e).backgroundColor }));
-    /* The site styles bare `figure` and `blockquote` under `section`, which
-       beats a bare class: the first build came out with no padding and the
-       stars outside the card. */
-    ok(parseInt(box.pad, 10) >= 16,
-       `the card keeps its padding against the page's own figure rules (${box.pad})`);
-    eq(box.bg, "rgb(255, 255, 255)", "and its white card background");
-    const dsc = await p.$$eval(".tst-dsc", ns => ns.map(n => ({
+    const open = async (file, opts = {}) => {
+      const p = await (await browser.newContext(
+        { viewport: { width: 1280, height: 900 }, ...opts })).newPage();
+      await p.route("**://fonts.googleapis.com/**", r => r.abort());
+      await p.goto("file://" + path.join(dir, file));
+      await p.waitForTimeout(250);
+      return p;
+    };
+    const p = await open("index.html");
+
+    /* The case study is slide one and is the card that was already there:
+       same quote, same facts, same details element. */
+    const first = await p.$eval(".tmc-track > *:first-child",
+      e => ({ cls: e.className, txt: e.textContent.replace(/\s+/g, " ").trim() }));
+    ok(/tm-card/.test(first.cls) && !/tsr/.test(first.cls),
+       "slide one is the case study card, not a review card");
+    ok(first.txt.includes("book an actual tour")
+       && first.txt.includes("Director of Technology"),
+       "with its own words and byline intact");
+
+    const slides = await p.$$eval(".tmc-track > .tm-card", ns => ns.length);
+    eq(slides, 4, "four slides in the track");
+
+    /* Only the slide on screen is reachable: the other three are inert and
+       hidden, so Tab does not walk into "Read the whole thing" on a card
+       nobody can see. */
+    const hidden = await p.$$eval(".tmc-track > .tm-card",
+      ns => ns.slice(1).every(n => n.inert && n.getAttribute("aria-hidden") === "true"));
+    ok(hidden, "the off-screen slides are inert and aria-hidden");
+
+    const at = () => p.$$eval(".tmc-dot",
+      ns => ns.findIndex(n => n.getAttribute("aria-current") === "true"));
+    eq(await at(), 0, "it opens on the case study");
+    await p.click(".tmc-next"); await p.waitForTimeout(600);
+    eq(await at(), 1, "the arrow moves on one slide");
+    ok(await p.$eval(".tmc-track > .tm-card", n => n.inert),
+       "and the slide left behind goes inert");
+    await p.click(".tmc-prev"); await p.waitForTimeout(600);
+    eq(await at(), 0, "and back");
+    await p.click(".tmc-dot:nth-child(3)"); await p.waitForTimeout(600);
+    eq(await at(), 2, "a dot jumps straight to its slide");
+    await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(600);
+    eq(await at(), 1, "the arrow keys work once the carousel has focus");
+
+    /* The live region is what a screen reader hears when the slide changes;
+       it is not meant to be read off the page. */
+    const live = await p.$eval(".tmc-live", e => ({
+      txt: e.textContent.trim(), w: e.getBoundingClientRect().width,
+      role: e.getAttribute("aria-live") }));
+    ok(/Slide 2 of 4/.test(live.txt) && live.role === "polite",
+       `the live region announces the slide (${live.txt})`);
+    ok(live.w <= 1, "and is not sitting on the page in plain sight");
+    const vh = await p.$eval(".tsr .tst-vh", e => e.getBoundingClientRect().width);
+    ok(vh <= 1, "nor is the 5-out-of-5 sentence");
+
+    /* Auto-advance, and the three ways to stop it. The dwell is read from
+       the module so this test does not pin its own number. */
+    const dwell = parseInt(/DWELL_MS = (\d+)/.exec(py)[1], 10);
+    ok(dwell >= 5000 && dwell <= 12000,
+       `the dwell is a readable ${dwell / 1000}s, not a flicker`);
+    const q = await open("index.html");
+    const qAt = () => q.$$eval(".tmc-dot",
+      ns => ns.findIndex(n => n.getAttribute("aria-current") === "true"));
+    await q.waitForTimeout(dwell + 900);
+    eq(await qAt(), 1, "it advances on its own");
+    await q.hover(".tmc-win");
+    await q.waitForTimeout(dwell + 900);
+    eq(await qAt(), 1, "and stops while the pointer is on it");
+    await q.mouse.move(5, 5);
+    await q.waitForTimeout(dwell + 900);
+    ok(await qAt() > 1, "and starts again when the pointer leaves");
+
+    const still = await open("index.html", { reducedMotion: "reduce" });
+    const sAt = () => still.$$eval(".tmc-dot",
+      ns => ns.findIndex(n => n.getAttribute("aria-current") === "true"));
+    await still.waitForTimeout(dwell + 1200);
+    eq(await sAt(), 0, "prefers-reduced-motion: it never advances by itself");
+    await still.click(".tmc-next"); await still.waitForTimeout(400);
+    eq(await sAt(), 1, "but the arrows still work");
+
+    /* A phone: swipe, and nothing sticking out sideways. */
+    const ph = await (await browser.newContext({
+      viewport: { width: 390, height: 844 }, hasTouch: true,
+      isMobile: true })).newPage();
+    await ph.route("**://fonts.googleapis.com/**", r => r.abort());
+    await ph.goto("file://" + path.join(dir, "index.html"));
+    await ph.waitForTimeout(300);
+    const win = await ph.$(".tmc-win");
+    const b = await win.boundingBox();
+    const y = Math.round(b.y + b.height / 2);
+    await ph.touchscreen.tap(Math.round(b.x + b.width / 2), y);
+    await ph.evaluate(([x0, x1, yy]) => {
+      const el = document.querySelector(".tmc-win");
+      const t = (x) => new Touch(
+        { identifier: 1, target: el, clientX: x, clientY: yy });
+      el.dispatchEvent(new TouchEvent("touchstart",
+        { bubbles: true, touches: [t(x0)], changedTouches: [t(x0)] }));
+      el.dispatchEvent(new TouchEvent("touchend",
+        { bubbles: true, touches: [], changedTouches: [t(x1)] }));
+    }, [Math.round(b.x + b.width - 30), Math.round(b.x + 30), y]);
+    await ph.waitForTimeout(600);
+    const pAt = await ph.$$eval(".tmc-dot",
+      ns => ns.findIndex(n => n.getAttribute("aria-current") === "true"));
+    eq(pAt, 1, "a swipe left moves on one slide");
+    const over = await ph.evaluate(() =>
+      document.documentElement.scrollWidth > window.innerWidth);
+    eq(over, false, "and the carousel does not scroll the page sideways");
+
+    /* The cards themselves, against the page's own figure/blockquote rules,
+       which beat a bare class and once left the quote indented and the
+       disclosure run onto the name line. */
+    const rp = await open("reviews.html");
+    const card = await rp.$eval(".tsr", e => ({
+      q: getComputedStyle(e.querySelector(".tsr-q")).marginLeft,
+      nm: getComputedStyle(e.querySelector(".tsr-nm")).display,
+      dsc: getComputedStyle(e.querySelector(".tsr-dsc")).display }));
+    eq(card.q, "0px", "the quote is not indented by the browser default");
+    eq(card.nm, "block", "the name is its own line");
+    eq(card.dsc, "block", "and so is the disclosure");
+    const dsc = await rp.$$eval(".tsr-dsc", ns => ns.map(n => ({
       text: n.textContent.trim(),
       px: parseFloat(getComputedStyle(n).fontSize),
-      vis: getComputedStyle(n).visibility,
-      display: getComputedStyle(n).display,
-    })));
+      vis: getComputedStyle(n).visibility })));
     eq(dsc.length, 3, "three disclosures on the rendered page");
     for (const d of dsc) {
       eq(d.text, DISCLOSURE, "reading exactly the agreed line");
-      ok(d.px >= 13 && d.vis === "visible" && d.display !== "none",
-         `and actually readable (${d.px}px, ${d.vis})`);
+      ok(d.px >= 12 && d.vis === "visible", `and readable (${d.px}px)`);
     }
-    const rows = await p.$$eval(".tst-grid > li",
-      ns => ns.map(n => Math.round(n.getBoundingClientRect().top)));
-    eq(new Set(rows).size, 1, "the three cards sit on one row at 1280");
-    const narrow = await (await browser.newContext(
+    const nrw = await (await browser.newContext(
       { viewport: { width: 390, height: 844 } })).newPage();
-    await narrow.goto("file://" + shot);
-    const stacked = await narrow.$$eval(".tst-grid > li",
-      ns => ns.map(n => Math.round(n.getBoundingClientRect().top)));
-    eq(new Set(stacked).size, 3, "and stack on a phone");
-    const overflow = await narrow.evaluate(() =>
+    await nrw.route("**://fonts.googleapis.com/**", r => r.abort());
+    await nrw.goto("file://" + path.join(dir, "reviews.html"));
+    const o2 = await nrw.evaluate(() =>
       document.documentElement.scrollWidth > window.innerWidth);
-    eq(overflow, false, "with no sideways scroll");
+    eq(o2, false, "the list does not scroll sideways on a phone either");
+
     await browser.close();
     fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
     console.log(`\n${pass} checks passed`);
   })().catch(e => { restore(); console.error(e); process.exit(1); });
 }

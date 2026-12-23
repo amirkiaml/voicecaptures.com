@@ -85,7 +85,8 @@ def sitemap(slugs) -> str:
                         ("personal-line/", "0.9"),
                         ("persian/", "0.9"),
                         ("playground/", "0.8"), ("faq/", "0.8"),
-                        ("win-back/", "0.8"), ("contact/", "0.8"), ("about/", "0.7"), ("careers/", "0.7"),
+                        ("win-back/", "0.8"), ("contact/", "0.8"), ("reviews/", "0.7"),
+                        ("about/", "0.7"), ("careers/", "0.7"),
                         ("privacy/", "0.3"), ("terms/", "0.3"),
                         ("caller-texts/", "0.3")]
         # /login is deliberately absent: it carries noindex, and asking a
@@ -393,21 +394,40 @@ def main():
     if testimonials.enabled():
         src = testimonials.strip(src)
         reviews = testimonials.load()
-        section = testimonials.block(reviews)
-        if section:
-            marker = '<section id="contact"'
-            if src.count(marker) != 1:
-                sys.exit(f"TESTIMONIALS: expected exactly one {marker} in "
-                         f"index.html, found {src.count(marker)}.")
-            src = src.replace(marker, section + marker)
-            print(f"  index.html  ({len(reviews)} testimonial(s) written: "
-                  "TESTIMONIALS on)")
+        before, after = testimonials.carousel(reviews)
+        if before:
+            # The reviews join the customer story rather than starting a
+            # section of their own: slide one is the Over The Vines case
+            # study, untouched, and each approved review follows it. The
+            # wrapper is opened before that card and closed at the end of the
+            # section, so with nothing approved not a byte of this page moves.
+            open_at = '<div class="tm-card">'
+            # After the case study card closes, not inside it: this is the
+            # wrap's own close, the last one before </section>.
+            shut_at = "\n  </div>\n</section>"
+            story = src.index('<section class="tm" id="story">')
+            tail = src.index("</section>", story) + len("</section>")
+            chunk = src[story:tail]
+            if chunk.count(open_at) != 1 or chunk.count(shut_at) != 1:
+                sys.exit("TESTIMONIALS: the customer story in index.html is "
+                         "not the shape this expects (one .tm-card, one "
+                         "close). Carousel not written.")
+            chunk = chunk.replace(open_at, before + open_at, 1)
+            # No whitespace of its own on either side: strip() takes the
+            # markers and what is between them, so a build with reviews and
+            # a build without leave index.html byte-identical. The first cut
+            # added a newline here and every rebuild left another blank line
+            # behind in the source page.
+            chunk = chunk.replace(shut_at, after + shut_at, 1)
+            src = src[:story] + chunk + src[tail:]
+            print(f"  index.html  ({len(reviews)} review(s) in the customer "
+                  "story carousel: TESTIMONIALS on)")
         else:
             # Nothing approved yet. Not an error: it is every build until the
-            # first review clears the queue, and a heading over no quotes
-            # reads worse than no section.
+            # first review clears the queue, and the story reads exactly as
+            # it was written by hand.
             print("  index.html  (TESTIMONIALS on, but no approved reviews "
-                  "in the feed — section not emitted)")
+                  "in the feed — the story is left as it is)")
         SRC.write_text(src, encoding="utf-8")
 
     # Announcements on the legacy dashboard. Same arrangement again: the

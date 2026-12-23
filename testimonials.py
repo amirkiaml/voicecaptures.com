@@ -144,51 +144,121 @@ def load(path=None) -> list:
             # Only an explicit false drops the line, for a review left with no
             # reward at all.
             "incentive": r.get("incentive", True) is not False,
+            # The feed carries no photo today (reviews.js publishes none in
+            # v1). This reads one the day it does, under either of the two
+            # names it could sensibly arrive as, and renders nothing until
+            # then -- so a card never has a hole in it waiting for one.
+            "photo": _photo(r, where),
         })
     return out
 
 
 CSS = """
-/* The site's spacing scale is --s1 2 3 4 6 8 12 16 24. There is no --s5 or
-   --s7, and an unresolved var() drops the whole declaration without a word:
-   the first build had cards with no padding at all because of it.
+/* The carousel around the customer story.
+ *
+ * Slide one is the Over The Vines case study, exactly as it was: this sheet
+ * must not restyle it. Everything here either scopes itself to .tsr (a
+ * review slide) or to the track that holds the slides, and the one rule that
+ * touches .tm-card at all is the flex sizing a track needs.
+ *
+ * The site's spacing scale is --s1 2 3 4 6 8 12 16 24. There is no --s5 or
+ * --s7, and an unresolved var() drops the whole declaration silently. */
+.tmc{position:relative}
+.tmc-win{overflow:hidden}
+.tmc-track{display:flex;transition:transform .45s ease}
+.tmc-track > .tm-card{flex:0 0 100%;min-width:0}
+@media (prefers-reduced-motion:reduce){.tmc-track{transition:none}}
 
-   The home page's own sheet styles bare `figure`, `blockquote` and `li` at
-   (0,0,1) under a `section` at (0,1,1), which beats a bare `.tst-card` at
-   (0,1,0): the first build came out with no padding and the stars sitting
-   outside the card. Every rule here that has to win says `.tst` out loud. */
-.tst{padding:var(--s24) 0;background:var(--bg-soft)}
-.tst .tst-h{max-width:var(--rail);margin:0 auto;padding:0 var(--s4)}
-.tst .tst-h h2{margin:0 0 var(--s2)}
-.tst .tst-h p{margin:0;color:var(--ink-2);max-width:56ch}
-.tst .tst-grid{max-width:var(--rail);margin:var(--s6) auto 0;padding:0 var(--s4);
-  display:grid;gap:var(--s4);grid-template-columns:repeat(3,1fr);
-  list-style:none}
-.tst .tst-grid > li{margin:0;padding:0;display:flex}
-.tst .tst-card{background:#fff;border:1px solid var(--line);
-  border-radius:var(--r-card);padding:var(--s6);margin:0;
-  display:flex;flex-direction:column;flex:1}
-.tst .tst-stars{display:block;font-size:14px;letter-spacing:2px;
+/* A review slide. The case study is a two-column card; this is one column,
+   because a review is three lines and a name, and stretching that across the
+   same frame makes it look like it is missing something. */
+.tm .tsr,.rvp .tsr{display:flex;align-items:center;justify-content:center;
+  padding:var(--s12) var(--s8)}
+.tm .tsr-in,.rvp .tsr-in{display:flex;gap:var(--s6);align-items:flex-start;
+  max-width:62ch;margin:0 auto}
+.tm .tsr-face,.rvp .tsr-face{width:96px;height:96px;border-radius:50%;object-fit:cover;
+  flex:0 0 96px}
+.tm .tsr-txt,.rvp .tsr-txt{min-width:0}
+.tm .tsr .tst-stars,.rvp .tsr .tst-stars{display:block;font-size:14px;letter-spacing:2px;
   color:var(--blue);margin:0 0 var(--s3)}
-.tst .tst-q{margin:0;padding:0;border:0;font-size:17px;line-height:1.6;
+.tm .tsr-q,.rvp .tsr-q{margin:0;padding:0;border:0;font-size:20px;line-height:1.55;
   color:var(--ink);font-style:normal;quotes:none}
-.tst .tst-q::before,.tst .tst-q::after{content:none}
-.tst .tst-by{margin-top:auto;padding-top:var(--s4);font-size:14px;
-  line-height:1.5}
-.tst .tst-nm{display:block;font-weight:700;color:var(--ink)}
-.tst .tst-biz{display:block;color:var(--ink-2)}
-/* The disclosure. Quiet, but the same weight as the attribution beside it
-   and never lighter than the body text -- a disclosure nobody can read is
-   the thing the rule exists to stop. */
-.tst .tst-dsc{display:block;margin-top:var(--s2);font-size:13px;
+.tm .tsr-q::before,.tm .tsr-q::after,.rvp .tsr-q::before,.rvp .tsr-q::after{content:none}
+.tm .tsr-by,.rvp .tsr-by{margin:var(--s4) 0 0;font-size:14px;line-height:1.5}
+.tm .tsr-nm,.rvp .tsr-nm{display:block;font-weight:700;color:var(--ink)}
+.tm .tsr-biz,.rvp .tsr-biz{display:block;color:var(--ink-2)}
+/* The disclosure. Quiet, but never lighter than the body text: a disclosure
+   nobody can read is the thing the rule exists to stop. */
+.tm .tsr-dsc,.rvp .tsr-dsc{display:block;margin-top:var(--s2);font-size:13px;
   line-height:1.5;color:var(--ink-2)}
-/* The site has no visually-hidden utility, so this section brings its own
-   rather than leaving the rating unreadable to a screen reader. */
-.tst .tst-vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;
-  overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;
-  border:0}
-@media (max-width:900px){.tst .tst-grid{grid-template-columns:1fr}}
+
+/* The site has no visually-hidden utility, so this brings its own rather
+   than leaving the rating unreadable to a screen reader -- or, as the first
+   build of this carousel did, leaving "5 out of 5" and "Slide 2 of 3"
+   sitting on the page in plain sight. */
+.tm .tst-vh,.rvp .tst-vh,.tmc .tst-vh{position:absolute;width:1px;height:1px;
+  margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);
+  clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Controls. They exist only when there is more than one slide. */
+.tmc-bar{display:flex;align-items:center;gap:var(--s3);
+  margin-top:var(--s4);justify-content:center}
+.tmc-arrow{display:grid;place-items:center;width:40px;height:40px;
+  border-radius:50%;border:1px solid var(--line);background:var(--bg);
+  color:var(--ink);cursor:pointer;padding:0}
+.tmc-arrow:hover{background:var(--bg-soft)}
+.tmc-arrow:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tmc-dots{display:flex;gap:var(--s2);align-items:center}
+.tmc-dot{width:9px;height:9px;border-radius:50%;padding:0;cursor:pointer;
+  border:0;background:var(--line)}
+.tmc-dot[aria-current="true"]{background:var(--blue)}
+.tmc-dot:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tmc-all{margin-left:var(--s4);font-size:14px}
+@media (max-width:640px){
+  .tm .tsr{padding:var(--s8) var(--s4)}
+  .tm .tsr-in{flex-direction:column;align-items:center;text-align:center}
+  .tmc-all{margin-left:0;width:100%;text-align:center;margin-top:var(--s2)}
+  .tmc-bar{flex-wrap:wrap}
+}
+
+/* /reviews/ -- the same cards, stacked, newest first. Every rule above
+   that names .tm also names .rvp: the home page's own sheet styles bare
+   blockquote and span under a section, which beats a lone class, so a
+   card on a page without .tm around it came out with an indented quote,
+   grey stars and the name, business and disclosure run together on one
+   line. */
+.rvp{padding:var(--s16) 0}
+.rvp .wrap > h1{margin:0 0 var(--s2)}
+.rvp-lede{color:var(--ink-2);max-width:60ch;margin:0 0 var(--s8)}
+.rvp-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s4)}
+.rvp-list > li{margin:0;padding:0}
+.rvp .tm-card.tsr{border:1px solid var(--line);border-radius:var(--r-card);
+  background:var(--bg);padding:var(--s8)}
+.rvp-none{color:var(--ink-2)}
+/* Stacked, the centring the carousel needs makes each card start at a
+   different place down the page. On the list they all start at the left. */
+.rvp .tsr{justify-content:flex-start;padding:var(--s8)}
+.rvp .tsr-in{margin:0}
 """
+
+
+def _photo(r: dict, where: str) -> str:
+    """An https URL, or nothing at all.
+
+    A relative path or a data: blob would be the feed telling this page where
+    to fetch bytes from, which a published projection has no business doing;
+    it is refused rather than rendered.
+    """
+    url = (r.get("photo_url") or r.get("photo") or "")
+    if not isinstance(url, str):
+        raise FeedProblem(f"{where} has a photo that is not a URL.")
+    url = url.strip()
+    if not url:
+        return ""
+    if not url.startswith("https://"):
+        raise FeedProblem(f"{where} has photo {url!r}; a photo must be an "
+                          f"https URL.")
+    return url
 
 
 def _stars(n: int) -> str:
@@ -202,54 +272,177 @@ def _stars(n: int) -> str:
             f'<span class="tst-vh">{n} out of 5</span>')
 
 
-def _card(r: dict) -> str:
+def _card(r: dict, *, tag="div") -> str:
+    """One review. The same card in the carousel and on /reviews/, because a
+    reader who follows the link should find what they just saw."""
     e = html.escape
-    by = [f'<span class="tst-nm">{e(r["display_name"])}</span>']
+    by = [f'<span class="tsr-nm">{e(r["display_name"])}</span>']
     tail = ", ".join(x for x in (r["business_name"], r["city"]) if x)
     if tail:
-        by.append(f'<span class="tst-biz">{e(tail)}</span>')
+        by.append(f'<span class="tsr-biz">{e(tail)}</span>')
     if r["incentive"]:
-        by.append(f'<span class="tst-dsc">{e(DISCLOSURE)}</span>')
-    return ('<li><figure class="tst-card">'
+        by.append(f'<span class="tsr-dsc">{e(DISCLOSURE)}</span>')
+    face = (f'<img class="tsr-face" src="{e(r["photo"])}" alt="" width="96" '
+            f'height="96" loading="lazy" decoding="async">'
+            if r["photo"] else "")
+    return (f'<{tag} class="tm-card tsr">'
+            + f'<div class="tsr-in">{face}'
+            + '<div class="tsr-txt">'
             + _stars(r["rating"])
-            + f'<blockquote class="tst-q">{e(r["quote"])}</blockquote>'
-            + '<figcaption class="tst-by">' + "".join(by) + '</figcaption>'
-            + '</figure></li>')
+            + f'<blockquote class="tsr-q">{e(r["quote"])}</blockquote>'
+            + '<p class="tsr-by">' + "".join(by) + '</p>'
+            + f'</div></div></{tag}>')
 
 
 HEADING = "What customers say"
 INTRO = ("Reviews from businesses running a VoiceCaptures line, published "
          "with their permission.")
 
+PAGE_PATH = "/reviews/"
+ALL_LABEL = "All reviews"
 
-def block(reviews=None) -> str:
-    """The whole section, or an empty string when there is nothing approved.
+# Markers, so a rebuild REPLACES what was injected rather than stacking a
+# second copy. Everything this module puts into index.html sits inside a
+# pair, and strip() takes out exactly what block() put in: a file built twice
+# is byte-identical, and a file built with no reviews is the file as it was
+# written by hand.
+START = "<!--testimonials:start-->"
+END = "<!--testimonials:end-->"
 
-    An empty section with a heading and no quotes reads as a business nobody
-    has reviewed, which is worse than not asking the question.
+#: ~8 seconds a slide.
+DWELL_MS = 8000
+
+SCRIPT = """
+(function(){
+  var root=document.getElementById('tmc'); if(!root) return;
+  var track=root.querySelector('.tmc-track');
+  var slides=[].slice.call(track.children);
+  if(slides.length<2) return;
+  var dots=[].slice.call(root.querySelectorAll('.tmc-dot'));
+  var live=root.querySelector('.tmc-live');
+  var i=0,timer=null;
+  /* Reduced motion: the slides still move when somebody asks for the next
+     one, but nothing moves on its own. */
+  var calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  var still=!!(calm&&calm.matches);
+  function show(n,said){
+    i=(n+slides.length)%slides.length;
+    track.style.transform='translateX('+(-i*100)+'%)';
+    slides.forEach(function(s,k){
+      /* Off-screen slides are out of the tab order and out of the
+         accessibility tree: a carousel that hides a slide visually and
+         leaves it focusable is a keyboard trap. */
+      s.setAttribute('aria-hidden',k===i?'false':'true');
+      s.inert=k!==i;
+    });
+    dots.forEach(function(d,k){d.setAttribute('aria-current',k===i?'true':'false');});
+    if(said&&live) live.textContent='Slide '+(i+1)+' of '+slides.length;
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){ if(still||timer) return; timer=setInterval(function(){show(i+1);},__DWELL__); }
+  root.addEventListener('mouseenter',stop);
+  root.addEventListener('mouseleave',play);
+  root.addEventListener('focusin',stop);
+  root.addEventListener('focusout',function(e){
+    if(!root.contains(e.relatedTarget)) play();
+  });
+  /* A tap stops it for good: somebody reading is not somebody who wants the
+     page moving under them. */
+  root.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse') stop(); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden) stop(); else play();
+  });
+  root.querySelector('.tmc-prev').onclick=function(){stop();show(i-1,1);};
+  root.querySelector('.tmc-next').onclick=function(){stop();show(i+1,1);};
+  dots.forEach(function(d,k){d.onclick=function(){stop();show(k,1);};});
+  root.addEventListener('keydown',function(e){
+    if(e.key==='ArrowLeft'){stop();show(i-1,1);}
+    if(e.key==='ArrowRight'){stop();show(i+1,1);}
+  });
+  /* Swipe. Horizontal only, and far enough to be meant. */
+  var x0=null,y0=null;
+  root.addEventListener('touchstart',function(e){
+    var t=e.changedTouches[0]; x0=t.clientX; y0=t.clientY; stop();
+  },{passive:true});
+  root.addEventListener('touchend',function(e){
+    if(x0===null) return;
+    var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)) show(i+(dx<0?1:-1),1);
+    x0=y0=null;
+  },{passive:true});
+  show(0); play();
+})();
+""".replace("__DWELL__", str(DWELL_MS))
+
+
+def _arrow(which: str) -> str:
+    d = "m15 18-6-6 6-6" if which == "prev" else "m9 18 6-6-6-6"
+    return (f'<button type="button" class="tmc-arrow tmc-{which}" '
+            f'aria-label="{"Previous" if which == "prev" else "Next"} review">'
+            f'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" '
+            f'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true"><path d="{d}"/></svg>'
+            f"</button>")
+
+
+def carousel(reviews=None):
+    """What goes into index.html, as (before the case study, after it).
+
+    Nothing at all when there is nothing approved: with no reviews the
+    section is left exactly as it was written by hand, which is also what
+    makes this safe to inject on every build.
     """
     reviews = load() if reviews is None else reviews
     if not reviews:
-        return ""
-    cards = "".join(_card(r) for r in reviews)
-    return (START
-            + f"<style>{CSS}</style>\n"
-            + '<section class="tst" id="testimonials" aria-labelledby="tst-h">\n'
-            + f'  <div class="tst-h"><h2 id="tst-h">{HEADING}</h2>'
-            + f'<p>{INTRO}</p></div>\n'
-            + f'  <ul class="tst-grid">{cards}</ul>\n'
-            + '</section>'
-            + END)
+        return "", ""
+    e = html.escape
+    slides = "".join(_card(r) for r in reviews)
+    dots = "".join(
+        f'<button type="button" class="tmc-dot" aria-current="'
+        f'{"true" if k == 0 else "false"}" aria-label="Review {k + 1} of '
+        f'{len(reviews) + 1}"></button>'
+        for k in range(len(reviews) + 1))
+    before = (f"{START}<style>{CSS}</style>"
+              '<div class="tmc" id="tmc" role="group" aria-roledescription="carousel"'
+              ' aria-label="What customers say">'
+              '<div class="tmc-win"><div class="tmc-track">'
+              f"{END}")
+    after = (f"{START}{slides}</div></div>"
+             '<div class="tmc-bar">'
+             + _arrow("prev")
+             + f'<div class="tmc-dots">{dots}</div>'
+             + _arrow("next")
+             + f'<a class="tmc-all" href="{PAGE_PATH}">{e(ALL_LABEL)}</a>'
+             '</div><p class="tst-vh tmc-live" role="status" aria-live="polite"></p>'
+             "</div>"
+             f"<script>{SCRIPT}</script>{END}")
+    return before, after
 
 
-# Markers, so a rebuild REPLACES the section rather than appending a second
-# one. They own the whitespace around the block, so what strip() takes out is
-# exactly what block() put in and a file rebuilt twice is byte-identical.
-START = "\n<!--testimonials:start-->\n"
-END = "\n<!--testimonials:end-->\n"
+def page_body(reviews=None) -> str:
+    """The body of /reviews/: every approved review, newest first."""
+    reviews = load() if reviews is None else reviews
+    e = html.escape
+    if reviews:
+        inner = ('<ul class="rvp-list">'
+                 + "".join(f"<li>{_card(r)}</li>" for r in reviews)
+                 + "</ul>")
+    else:
+        # The page is linked from every footer, so it exists before the first
+        # review does. Saying so is better than a heading over nothing.
+        inner = ('<p class="rvp-none">No reviews have been published yet. '
+                 "When a customer leaves one and it is approved, it appears "
+                 "here.</p>")
+    return (f"<style>{CSS}</style>\n"
+            '<section class="rvp">\n  <div class="wrap">\n'
+            f'    <h1>{e(HEADING)}</h1>\n'
+            f'    <p class="rvp-lede">{e(INTRO)}</p>\n'
+            f"    {inner}\n"
+            "  </div>\n</section>")
 
 
 def strip(src: str) -> str:
+    """Take out every run this module injected, leaving the file as written."""
     while START in src and END in src:
         a = src.index(START)
         b = src.index(END) + len(END)
