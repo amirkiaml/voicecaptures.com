@@ -118,8 +118,8 @@ console.log("Nothing here asks for a good review");
 const ANSWER = {
   show: true, reward_minutes: 50,
   disclosure: "Received bonus minutes for leaving a review.",
-  consent: { version: "2026-12-16.1",
-             text: "I agree that VoiceCaptures may publish this review with my name and business name on its website and social media. I can ask for it to be removed at any time." },
+  consent: { version: "2026-12-23.1",
+             text: "I agree that VoiceCaptures may publish this review with my name, business name and photo on its website and social media. I can ask for it to be removed at any time." },
   prefill: { display_name: "", business_name: "The BBQ" },
   limits: { testimonial: 1000, photo_mb: 1, photo_types: ["image/png", "image/jpeg", "image/webp"] },
   copy: { title: "Tell us how it's going: get 50 bonus minutes",
@@ -243,7 +243,7 @@ window.api = async function (p, o) {
     eq(posts[0].body, { rating: 2,
       testimonial: "It answers when I cannot. The hours took a week to get right.",
       display_name: "Sam Patel", business_name: "The BBQ", city: "Toronto",
-      consent: true, consent_version: "2026-12-16.1" },
+      consent: true, consent_version: "2026-12-23.1" },
       "in the fields the server reads, with the tick and the version of the "
       + "words that were ticked");
     ok(/50 bonus minutes/.test(await p.textContent("#rvwMount")),
@@ -485,6 +485,87 @@ window.api = async function (p, o) {
     eq(await again.$eval("#rvwMount", e => e.innerHTML), "",
        `${what}: nothing is drawn on the next load, whatever the server says`);
     await again.close();
+  }
+
+  console.log("\nThe consent sentence");
+  {
+    /* It is the API's sentence, rendered as it arrives: nothing in the
+       module may carry a copy of it, or we record agreement to words that
+       were never on screen. */
+    ok(!/I agree that VoiceCaptures/.test(js),
+       "no consent wording is written into the module");
+    ok(!/20\d\d-\d\d-\d\d\.\d/.test(js),
+       "and no consent version either");
+
+    const V2 = { version: "2026-12-30.1",
+      text: "I agree that VoiceCaptures may publish this review with my name, business name, photo and city on its website, social media and in advertising. I can ask for it to be removed at any time." };
+
+    /* The sentence moved while the form sat open. The server refuses that
+       submit with the new wording attached. */
+    const p = await open(ANSWER, { ok: false, data: { consent: V2,
+      error: "The consent text has changed." } });
+    await p.click("#rvwOpen");
+    await p.fill("#rvwQuote", "It answers when I cannot.");
+    await p.fill("#rvwName", "Sam Patel"); await p.fill("#rvwBiz", "The BBQ");
+    await p.fill("#rvwCity", "Toronto");
+    await p.click('#rvwStars input[value="4"]');
+    const was = await p.textContent(".rvw-consent span");
+    ok(/my name, business name and photo/.test(was),
+       "the form opens with the version the server sent");
+    await p.click("#rvwConsent");
+    await p.click("#rvwGo"); await p.waitForTimeout(140);
+
+    eq(await p.textContent(".rvw-consent span"), V2.text,
+       "the refusal puts the new sentence on screen");
+    eq(await p.$eval("#rvwConsent", e => e.checked), false,
+       "and takes the tick off, since it was given to the old one");
+    ok(/tick the box again/.test(await p.textContent("#rvwMsg")),
+       "and asks for it again in so many words");
+
+    /* The whole point of patching the label rather than redrawing. */
+    eq(await p.$eval("#rvwQuote", e => e.value), "It answers when I cannot.",
+       "what they typed is still there");
+    eq(await p.$eval("#rvwName", e => e.value), "Sam Patel", "...and the name");
+    eq(await p.$eval("#rvwCity", e => e.value), "Toronto", "...and the city");
+    eq(await p.$eval('#rvwStars input[value="4"]', e => e.checked), true,
+       "...and the rating");
+    eq(await p.$eval("#rvwGo", e => e.disabled), false,
+       "and the button is live again, so they can send it");
+
+    /* Ticking the new one sends the NEW version, not the one the page
+       opened with. */
+    const sent = [];
+    await p.exposeFunction("__note", b => sent.push(b));
+    await p.evaluate(() => {
+      const real = window.api;
+      window.api = async function (path, o) {
+        if (o && o.method === "POST" && o.body) window.__note(JSON.parse(o.body));
+        return { ok: true, status: 200, json: async () => ({ minutes_credited: 50 }) };
+      };
+      window.__realApi = real;
+    });
+    await p.click("#rvwConsent");
+    await p.click("#rvwGo"); await p.waitForTimeout(160);
+    eq(sent.length, 1, "it sends once");
+    eq(sent[0].consent_version, V2.version,
+       "carrying the version of the sentence that was actually shown");
+    eq(sent[0].consent, true, "with the tick");
+    eq(sent[0].testimonial, "It answers when I cannot.",
+       "and the words they wrote before the sentence changed");
+    await p.close();
+
+    /* A 400 that is not about consent still reads as it did. */
+    const q = await open(ANSWER, { ok: false, data: { error: "Too long." } });
+    await q.click("#rvwOpen");
+    await q.fill("#rvwQuote", "Good."); await q.fill("#rvwName", "S");
+    await q.fill("#rvwBiz", "P"); await q.click('#rvwStars input[value="5"]');
+    await q.click("#rvwConsent"); await q.click("#rvwGo");
+    await q.waitForTimeout(140);
+    eq(await q.textContent("#rvwMsg"), "Too long.",
+       "an ordinary refusal still says what the server said");
+    eq(await q.$eval("#rvwConsent", e => e.checked), true,
+       "and leaves the tick alone");
+    await q.close();
   }
 
   console.log("\nRe-asks (REVIEW_REASK)");

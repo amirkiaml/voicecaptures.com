@@ -41,10 +41,10 @@ const LIST = {
     { id: P, customer_id: "c-1", rating: 5, testimonial: "They answered every call while we were on a roof.\nTwo jobs booked the first week.",
       display_name: "Sadjad", business_name: "Piaz", city: "Toronto", status: "pending",
       photo_type: "image/jpeg", has_photo: true, minutes_credited: 50,
-      consent_version: "2026-12-16.1", consent_at: "2026-12-22T19:00:00Z", created_at: "2026-12-22T19:00:00Z" },
+      consent_version: "2026-12-23.1", consent_at: "2026-12-22T19:00:00Z", created_at: "2026-12-22T19:00:00Z" },
     { id: A, customer_id: "c-2", rating: 4, testimonial: "Good.", display_name: "Dana",
       business_name: "Bluewave", status: "approved", has_photo: false, minutes_credited: 50,
-      consent_version: "2026-12-16.1", consent_at: "2026-12-20T10:00:00Z", created_at: "2026-12-20T10:00:00Z",
+      consent_version: "2026-12-23.1", consent_at: "2026-12-20T10:00:00Z", created_at: "2026-12-20T10:00:00Z",
       reviewed_by: "amir@voicecaptures.com", reviewed_at: "2026-12-21T09:00:00Z", published_at: "2026-12-21T09:00:00Z" },
   ],
 };
