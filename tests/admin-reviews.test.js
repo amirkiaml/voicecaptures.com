@@ -114,7 +114,8 @@ ${js}
     /* Publishing somebody's words is the one thing here that cannot be
        undone quietly, so what they agreed to is on screen before the
        button that does it. */
-    ok(/Agreed/.test(text) && /2026-12-16\.1/.test(text), "what they agreed to, and which wording");
+    ok(/Agreed/.test(text) && text.includes(LIST.reviews[0].consent_version),
+       "what they agreed to, and which wording");
     ok(/Received bonus minutes for leaving a review/.test(text),
        "and what every published review carries");
     ok(/50 minutes credited/.test(text), "the minutes they were given");
