@@ -468,7 +468,11 @@ window.api = async function (p, o) {
     const p = await open(ANSWER);
     await act(p);
     const done = await p.evaluate(() => JSON.parse(localStorage.getItem("vc-review-done") || "{}"));
-    eq(Object.values(done), [what], `${what}: written down on this browser`);
+    /* A submit is final. A dismiss records which ask it waved away, so a
+       later one can still get through. */
+    eq(Object.values(done), [what === "submitted"
+        ? { submitted: true } : { dismissed_ask: 1 }],
+       `${what}: written down on this browser`);
 
     /* The server is asked again and says show: true -- the case he hit, where
        the banner came back on a reload after a review had gone in. It is not
@@ -481,6 +485,122 @@ window.api = async function (p, o) {
     eq(await again.$eval("#rvwMount", e => e.innerHTML), "",
        `${what}: nothing is drawn on the next load, whatever the server says`);
     await again.close();
+  }
+
+  console.log("\nRe-asks (REVIEW_REASK)");
+  {
+    /* The bug this section exists for: before today a dismiss wrote a flat
+       "done" and every later ask the server made was swallowed by it. */
+    const ask = n => Object.assign({}, ANSWER, {
+      ask: n, last_ask: n === 3,
+      reward_minutes: n === 3 ? 0 : 50,
+      reward: n === 3 ? { type: "free_month" } : { type: "minutes", minutes: 50 },
+      disclosure: n === 3 ? "Received a free month for leaving a review."
+                          : ANSWER.disclosure,
+      copy: n === 3
+        ? { title: "One last ask: get a free month",
+            body: "Leave a review of VoiceCaptures for our website. We give you a free month, plus applicable tax, once we approve it. This is the last time we'll ask." }
+        : ANSWER.copy,
+    });
+    const withDone = async (d, answer, post) => {
+      const q = await page(answer, post, {
+        fn: v => { try { localStorage.setItem("vc-review-done", v); } catch (e) {} },
+        arg: JSON.stringify({ default: d }) });
+      await q.evaluate(() => window.loadReviewAsk());
+      await q.waitForTimeout(80);
+      return q;
+    };
+    const drawn = async q => (await q.$eval("#rvwMount", e => e.innerHTML)) !== "";
+
+    let q = await withDone({ dismissed_ask: 1 }, ask(2));
+    ok(await drawn(q), "a dismiss of ask 1 does not hide ask 2");
+    await q.close();
+
+    q = await withDone({ dismissed_ask: 2 }, ask(2));
+    ok(!(await drawn(q)), "but the same ask stays dismissed on a reload");
+    await q.close();
+
+    q = await withDone({ dismissed_ask: 3 }, ask(2));
+    ok(!(await drawn(q)), "and an older ask never reopens a newer dismiss");
+    await q.close();
+
+    q = await withDone({ submitted: true }, ask(3));
+    ok(!(await drawn(q)), "a submit ends it for good, on every later ask");
+    await q.close();
+
+    /* Browsers that answered before today hold the old flat strings. */
+    q = await withDone("dismissed", ask(2));
+    ok(await drawn(q), "a dismiss written in the old shape reads as ask 1");
+    await q.close();
+    q = await withDone("dismissed", ask(1));
+    ok(!(await drawn(q)), "...and still hides the ask it was written for");
+    await q.close();
+    q = await withDone("submitted", ask(3));
+    ok(!(await drawn(q)), "an old submit is still final");
+    await q.close();
+
+    /* With the flag off there is no ask number, and nothing changes. */
+    q = await withDone({ dismissed_ask: 1 }, ANSWER);
+    ok(!(await drawn(q)), "with REVIEW_REASK off a dismiss hides it, as before");
+    await q.close();
+
+    /* Ask 3: the reward is a month, so nothing may say minutes were added. */
+    q = await open(ask(3));
+    let t = await q.textContent("#rvwCard");
+    ok(/free month/.test(t) && !/bonus minutes/.test(t),
+       "the last ask offers a month and does not mention minutes");
+    ok(/last time we'll ask/.test(t), "and says it is the last time");
+    ok(!/\{minutes\}/.test(t) && !/\b0 bonus\b/.test(t),
+       "no placeholder and no zero left in the copy");
+    const dis = await q.evaluate(() => window.vcReviewAsk && null);
+    eq(dis, null, "the module is still exported");
+    await q.close();
+
+    /* A dismiss of ask 3 records 3, not 1. */
+    q = await open(ask(3));
+    await q.click("#rvwLater"); await q.waitForTimeout(60);
+    eq(Object.values(await q.evaluate(() =>
+        JSON.parse(localStorage.getItem("vc-review-done") || "{}"))),
+       [{ dismissed_ask: 3 }], "a dismiss records the ask it answered");
+    await q.close();
+
+    /* The submit answer on the last ask: zero minutes credited. */
+    const send = async post => {
+      const w = await open(ask(3), post);
+      await w.click("#rvwOpen");
+      await w.fill("#rvwQuote", "Good."); await w.fill("#rvwName", "S");
+      await w.fill("#rvwBiz", "P"); await w.click('#rvwStars input[value="5"]');
+      await w.click("#rvwConsent"); await w.click("#rvwGo");
+      await w.waitForTimeout(140);
+      return w;
+    };
+    let w = await send({ ok: true, data: { reward: "free_month",
+      minutes_credited: 0,
+      message: "Thank you. We will add a free month, plus applicable tax, once we approve your review." } });
+    t = await w.textContent("#rvwMount");
+    ok(/free month/.test(t), "the server's own thank-you is shown");
+    ok(!/minutes/.test(t), "and it does not claim minutes were added");
+    await w.close();
+
+    /* The server sending no message is the case that used to print
+       "0 bonus minutes are on your account." */
+    w = await send({ ok: true, data: { reward: "free_month", minutes_credited: 0 } });
+    t = await w.textContent("#rvwMount");
+    ok(!/minutes/.test(t) && !/\b0\b/.test(t),
+       "with no message, the fallback never says 0 minutes were added");
+    ok(/free month/.test(t), "it says what they actually get");
+    ok(/once we approve/.test(t),
+       "and that it lands on approval, since a rejected review gets nothing");
+    await w.close();
+
+    /* Asks 1 and 2 are untouched. */
+    w = await send({ ok: true, data: { minutes_credited: 50 } });
+    await w.close();
+    const two = await open(ask(2));
+    t = await two.textContent("#rvwCard");
+    ok(/50 bonus minutes/.test(t) && !/free month/.test(t),
+       "ask 2 still offers minutes");
+    await two.close();
   }
 
   eq(errs, [], "no page errors anywhere");

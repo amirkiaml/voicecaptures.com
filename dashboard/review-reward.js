@@ -17,6 +17,12 @@
  *   GET  /api/dashboard/v2/review   -> { show, reward_minutes, disclosure,
  *                                        consent: { version, text },
  *                                        prefill, limits, copy }
+ * With the Dashboard's REVIEW_REASK on, the GET also carries { ask, last_ask,
+ * reward }: ask is 1, 2 or 3, and reward is { type: "minutes", minutes } or
+ * { type: "free_month" } on the third and last ask, where reward_minutes is
+ * 0 and the POST answers { reward: "free_month", minutes_credited: 0,
+ * message }. All of it is absent while the flag is off, and absent reads
+ * here exactly as the single-ask behaviour that came before it.
  *   POST /api/dashboard/v2/review      { rating, testimonial, display_name,
  *                                        business_name, city?, photo?,
  *                                        consent: true, consent_version }
@@ -57,7 +63,14 @@
    *
    * The done flag, because once a line has reviewed or said no, asking again
    * is a bug whatever the server answers. The server is still the first
-   * gate -- this is the second. */
+   * gate -- this is the second.
+   *
+   * That flag used to be a flat "this line is finished", which was right
+   * while there was one ask and wrong the moment there were three: a dismiss
+   * on this browser hid every later ask the server made, for good. A submit
+   * still ends it for good, because the server ends it too. A dismiss now
+   * records WHICH ask was waved away, and the banner comes back when the
+   * server has moved on to a later one. */
   var DRAFT_KEY = "vc-review-draft";
   var DONE_KEY = "vc-review-done";
 
@@ -72,10 +85,33 @@
   function writeStore(key, obj) {
     try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
   }
-  function isDone() { return !!readStore(DONE_KEY)[lineId()]; }
-  function markDone(how) {
+  /* Browsers in the wild hold the old shape -- the bare strings "submitted"
+     and "dismissed" -- so it is read as well as the new one. An old
+     "dismissed" was necessarily a dismiss of ask 1, since nothing else
+     existed when it was written, and it is read as exactly that: the next
+     ask gets through rather than being swallowed by a flag from December. */
+  function doneState() {
+    var v = readStore(DONE_KEY)[lineId()];
+    if (!v) return null;
+    if (typeof v === "string")
+      return v === "submitted" ? { submitted: true } : { dismissed_ask: 1 };
+    return v;
+  }
+  /* `ask` is the server's ask number, absent when REVIEW_REASK is off. With
+     it absent this behaves as it always did: anything recorded here hides
+     the banner. */
+  function isDone(ask) {
+    var d = doneState();
+    if (!d) return false;
+    if (d.submitted) return true;
+    if (ask == null || d.dismissed_ask == null) return true;
+    return !(Number(ask) > Number(d.dismissed_ask));
+  }
+  function markDone(how, ask) {
     var all = readStore(DONE_KEY);
-    all[lineId()] = how || true;
+    all[lineId()] = how === "submitted"
+      ? { submitted: true }
+      : { dismissed_ask: ask == null ? 1 : Number(ask) };
     writeStore(DONE_KEY, all);
     forgetDraft();
   }
@@ -113,6 +149,13 @@
     city_label: "City (optional)",
     rating_label: "Your rating",
     thanks: "Thank you. {minutes} bonus minutes are on your account.",
+    /* Used only when the reward is a free month, which is the third and last
+       ask. The month lands once the review is approved, not on send, so this
+       does not say it is already there. */
+    body_free_month: "Tell us in a line or two. We give you a free month, " +
+      "plus applicable tax, once we approve it.",
+    thanks_free_month: "Thank you. We will add a free month, plus applicable " +
+      "tax, once we approve your review.",
   };
 
   var el, state = null;
@@ -124,8 +167,21 @@
     });
   }
 
+  /* The reward the server is offering for this ask: 50 minutes on asks 1 and
+     2, a free month on ask 3. Absent means minutes, which is every line
+     until REVIEW_REASK is turned on. */
+  function freeMonth() {
+    return !!(state && state.reward && state.reward.type === "free_month");
+  }
+
   function words(key, minutes) {
     var c = (state && state.copy) || {};
+    /* The server's own copy always wins: what we ask for and what we promise
+       in return is the Dashboard's to word, and on a free-month ask it has
+       already said so. These fallbacks only matter when it sends none, and
+       then the minutes wording would be a promise we do not keep. */
+    if (freeMonth() && c[key] == null && COPY[key + "_free_month"] != null)
+      key = key + "_free_month";
     var s = c[key] != null ? c[key] : COPY[key];
     return String(s).replace("{minutes}", minutes == null ? "" : minutes);
   }
@@ -340,10 +396,19 @@
     }
     var mins = res.data.minutes_credited != null
       ? res.data.minutes_credited : state.reward_minutes;
+    /* No minutes were credited, so nothing here may say any were. On the
+       last ask the reward is a month and the server sends the sentence for
+       it; if it sends none, the fallback is the month, never "0 bonus
+       minutes are on your account". */
+    var thanks = res.data.message;
+    if (!thanks) {
+      thanks = (res.data.reward === "free_month" || freeMonth() || !mins)
+        ? words("thanks_free_month")
+        : words("thanks", mins);
+    }
     el.innerHTML = '<div class="card rvw"><h3>' +
       esc(res.data.title || "Thank you") + "</h3>" +
-      '<p class="rvw-sub">' +
-      esc(res.data.message || words("thanks", mins)) + "</p></div>";
+      '<p class="rvw-sub">' + esc(thanks) + "</p></div>";
     markDone("submitted");
     /* The minutes have landed, so the meter on the page is now behind. */
     if (typeof window.loadV2Bill === "function") window.loadV2Bill();
@@ -417,7 +482,7 @@
 
   async function dismiss() {
     el.innerHTML = "";
-    markDone("dismissed");
+    markDone("dismissed", state && state.ask);
     await send(PATH + "/dismiss", {});
   }
 
@@ -439,7 +504,7 @@
     /* Answered on this browser already. Said so plainly rather than quietly:
        a banner that comes back after somebody has reviewed reads as the
        review having been lost. */
-    if (isDone()) return;
+    if (isDone(d.ask)) return;
     state = d;
     banner();
   }
