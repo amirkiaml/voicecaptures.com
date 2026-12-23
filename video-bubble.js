@@ -14,7 +14,6 @@
   "use strict";
 
   var V = {
-    loop: "/video/amir-bubble.mp4",
     face: "/video/amir-bubble.jpg",
     intro: "/video/amir-intro.mp4",
     introPoster: "/video/amir-intro-poster.jpg"
@@ -45,6 +44,8 @@
     } catch (e) { /* never the visitor's problem */ }
   }
 
+  /* The picture never moves now, so this governs the one thing left that
+     does: the green dot's pulse. */
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   var still = !!(calm && calm.matches);
 
@@ -63,7 +64,7 @@
     "  padding:0;border:3px solid #fff;background:#0d1729;cursor:pointer;",
     "  box-shadow:0 10px 30px rgba(13,23,41,.28);overflow:hidden;display:block}",
     ".vb-ball:focus-visible{outline:3px solid #2563eb;outline-offset:3px}",
-    ".vb-ball video,.vb-ball img{width:100%;height:100%;object-fit:cover;display:block}",
+    ".vb-ball img{width:100%;height:100%;object-fit:cover;display:block}",
     /* The dot sits on the ring, not inside the picture. */
     ".vb-dot{position:absolute;right:2px;bottom:2px;width:16px;height:16px;",
     "  border-radius:50%;background:#22C55E;border:2px solid #fff;z-index:2}",
@@ -148,21 +149,11 @@
       "aria-label": "Play a 23-second intro from Amir, the founder"
     });
 
-    if (still) {
-      ball.appendChild(el("img", { src: V.face, alt: "", width: "84", height: "84" }));
-    } else {
-      var loop = el("video", {
-        src: V.loop, poster: V.face, muted: "", loop: "", playsinline: "",
-        autoplay: "", preload: "auto", "aria-hidden": "true", tabindex: "-1"
-      });
-      loop.muted = true;                        // the attribute alone is not enough on iOS
-      ball.appendChild(loop);
-      var tryPlay = loop.play();
-      if (tryPlay && tryPlay.catch) tryPlay.catch(function () {
-        /* Autoplay refused: the poster is already behind it and says the same
-           thing, so there is nothing to recover from. */
-      });
-    }
+    /* A photograph until it is opened. A face looping in the corner of a page
+       pulls at the eye the whole time somebody is trying to read; a still one
+       says the same thing -- there is a person here -- and then waits. The
+       moving picture is the point of opening it. */
+    ball.appendChild(el("img", { src: V.face, alt: "", width: "84", height: "84" }));
     ball.appendChild(el("span", { class: "vb-dot" }));
     root.appendChild(ball);
 
