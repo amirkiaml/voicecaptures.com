@@ -45,6 +45,51 @@
   "use strict";
 
   var PATH = "/api/dashboard/v2/review";
+
+  /* Kept on this browser, per line.
+   *
+   * The draft, because the form can sit open long enough for a session to
+   * lapse, and the page's api() answers that by sending the visitor to the
+   * login screen -- taking a paragraph somebody has just written with it.
+   * Nothing here can keep a session alive that Supabase has let go, so the
+   * next best thing is that the words survive it: they are written down as
+   * they are typed, and put back when the form opens.
+   *
+   * The done flag, because once a line has reviewed or said no, asking again
+   * is a bug whatever the server answers. The server is still the first
+   * gate -- this is the second. */
+  var DRAFT_KEY = "vc-review-draft";
+  var DONE_KEY = "vc-review-done";
+
+  function lineId() {
+    try { return String(window.business || localStorage.getItem("vc_business") || "default"); }
+    catch (e) { return "default"; }
+  }
+  function readStore(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; }
+    catch (e) { return {}; }
+  }
+  function writeStore(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+  }
+  function isDone() { return !!readStore(DONE_KEY)[lineId()]; }
+  function markDone(how) {
+    var all = readStore(DONE_KEY);
+    all[lineId()] = how || true;
+    writeStore(DONE_KEY, all);
+    forgetDraft();
+  }
+  function saveDraft(d) {
+    var all = readStore(DRAFT_KEY);
+    all[lineId()] = d;
+    writeStore(DRAFT_KEY, all);
+  }
+  function readDraft() { return readStore(DRAFT_KEY)[lineId()] || null; }
+  function forgetDraft() {
+    var all = readStore(DRAFT_KEY);
+    delete all[lineId()];
+    writeStore(DRAFT_KEY, all);
+  }
   /* Only a fallback: the server sends its own in `limits`. */
   var MAX_QUOTE = 1000;
 
@@ -57,6 +102,8 @@
     open: "Leave a review",
     later: "Not now",
     submit: "Send review",
+    draft_back: "We kept what you had typed.",
+    signed_out: "Your sign-in expired while this was open. Sign in again \u2014 what you typed is kept.",
     quote_label: "Your review",
     photo_label: "Photo or logo (optional)",
     quote_help: "What it does for you, in your own words. Say what is not " +
@@ -203,6 +250,36 @@
     });
     document.getElementById("rvwLater").onclick = dismiss;
     document.getElementById("rvwForm").addEventListener("submit", submit);
+
+    /* Put back whatever was typed last time, then keep writing it down. The
+       cost of this is one small write per keystroke batch; the cost of not
+       having it is somebody's paragraph. */
+    var fields = ["rvwQuote", "rvwName", "rvwBiz", "rvwCity"];
+    var d = readDraft();
+    if (d) {
+      fields.forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n && d[id] != null && d[id] !== "") n.value = d[id];
+      });
+      if (d.rating) {
+        var r = box.querySelector('input[value="' + d.rating + '"]');
+        if (r) { r.checked = true; box.dispatchEvent(new Event("change")); }
+      }
+      if (d.rvwQuote || d.rating) say(words("draft_back"), "");
+    }
+    var keep = function () {
+      var out = { rating: Number((box.querySelector("input:checked") || {}).value || 0) };
+      fields.forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n) out[id] = n.value;
+      });
+      saveDraft(out);
+    };
+    fields.forEach(function (id) {
+      var n = document.getElementById(id);
+      if (n) n.addEventListener("input", keep);
+    });
+    box.addEventListener("change", keep);
   }
 
   function say(text, cls) {
@@ -254,6 +331,10 @@
     var res = await send(PATH, body);
     if (!res.ok) {
       go.disabled = false;
+      /* status 0 is send() catching the page's api() throwing "Signed out":
+         the visitor is about to land on the login screen, and the useful
+         thing to say is that their words are not lost. */
+      if (res.status === 0 || res.status === 401) return say(words("signed_out"), "bad");
       return say(res.data.error ||
         "We could not save that just now. Try again in a moment.", "bad");
     }
@@ -263,6 +344,7 @@
       esc(res.data.title || "Thank you") + "</h3>" +
       '<p class="rvw-sub">' +
       esc(res.data.message || words("thanks", mins)) + "</p></div>";
+    markDone("submitted");
     /* The minutes have landed, so the meter on the page is now behind. */
     if (typeof window.loadV2Bill === "function") window.loadV2Bill();
     if (typeof window.load === "function" && res.data.reload) window.load();
@@ -272,28 +354,70 @@
      no data: prefix. Checked against the server's own limits before it is
      read, so somebody is told about a 4 MB photo here rather than after the
      upload. */
+  /* A photo off a phone is three or four megabytes and the server takes one,
+     so this used to tell people their own photo was too big -- which, for a
+     headshot that will be shown at a couple of hundred pixels, is a limit
+     about our plumbing rather than about their picture. It is shrunk here
+     instead: a long edge of 1200 and JPEG quality 0.8, which is far more
+     than a published review ever displays.
+
+     The browser is asked first; if it cannot (an unusual format, a canvas
+     that will not export) the original is sent and the size is checked as
+     before, so this never turns a photo that used to work into an error. */
+  var MAX_EDGE = 1200, JPEG_Q = 0.8;
+
+  function shrink(f) {
+    return new Promise(function (done) {
+      if (!window.createImageBitmap || !window.HTMLCanvasElement) return done(null);
+      createImageBitmap(f).then(function (bmp) {
+        var scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+        var w = Math.max(1, Math.round(bmp.width * scale));
+        var h = Math.max(1, Math.round(bmp.height * scale));
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        var ctx = c.getContext("2d");
+        if (!ctx) return done(null);
+        ctx.drawImage(bmp, 0, 0, w, h);
+        bmp.close && bmp.close();
+        c.toBlob(function (b) {
+          /* Only worth it if it actually came down. */
+          done(b && b.size < f.size ? b : null);
+        }, "image/jpeg", JPEG_Q);
+      }).catch(function () { done(null); });
+    });
+  }
+
   function readPhoto(f) {
     var lim = state.limits || {};
     var types = lim.photo_types || [];
     var maxMb = lim.photo_mb;
     if (types.length && types.indexOf(f.type) === -1)
       return Promise.resolve({ error: "That file type is not one we can use." });
-    if (maxMb && f.size > maxMb * 1048576)
-      return Promise.resolve({ error: "The photo is over " + maxMb + " MB." });
-    return new Promise(function (done) {
-      var r = new FileReader();
-      r.onerror = function () { done({ error: "That file could not be read." }); };
-      r.onload = function () {
-        var out = String(r.result || "");
-        var comma = out.indexOf(",");
-        done({ value: { type: f.type, data: comma === -1 ? out : out.slice(comma + 1) } });
-      };
-      r.readAsDataURL(f);
+
+    return shrink(f).then(function (small) {
+      /* JPEG is what the canvas gives back; if the server would not take one,
+         keep the original and let the size rule decide. */
+      var use = small && (!types.length || types.indexOf("image/jpeg") !== -1) ? small : f;
+      var type = use === f ? f.type : "image/jpeg";
+      if (maxMb && use.size > maxMb * 1048576)
+        return { error: "That photo is still over " + maxMb + " MB after resizing. " +
+                        "Try a smaller one." };
+      return new Promise(function (done) {
+        var r = new FileReader();
+        r.onerror = function () { done({ error: "That file could not be read." }); };
+        r.onload = function () {
+          var out = String(r.result || "");
+          var comma = out.indexOf(",");
+          done({ value: { type: type, data: comma === -1 ? out : out.slice(comma + 1) } });
+        };
+        r.readAsDataURL(use);
+      });
     });
   }
 
   async function dismiss() {
     el.innerHTML = "";
+    markDone("dismissed");
     await send(PATH + "/dismiss", {});
   }
 
@@ -312,6 +436,10 @@
        customer has reviewed, dismissed, or is not eligible yet, and says
        show: false to all three; it is not the page's business which. */
     if (!d || d.show !== true) return;
+    /* Answered on this browser already. Said so plainly rather than quietly:
+       a banner that comes back after somebody has reviewed reads as the
+       review having been lost. */
+    if (isDone()) return;
     state = d;
     banner();
   }
