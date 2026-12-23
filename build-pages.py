@@ -18,6 +18,7 @@ import os
 
 import demo_gate
 import modules_data
+import testimonials
 import pathlib
 import re
 
@@ -5669,7 +5670,16 @@ REVEAL_SCRIPT = """<script>
 </script>"""
 
 
+# /reviews/ -- every approved review, newest first, the same card the home
+# page's carousel shows. The page is linked from every footer, so it exists
+# before the first review does and says so rather than 404ing.
+REVIEWS_BODY = testimonials.page_body()
+
 PAGES = [
+    ("reviews", "Reviews from VoiceCaptures customers | VoiceCaptures",
+     "What businesses running a VoiceCaptures line say about it, published "
+     "with their permission.", REVIEWS_BODY, REVEAL_SCRIPT),
+
     ("sectors", "Sectors \u2014 who it answers for | VoiceCaptures",
      "How the AI receptionist fits each trade: clinics and dental, home "
      "services, restaurants, salons, professional services, and a personal "
