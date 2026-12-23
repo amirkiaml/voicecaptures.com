@@ -653,6 +653,26 @@ async function load(append = false) {
 
 function showGate(html) { $("app").hidden = true; $("gate").hidden = false; $("gate").innerHTML = html; }
 
+/* The custom request a self-serve customer sent at checkout (Dashboard #314,
+   on the client's service state). Nothing at all when they asked for nothing,
+   which is most of them. */
+function renderCustomRequest(cr) {
+  const card = $("crCard");
+  if (!card) return;
+  const rows = [
+    ["integration", "Custom integration"],
+    ["language", "Another language"],
+  ].filter(([k]) => cr && cr[k]);
+  if (!cr || (!rows.length && !cr.note)) { card.hidden = true; card.innerHTML = ""; return; }
+  card.hidden = false;
+  card.innerHTML = `<h3>Custom request</h3>
+    <div class="small muted" style="margin-bottom:8px">Asked for at checkout${cr.at ? ` · ${esc(fmtWhen(cr.at))}` : ""}</div>
+    ${rows.map(([k, label]) =>
+      `<div class="small" style="margin-bottom:4px">&#10003; ${esc(label)} &mdash; <b>${esc(cr[k])}</b></div>`).join("")}
+    ${cr.note ? `<div class="k2" style="margin-top:8px">Their note</div>
+      <div class="small" style="white-space:pre-wrap">${esc(cr.note)}</div>` : ""}`;
+}
+
 function syncTheme() { $("theme").textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "☀ Light" : "☾ Dark"; }
 $("theme").onclick = () => {
   const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -1610,6 +1630,7 @@ async function loadClient() {
     box.innerHTML = `<h1>${esc(r.business)} <span class="pill ${STATUS_CLS[r.status] || ""}" style="vertical-align:middle">${esc(String(r.status).replace("_", " "))}</span></h1>
       <div class="sub">${esc(planLabel(r.plan) || "No plan set")} · ${fmtDay(d.range.start)} – ${fmtDay(d.range.end)} · retention ${r.retentionDays} days · recordings ${r.recordingEnabled ? "kept" : "<b>off</b>"}</div>
       <div class="card mb" id="svcCard"><div class="muted">Loading…</div></div>
+      <div class="card mb" id="crCard" hidden></div>
       <div class="stats six">
         ${card("Minutes", `${fmtMin(r.minutes)}${r.allowance ? ` / ${r.allowance}` : ""}`, r.pctUsed != null ? `<span class="pill ${pctCls(r.pctUsed)}">${r.pctUsed}% used</span>` : "")}
         ${card("Calls", r.calls, `avg ${fmtDur(r.avgSeconds)}${r.spamCalls ? ` · ${r.spamCalls} spam` : ""}`)}
@@ -2014,6 +2035,13 @@ async function wireService(r) {
   // Plan picker fills price + minutes from the catalog.
   const pf = $("pfPlan");
   if (pf) pf.onchange = () => { const p = d.plans.find(x => x.plan_name === pf.value); if (p) { if (p.price_cad != null) $("pfPrice").value = p.price_cad; if (p.minutes != null) $("pfMin").value = p.minutes; } };
+  /* What this customer asked for at checkout, if they asked for anything.
+     The fields are the customer's own words, not flags: the API omits an
+     empty one and sends "Jobber" or "Persian" when there is something, so the
+     tick says which thing was asked for and the words say which one of them.
+     Everything here is typed by a customer, so all of it goes through esc(). */
+  renderCustomRequest(d.customRequest);
+
   const modeLabel = { auto: "Automatic", on: "Always on", off: "Paused by you" }[d.mode];
   const isTrial = r.status === "trialing";
   const topLinks = d.links.filter(l => l.kind === "topup");
