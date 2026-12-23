@@ -27,11 +27,16 @@ console.log("Wired into the page");
 ok(/<button type="button" data-tab="kb" id="kbTab" hidden>Knowledge base <span class="pill" id="kbCount" hidden><\/span><\/button>/.test(html),
    "the tab is in the nav, hidden until the queue answers");
 ok(/<section id="tab-kb" hidden>/.test(html), "and it has a section of its own");
-ok(/"checks", "kb", "money"/.test(html) && /kb: loadKb/.test(html),
+/* Which tabs sit either side of it is not this test's business -- the
+   Reviews tab was added between "kb" and "money" and that is no concern of
+   the knowledge base queue's. That it is in the list, and loads, is. */
+ok(/\["overview", "quality", "calls", "checks", "kb",/.test(html) && /kb: loadKb/.test(html),
    "showTab knows how to show it and what to load");
 ok(/<div class="card mb" id="kbCard" hidden><\/div>/.test(html) && /\n    wireKb\(\);\n/.test(html),
    "the client page has the card, wired where the others are");
-ok(/kbCount\(\);\n  setInterval\(kbCount, 5 \* 60 \* 1000\)/.test(html),
+/* Two pills are primed at sign-in now, so they are no longer adjacent
+   lines. Each still has to be called once and then on its own timer. */
+ok(/\n  kbCount\(\);\n/.test(html) && /setInterval\(kbCount, 5 \* 60 \* 1000\)/.test(html),
    "the count runs at sign-in and again every few minutes");
 
 const ID = "e32d302c-22fc-457b-81f3-d740a244369b";
