@@ -77,11 +77,24 @@ function serving(body, status = 200) {
    and most CI -- sends even 127.0.0.1 through it, and the local "feed"
    below is then unreachable for a reason that has nothing to do with the
    script. */
-const run = (args, url) => cp.spawnSync("python3", [SCRIPT, ...args], {
-  cwd: root, encoding: "utf8",
-  env: { ...process.env, REVIEWS_URL: url || "http://127.0.0.1:9/none",
-         no_proxy: "127.0.0.1,localhost", NO_PROXY: "127.0.0.1,localhost" },
-});
+/* GITHUB_OUTPUT is pointed at a file of ours and read back, because that is
+   what the workflow reads: the script prints to stdout only when it is NOT
+   in Actions. Asserting on stdout passed here and failed in CI, which is the
+   wrong way round for a job that only ever runs in CI. */
+let lastOut = {};
+const run = (args, url) => {
+  const outFile = path.join(stateDir, "gh-output.txt");
+  fs.writeFileSync(outFile, "");
+  const r = cp.spawnSync("python3", [SCRIPT, ...args], {
+    cwd: root, encoding: "utf8",
+    env: { ...process.env, REVIEWS_URL: url || "http://127.0.0.1:9/none",
+           GITHUB_OUTPUT: outFile,
+           no_proxy: "127.0.0.1,localhost", NO_PROXY: "127.0.0.1,localhost" },
+  });
+  lastOut = Object.fromEntries(fs.readFileSync(outFile, "utf8").trim().split("\n")
+    .filter(Boolean).map(l => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+  return r;
+};
 const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
 
 (async () => {
@@ -104,14 +117,14 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     eq(r.status, 0, "a good feed is taken");
     eq(committed().version, "a1b2c3d4e5f60718", "...written with its version");
     eq(committed().reviews.length, 2, "...and both reviews");
-    ok(/changed=true/.test(r.stdout), "the job is told something moved");
-    ok(/published Sadjad, Piaz; Dana, Bluewave Plumbing/.test(r.stdout),
+    eq(lastOut.changed, "true", "the job is told something moved");
+    eq(lastOut.summary, "2 published review(s): published Sadjad, Piaz; Dana, Bluewave Plumbing",
        "and the summary names who, so the commit says what it did");
 
     /* Run again with the same feed: nothing to commit, so no empty commit
        on main every hour. */
     const again = run(["--fetch"], url);
-    ok(/changed=false/.test(again.stdout), "the same feed again changes nothing");
+    eq(lastOut.changed, "false", "the same feed again changes nothing");
   }
 
   console.log("\nTaking one down");
@@ -123,7 +136,7 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     const r = run(["--fetch"], serving(one));
     eq(r.status, 0, "the shorter feed is taken");
     eq(committed().reviews.length, 1, "the unpublished review is gone from the copy");
-    ok(/took down Dana, Bluewave Plumbing/.test(r.stdout),
+    ok(/took down Dana, Bluewave Plumbing/.test(lastOut.summary || ""),
        "...and the summary says whose review came down");
 
     /* The page is what a visitor sees, so that is what is checked. */
