@@ -127,7 +127,7 @@
     move(panels.settings, byId(["v2Card", "v2Modal"]));
     panels.settings.appendChild(el("div", { class: "card dv2-addons", id: "dv2Addons", hidden: "" },
       '<p class="panel-title">Add-ons</p><div class="dv2-addon-list" id="dv2AddonList"></div>'));
-    move(panels.settings, byId(["rnCard", "settings", "crCard", "pwPanel"]));
+    move(panels.settings, byId(["rnCard", "bnCard", "settings", "crCard", "pwPanel"]));
     // Customize: a heading, like every other card on the tab.
     var set = $("settings");
     if (set && !set.querySelector(".dv2-set-h")) set.insertBefore(el("div", { class: "dv2-set-h" },

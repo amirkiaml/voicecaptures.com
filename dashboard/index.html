@@ -448,6 +448,20 @@
   @media (max-width: 640px) { .kpi .val { font-size: 34px; } .hero .val { font-size: 40px; } .card { padding: 18px; } td { padding: 12px 10px; } }
 
   /* ---------- Call log fits its own width (it is narrower beside the Call back list) ---------- */
+  .bn-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .bn-row{display:flex;align-items:center;gap:8px}
+  .bn-num{font-variant-numeric:tabular-nums}
+  .bn-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bn-in{flex:1;min-width:150px;max-width:230px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+  .bn-msg{margin:10px 0 0;font-size:13px}
+  .bn-msg.bad{color:var(--bad)}
+  .bn-msg.warn{color:var(--warn)}
+  .bn-msg.ok{color:var(--good)}
+  .bn-foot{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .bn-count{color:var(--muted);font-size:12px}
+  .bn-none{color:var(--muted);font-size:13px;margin:10px 0}
+
   [data-section="log"] { container: log / inline-size; }
   .dcard > .col { min-width: 0; }
   .turn { grid-template-columns: 74px minmax(0, 1fr); }
@@ -764,6 +778,24 @@ html.dv2.sl .rvw-f input,html.dv2.sl .rvw-f textarea{border-radius:12px}
     <div class="rn-how" id="rnHow" hidden>
       <!-- Rendered from /dashboard/forwarding-guide.json (forwarding-guide.js): the one source of the forwarding wording. -->
       <div id="fwdGuide" class="fg"></div>
+    </div>
+  </div>
+  <!-- Blocked numbers (GET/PUT /api/dashboard/v2/blocked-numbers, TorontoLeads
+       #313). Hidden until the API answers: it 404s while BLOCK_LIST is off and
+       403s for a legacy or Enterprise line, and neither of those should see a
+       card for something they cannot use. -->
+  <div class="card bn" id="bnCard" hidden>
+    <p class="panel-title">Blocked numbers</p>
+    <p class="panel-sub">Callers on this list are hung up on before your assistant answers. Your phone&rsquo;s own block list doesn&rsquo;t carry over, so add them here.</p>
+    <div class="bn-list" id="bnList"></div>
+    <div class="bn-add">
+      <input id="bnNew" type="tel" class="bn-in" placeholder="(647) 555-0123" aria-label="Number to block" autocomplete="off">
+      <button class="btn-ghost" type="button" id="bnAdd">Add</button>
+    </div>
+    <p class="bn-msg" id="bnMsg" hidden></p>
+    <div class="bn-foot">
+      <button class="btn" type="button" id="bnSave" hidden>Save</button>
+      <span class="bn-count" id="bnCount"></span>
     </div>
   </div>
   <div class="card usage" id="usageCard" hidden></div>
@@ -2774,12 +2806,116 @@ async function load() {
     loadV2();
     loadReviewAsk();
     loadV2Bill();
+    loadBlocked();
   } catch (e) {
     if (e.message === "Signed out") return;
     $("app").hidden = false;
     $("biz").textContent = "Dashboard unavailable";
     $("kpis").innerHTML = `<div class="card err">${esc(e.message)}</div>`;
   }
+}
+
+/* ---------- blocked numbers (TorontoLeads #313) ----------
+ * A caller on this list is rejected by Twilio before the assistant ever
+ * answers, which is the whole point: no greeting, no message, no minutes. The
+ * list on somebody's phone is invisible to us, so this is the only place it
+ * can be said.
+ *
+ * The card is not drawn until the API answers with a list. It 404s while
+ * BLOCK_LIST is off and 403s for a legacy or Enterprise line, and showing a
+ * switch for something a customer cannot have is worse than showing nothing.
+ */
+let bnList = [], bnSaved = [], bnMax = 50;
+
+const bnSame = () => bnList.length === bnSaved.length && bnList.every((n, i) => n === bnSaved[i]);
+
+/* Shown as typed in North America, kept as the API returned it. */
+function bnPretty(n) {
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(n);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
+}
+
+function bnSay(text, kind) {
+  const el = $("bnMsg");
+  el.hidden = !text;
+  el.textContent = text || "";
+  el.className = `bn-msg${kind ? " " + kind : ""}`;
+}
+
+function bnRender() {
+  const list = $("bnList");
+  list.innerHTML = bnList.length
+    ? bnList.map((n, i) => `<div class="bn-row">
+        <span class="bn-num">${esc(bnPretty(n))}</span>
+        <button class="btn-ghost" type="button" data-bn-rm="${i}" aria-label="Unblock ${esc(bnPretty(n))}">Remove</button>
+      </div>`).join("")
+    : `<p class="bn-none">No numbers blocked.</p>`;
+  list.querySelectorAll("[data-bn-rm]").forEach(b => b.onclick = () => {
+    bnList.splice(Number(b.dataset.bnRm), 1); bnRender(); bnSay("");
+  });
+  $("bnSave").hidden = bnSame();
+  $("bnCount").textContent = `${bnList.length} of ${bnMax}`;
+  $("bnNew").disabled = bnList.length >= bnMax;
+  $("bnAdd").disabled = bnList.length >= bnMax;
+}
+
+/* Typed any way at all; the server is the one that decides what a number is,
+   so this only keeps the obvious duplicates and the over-the-limit case out
+   of a round trip. */
+function bnAddTyped() {
+  const box = $("bnNew"), raw = box.value.trim();
+  if (!raw) return;
+  if (bnList.length >= bnMax) return bnSay(`Up to ${bnMax} numbers.`, "bad");
+  const digits = raw.replace(/\D/g, "");
+  const guess = digits.length === 10 ? `+1${digits}` : digits.length === 11 && digits[0] === "1" ? `+${digits}` : raw;
+  if (bnList.includes(guess) || bnList.includes(raw)) { box.value = ""; return bnSay("That number is already on the list.", "warn"); }
+  bnList.push(guess);
+  box.value = "";
+  bnSay("");
+  bnRender();
+}
+
+async function bnSave() {
+  const btn = $("bnSave");
+  btn.disabled = true;
+  bnSay("Saving…");
+  try {
+    const r = await api("/api/dashboard/v2/blocked-numbers", {
+      method: "PUT", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ numbers: bnList }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      /* A 400 names what it would not take, so say exactly that rather than
+         something of our own invention. */
+      bnSay(d.error || "Could not save the block list.", "bad");
+      return;
+    }
+    bnList = d.numbers || []; bnSaved = bnList.slice();
+    bnRender();
+    /* Saved, but the line is still pointing where it was: the list is right
+       and the blocking is not on yet, and the customer should hear that from
+       us rather than find out from a caller. */
+    bnSay(d.warning || "Saved.", d.warning ? "warn" : "ok");
+  } catch (e) {
+    if (e.message !== "Signed out") bnSay("Could not save the block list.", "bad");
+  } finally { btn.disabled = false; }
+}
+
+async function loadBlocked() {
+  const card = $("bnCard");
+  try {
+    const r = await api("/api/dashboard/v2/blocked-numbers");
+    if (!r.ok) { card.hidden = true; return; }   // 404 flag off, 403 legacy
+    const d = await r.json();
+    bnList = d.numbers || []; bnSaved = bnList.slice();
+    if (d.max) bnMax = d.max;
+    bnRender();
+    $("bnAdd").onclick = bnAddTyped;
+    $("bnNew").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); bnAddTyped(); } };
+    $("bnSave").onclick = bnSave;
+    card.hidden = false;
+  } catch { card.hidden = true; }
 }
 
 /* ---------- owner settings ---------- */
@@ -3011,7 +3147,7 @@ if ("serviceWorker" in navigator) {
 <script src="/dashboard/billing-modular.js"></script>
 <!--modular-billing:end-->
 
-<script src="/dashboard/site-look.js?v=f5494863"></script>
+<script src="/dashboard/site-look.js?v=5e1e0acf"></script>
 <script src="/dashboard/layout-v2.js"></script>
 </body>
 </html>

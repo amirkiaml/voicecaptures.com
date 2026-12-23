@@ -43,6 +43,12 @@
   var B = "html.dv2.sl #dv2-billing:has(#v2Modular)";
   var O = "html.dv2.sl #dv2-overview";
   var C = "html.dv2.sl #dv2-calls";
+  /* Only the block list so far: the rest of Settings has not been restyled,
+     and a card that arrived in the site look while its neighbours are still in
+     the old one would look like a mistake rather than a new card. This gives
+     it the frame and the controls the other restyled tabs use, and nothing
+     that would set it apart from the cards beside it. */
+  var S = "html.dv2.sl #dv2-settings .bn";
   var CSS = [
     /* Site tokens, light and dark. Dark reuses the dashboard's own dark
        surfaces with the same three tints, darkened. */
@@ -194,6 +200,24 @@
     C + " .cb-count{border-radius:var(--sl-pill);font-weight:800}",
 
     "@media (max-width:640px){" + C + " .card{padding:18px;border-radius:18px}}",
+
+    /* ----------------------------------------------- blocked numbers --- */
+    S + "{border-radius:var(--sl-r);box-shadow:var(--sl-shadow);padding:24px;" +
+      "font-family:Manrope,'DM Sans',system-ui,sans-serif}",
+    S + " .panel-title{font-weight:800;letter-spacing:-.01em;font-size:17px}",
+    S + " .panel-sub{color:var(--muted);font-size:13.5px}",
+    S + " .bn-num{font-variant-numeric:tabular-nums;font-weight:600}",
+    S + " .bn-in{border-radius:var(--sl-pill);padding:10px 16px}",
+    S + " .bn-in:focus{outline:2px solid var(--sl-blue);outline-offset:1px}",
+    S + " .btn,"  + S + " .btn-ghost{border-radius:var(--sl-pill);font-weight:700}",
+    S + " .btn-ghost{border:2px solid var(--sl-blue);color:var(--sl-blue);background:transparent}",
+    /* Add is the thing being done here. A Remove on every row, in the same
+       outline as Add, reads like a column of buttons rather than a list of
+       numbers with a way out of each. */
+    S + " .bn-row .btn-ghost{border:0;color:var(--muted);font-weight:600;" +
+      "font-size:13px;padding:4px 8px}",
+    S + " .bn-row .btn-ghost:hover{color:var(--bad);text-decoration:underline}",
+    "@media (max-width:640px){" + S + "{padding:18px;border-radius:18px}}",
 
     "@media (max-width:640px){" + B + " .sl-grid{grid-template-columns:1fr}" + B + " #v2Modular{padding:18px}" + B + " #v2Modular .v2-total .sl-amt{font-size:28px}}",
     "@media (prefers-reduced-motion:reduce){" + B + " .sl-grid>.v2-add-row,.sl-grid>.v2-add-row:hover{transform:none;transition:none}}",

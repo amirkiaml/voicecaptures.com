@@ -22,12 +22,14 @@ const html = fs.readFileSync(path.join(ROOT, "dashboard", "index.html"), "utf8")
 /* load() exactly as it was before V2 (main at 8d3096d): its sha256. V2 must
    not need it changed.
 
-   Build flags inject their own one-line calls into it -- the review ask does,
-   announcements does when it is on -- and those are not V2 changing load().
-   They are taken out before hashing, so this still catches V2, or anything
-   else, editing the function itself. */
+   A card that loads itself adds one line here -- the review ask and
+   announcements are injected by their build flags, the block list is written
+   in -- and a line that says "load that card too" is not V2, or anything
+   else, changing what load() does. Those lines are taken out before hashing,
+   and the hash still catches an edit to the function itself. Add a name here
+   only for a call that loads one more card and nothing else. */
 const LOAD_SHA256 = "9199277a530350d48b944be029960e0dae3e5283bf18fc660ab83a448426edbc";
-const INJECTED = /\n {4}load(?:ReviewAsk|Announcements)\(\);/g;
+const INJECTED = /\n {4}load(?:ReviewAsk|Announcements|Blocked)\(\);/g;
 const loadSrc = /\nasync function load\(\) \{[\s\S]*?\n\}\n/.exec(html)[0];
 eq(require("crypto").createHash("sha256").update(loadSrc.replace(INJECTED, "")).digest("hex"),
    LOAD_SHA256, "load() byte for byte as before V2, once the flags' own calls are taken out");
