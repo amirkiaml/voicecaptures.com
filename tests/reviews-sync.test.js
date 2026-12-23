@@ -179,11 +179,17 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(/git push origin HEAD:main/.test(y),
        "it writes to main: a removal cannot wait on a merge");
     /* An unattended job with push rights to main is only safe while it can
-       only touch these two paths. */
-    ok(/git add reviews\/approved\.json index\.html/.test(y),
-       "it stages the feed and the home page, and nothing else");
-    ok(/grep -vE '\^\(reviews\/approved\\\.json\|index\\\.html\)\$'/.test(y) && /exit 1/.test(y),
-       "...and fails rather than pushing anything the build also changed");
+       only touch these three paths: the feed, the home page it feeds, and
+       the /reviews/ page built from the same data. */
+    ok(/git add reviews\/approved\.json reviews\/index\.html index\.html/.test(y),
+       "it stages the feed and the two pages, and nothing else");
+    const guard = /grep -vE '\^\(([^']+)\)\$'/.exec(y);
+    ok(guard && guard[1].split("|").sort().join(",") ===
+         ["index\\.html", "reviews/approved\\.json", "reviews/index\\.html"]
+           .sort().join(","),
+       "...and the guard names exactly those three");
+    ok(/exit 1/.test(y),
+       "...failing rather than pushing anything else the build changed");
     ok(/concurrency:/.test(y), "one run at a time, so two cannot race to push");
   }
 

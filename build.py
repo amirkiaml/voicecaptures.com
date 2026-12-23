@@ -85,7 +85,8 @@ def sitemap(slugs) -> str:
                         ("personal-line/", "0.9"),
                         ("persian/", "0.9"),
                         ("playground/", "0.8"), ("faq/", "0.8"),
-                        ("win-back/", "0.8"), ("contact/", "0.8"), ("about/", "0.7"), ("careers/", "0.7"),
+                        ("win-back/", "0.8"), ("contact/", "0.8"), ("reviews/", "0.7"),
+                        ("about/", "0.7"), ("careers/", "0.7"),
                         ("privacy/", "0.3"), ("terms/", "0.3"),
                         ("caller-texts/", "0.3")]
         # /login is deliberately absent: it carries noindex, and asking a
