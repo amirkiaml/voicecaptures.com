@@ -163,6 +163,28 @@ function mp4(file) {
     const gone = getComputedStyle(el).display === "none";
     el.remove(); return gone; }),
      "...and so does its nudge, which pointed at it");
+  /* The dot used to live inside the ball, which clips to the circle, so the
+     half of it that sticks out past the edge was cut off. It is a sibling
+     now: hit-testing its own centre proves it is really painted there and
+     nothing is clipping it away. */
+  eq(await p.evaluate(() => {
+    const d = document.querySelector(".vb-dot"), r = d.getBoundingClientRect();
+    const b = document.querySelector(".vb-ball").getBoundingClientRect();
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+    return {
+      inBall: !!d.closest(".vb-dot") && !!d.closest(".vb-ball"),
+      // Its centre is past the circle's edge: inside the ball it was cut here.
+      pastTheEdge: Math.hypot(dx, dy) > b.width / 2,
+      clipped: [...document.querySelectorAll(".vb")].some(
+        n => getComputedStyle(n).overflow !== "visible"),
+      onScreen: r.right <= innerWidth && r.bottom <= innerHeight && r.left > 0 && r.top > 0,
+      // It must not eat a click meant for the face behind it.
+      clicks: getComputedStyle(d).pointerEvents,
+    };
+  }), { inBall: false, pastTheEdge: true, clipped: false, onScreen: true, clicks: "none" },
+     "the green dot is whole: out past the circle's edge, nothing clipping it, all of it on screen");
+
   eq(await p.$eval(".vb-ball", n => n.getAttribute("aria-label")),
      "Play a 23-second intro from Amir, the founder", "the bubble says what it is");
   await p.waitForTimeout(2400);

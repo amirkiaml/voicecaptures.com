@@ -66,8 +66,9 @@
     ".vb-ball:focus-visible{outline:3px solid #2563eb;outline-offset:3px}",
     ".vb-ball img{width:100%;height:100%;object-fit:cover;display:block}",
     /* The dot sits on the ring, not inside the picture. */
-    ".vb-dot{position:absolute;right:2px;bottom:2px;width:16px;height:16px;",
-    "  border-radius:50%;background:#22C55E;border:2px solid #fff;z-index:2}",
+    ".vb-dot{position:absolute;right:3px;bottom:3px;width:16px;height:16px;",
+    "  border-radius:50%;background:#22C55E;border:2px solid #fff;z-index:2;",
+    "  pointer-events:none}",
     ".vb-pulse .vb-dot{animation:vb-pulse 2.4s ease-out infinite}",
     "@keyframes vb-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}",
     "  70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}",
@@ -124,6 +125,7 @@
     "@media (max-width:640px){",
     "  .vb{right:12px;bottom:12px}",
     "  .vb-ball{width:68px;height:68px}",
+    "  .vb-dot{width:14px;height:14px;right:2px;bottom:2px}",
     "  .vb-tag{right:80px;bottom:18px;font-size:13px}",
     "  .vb-card{inset:0;width:auto;height:auto;border-radius:0}",
     "}"
@@ -154,8 +156,11 @@
        says the same thing -- there is a person here -- and then waits. The
        moving picture is the point of opening it. */
     ball.appendChild(el("img", { src: V.face, alt: "", width: "84", height: "84" }));
-    ball.appendChild(el("span", { class: "vb-dot" }));
     root.appendChild(ball);
+    /* The dot is a sibling of the ball, not a child of it: the ball clips its
+       contents to the circle, so a dot inside it loses the corner that sticks
+       out past the edge -- which is the half you can see. */
+    root.appendChild(el("span", { class: "vb-dot" }));
 
     var tag = el("div", { class: "vb-tag" }, "Hi, I&rsquo;m Amir \uD83D\uDC4B");
     var tagX = el("button", { type: "button", class: "vb-x", "aria-label": "Close this message" }, "&times;");
