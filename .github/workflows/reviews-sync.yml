@@ -1,0 +1,100 @@
+# Follows the Dashboard's published review feed.
+#
+# Every hour, and on demand, this fetches the approved reviews and commits
+# them with the rebuilt home page. Unlike catalog-sync, it writes to main
+# rather than opening a pull request, and the reason is removal: an approved
+# review has already been through a person in the admin queue, but an
+# unpublish is somebody asking to stop being quoted on a website, and that
+# must not wait on a merge. Run this workflow by hand (Actions ->
+# reviews-sync -> Run workflow) and a takedown is live in about a minute.
+#
+# It can only ever change two paths. The step that commits checks that, and
+# fails rather than pushing anything else.
+#
+# A feed that cannot be read is not a feed of no reviews: a 404 (the
+# Dashboard's FEATURE_REVIEWS_FEED is off), a 503, or a timeout fails the
+# job and leaves the committed copy exactly as it is. The site builds from
+# that copy, so a broken endpoint can leave the page stale but never wrong.
+name: reviews-sync
+
+on:
+  schedule:
+    # Hourly at 23 past, rather than on the hour: scheduled jobs pile up at
+    # :00 across all of GitHub and get delayed there.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Feed URL to read (leave blank for the published one)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  # One at a time: two runs would race to push the same commit to main.
+  group: reviews-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch the feed
+        id: fetch
+        env:
+          REVIEWS_URL: ${{ inputs.url || 'https://api.voicecaptures.com/reviews/approved.json' }}
+        run: python3 scripts/reviews_sync.py --fetch
+
+      # The feed has already been put through testimonials.load() by the
+      # fetch step, so this is about the page rather than the data: what gets
+      # committed is the page a visitor will actually be served.
+      - name: Rebuild the home page
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          python3 build-pages.py
+          python3 build.py
+
+      - name: Commit the reviews and the page
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.fetch.outputs.version }}
+          SUMMARY: ${{ steps.fetch.outputs.summary }}
+        run: |
+          set -euo pipefail
+          git config user.name "reviews-sync"
+          git config user.email "reviews-sync@users.noreply.github.com"
+
+          git add reviews/approved.json index.html
+
+          # Nothing else, ever. A build that touched another page means
+          # something unrelated moved, and an unattended job pushing that to
+          # main is how a sync becomes an outage.
+          UNEXPECTED="$(git diff --cached --name-only | grep -vE '^(reviews/approved\.json|index\.html)$' || true)"
+          if [ -n "$UNEXPECTED" ]; then
+            echo "::error::The build changed files this job must not push:"
+            echo "$UNEXPECTED"
+            exit 1
+          fi
+          # And nothing left behind outside them either.
+          LEFTOVER="$(git status --porcelain -- . ':!reviews/approved.json' ':!index.html')"
+          if [ -n "$LEFTOVER" ]; then
+            echo "::error::The build left other changes in the tree:"
+            echo "$LEFTOVER"
+            exit 1
+          fi
+
+          if git diff --cached --quiet; then
+            echo "Nothing to commit: the page was already in step."
+            exit 0
+          fi
+          git commit -m "Reviews ${VERSION}" -m "${SUMMARY}"
+          git push origin HEAD:main
