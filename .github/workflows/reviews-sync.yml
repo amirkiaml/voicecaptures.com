@@ -21,7 +21,13 @@ on:
   schedule:
     # Hourly at 23 past, rather than on the hour: scheduled jobs pile up at
     # :00 across all of GitHub and get delayed there.
-    - cron: "23 * * * *"
+    # Every 15 minutes, so an unpublish reaches the site within about that,
+    # or about two with a manual run (the API caches for a minute). Offset off
+    # the quarter hours: Actions queues schedules worldwide and :00 and :15
+    # are the busiest minutes of the hour, which is where a cron run gets
+    # dropped or run late. GitHub does not promise a scheduled run at all, so
+    # this is best effort by design, and Run workflow is the one that is not.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       url:
@@ -73,22 +79,23 @@ jobs:
           git config user.name "reviews-sync"
           git config user.email "reviews-sync@users.noreply.github.com"
 
-          git add reviews/approved.json reviews/index.html index.html
+          # The files this job may push, written once. There were two lists
+          # here, in two syntaxes, and the second was never updated when the
+          # /reviews/ page was added: the first check passed the page and the
+          # second called that very same staged file a leftover, so every
+          # real sync failed. One list, one check, nothing to drift.
+          ALLOWED='^(reviews/approved\.json|reviews/index\.html|index\.html|reviews/photos/[A-Za-z0-9_-]+\.(jpg|png|webp))$'
 
-          # Nothing else, ever. A build that touched another page means
-          # something unrelated moved, and an unattended job pushing that to
-          # main is how a sync becomes an outage.
-          UNEXPECTED="$(git diff --cached --name-only | grep -vE '^(reviews/approved\.json|reviews/index\.html|index\.html)$' || true)"
+          # Everything is staged, untracked files included, so the check
+          # below sees the whole tree rather than only what was named. A
+          # build that touched another page means something unrelated moved,
+          # and an unattended job pushing that to main is how a sync becomes
+          # an outage.
+          git add -A
+          UNEXPECTED="$(git diff --cached --no-renames --name-only | grep -vE "$ALLOWED" || true)"
           if [ -n "$UNEXPECTED" ]; then
             echo "::error::The build changed files this job must not push:"
             echo "$UNEXPECTED"
-            exit 1
-          fi
-          # And nothing left behind outside them either.
-          LEFTOVER="$(git status --porcelain -- . ':!reviews/approved.json' ':!index.html')"
-          if [ -n "$LEFTOVER" ]; then
-            echo "::error::The build left other changes in the tree:"
-            echo "$LEFTOVER"
             exit 1
           fi
 

@@ -51,6 +51,7 @@ missing the parts a reader needs to judge it.
 import html
 import json
 import os
+import re
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -128,13 +129,14 @@ def load(path=None) -> list:
             raise FeedProblem(
                 f"{where} has no display_name. An unattributed testimonial is "
                 "worth less than none: publish it with a name or hold it.")
+        rid = r.get("id") or f"rev-{i + 1}"
         rating = r.get("rating")
         if not isinstance(rating, int) or not 1 <= rating <= 5:
             raise FeedProblem(
                 f"{where} has rating {rating!r}; it must be a whole number "
                 "from 1 to 5.")
         out.append({
-            "id": r.get("id") or f"rev-{i + 1}",
+            "id": rid,
             "rating": rating,
             "quote": quote,
             "display_name": name,
@@ -148,7 +150,12 @@ def load(path=None) -> list:
             # v1). This reads one the day it does, under either of the two
             # names it could sensibly arrive as, and renders nothing until
             # then -- so a card never has a hole in it waiting for one.
-            "photo": _photo(r, where),
+            # What the page shows: the downloaded copy when the sync has
+            # one, else the feed's own URL, so a page built before the photos
+            # land still shows them.
+            "photo": _local_photo(rid) or _photo_src(r, where),
+            # What the sync fetches.
+            "photo_src": _photo_src(r, where),
         })
     return out
 
@@ -242,8 +249,37 @@ CSS = """
 """
 
 
-def _photo(r: dict, where: str) -> str:
-    """An https URL, or nothing at all.
+PHOTOS = pathlib.Path(__file__).resolve().parent / "reviews" / "photos"
+SAFE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _local_photo(rid: str) -> str:
+    """The downloaded copy of a review's photo, if the sync has one.
+
+    reviews-sync downloads each photo next to the feed, so the published page
+    serves its own bytes. That matters twice over: the API's URL 404s the
+    moment a review is unpublished, which would leave a broken image on the
+    page until the next sync, and a page that hotlinks the API tells every
+    visitor's browser to call it.
+
+    The id comes out of the feed, so it is checked before it is ever used as
+    a path: a feed is data, and "../../index" is not an id.
+    """
+    if not rid or not SAFE_ID.match(str(rid)):
+        return ""
+    for f in sorted(PHOTOS.glob(f"{rid}.*")):
+        if f.is_file():
+            return "/reviews/photos/" + f.name
+    return ""
+
+
+def _photo_src(r: dict, where: str) -> str:
+    """The https URL the feed points at, checked, or nothing at all.
+
+    This is what reviews-sync downloads. It is kept apart from what the page
+    renders, because once the photo is downloaded the page renders the local
+    copy, and a sync that read that back would try to fetch a path off disk
+    as though it were a URL.
 
     A relative path or a data: blob would be the feed telling this page where
     to fetch bytes from, which a published projection has no business doing;
@@ -292,6 +328,43 @@ def _card(r: dict, *, tag="div") -> str:
             + f'<blockquote class="tsr-q">{e(r["quote"])}</blockquote>'
             + '<p class="tsr-by">' + "".join(by) + '</p>'
             + f'</div></div></{tag}>')
+
+
+#: The Over The Vines case study, as a card for /reviews/.
+#:
+#: It is the first thing on the page for the same reason it is slide one of
+#: the carousel: it is the fullest thing a customer has said about the line,
+#: and a reader who followed "All reviews" off that slide should find it
+#: here rather than wonder where it went. It is not a feed review and must
+#: not be dressed as one: no stars, because nobody rated anything, and no
+#: bonus-minutes line, because nothing was given for it.
+STORY = {
+    "photo": "/img/slava-otv.webp",
+    "name": "Slava",
+    "title": "Director of Technology",
+    "business": "Over The Vines",
+    "city": "Wisconsin",
+    "quote": ("Couples can now get information, check available wedding "
+              "dates and book an actual tour, in the evenings and on "
+              "weekends."),
+}
+
+
+def _story_card() -> str:
+    """STORY in the review card's clothes, minus what it has not earned."""
+    e = html.escape
+    by = [f'<span class="tsr-nm">{e(STORY["name"])}</span>',
+          f'<span class="tsr-biz">{e(STORY["title"])}, '
+          f'{e(STORY["business"])}</span>',
+          f'<span class="tsr-biz">{e(STORY["city"])}</span>']
+    return ('<div class="tm-card tsr">'
+            f'<div class="tsr-in"><img class="tsr-face" '
+            f'src="{e(STORY["photo"])}" alt="" width="96" height="96" '
+            f'loading="lazy" decoding="async">'
+            '<div class="tsr-txt">'
+            f'<blockquote class="tsr-q">{e(STORY["quote"])}</blockquote>'
+            '<p class="tsr-by">' + "".join(by) + '</p>'
+            '</div></div></div>')
 
 
 HEADING = "What customers say"
@@ -423,16 +496,15 @@ def page_body(reviews=None) -> str:
     """The body of /reviews/: every approved review, newest first."""
     reviews = load() if reviews is None else reviews
     e = html.escape
-    if reviews:
-        inner = ('<ul class="rvp-list">'
-                 + "".join(f"<li>{_card(r)}</li>" for r in reviews)
-                 + "</ul>")
-    else:
-        # The page is linked from every footer, so it exists before the first
-        # review does. Saying so is better than a heading over nothing.
-        inner = ('<p class="rvp-none">No reviews have been published yet. '
-                 "When a customer leaves one and it is approved, it appears "
-                 "here.</p>")
+    # The case study leads, then the approved reviews, newest first. So the
+    # page is never empty, and the old "nothing yet" copy would now be a
+    # heading over a card: it says instead that more are coming.
+    items = [f"<li>{_story_card()}</li>"]
+    items += [f"<li>{_card(r)}</li>" for r in reviews]
+    inner = '<ul class="rvp-list">' + "".join(items) + "</ul>"
+    if not reviews:
+        inner += ('<p class="rvp-none">More reviews appear here as customers '
+                  "leave them and we approve them.</p>")
     return (f"<style>{CSS}</style>\n"
             '<section class="rvp">\n  <div class="wrap">\n'
             f'    <h1>{e(HEADING)}</h1>\n'

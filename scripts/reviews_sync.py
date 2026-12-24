@@ -38,6 +38,7 @@ import pathlib
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -119,6 +120,86 @@ def fetch(url):
         raise Bad(f"{url} did not answer with JSON: {e}")
 
 
+PHOTO_DIR = ROOT / "reviews" / "photos"
+PHOTO_EXT = {"image/jpeg": ".jpg", "image/jpg": ".jpg",
+             "image/png": ".png", "image/webp": ".webp"}
+PHOTO_MAX = 5 * 1024 * 1024
+
+
+def _photo_host():
+    return urllib.parse.urlsplit(URL).netloc
+
+
+def _grab(url, where):
+    """One photo, or None and a line saying why not.
+
+    A photo is never worth failing the sync over. A takedown has to reach the
+    site whether or not somebody's avatar can be fetched, so every failure
+    here is reported and stepped over, and the page falls back to the feed's
+    own URL for that review.
+    """
+    host = urllib.parse.urlsplit(url).netloc
+    # The feed is data, and this job has push rights to main. It fetches from
+    # the host the feed itself came from, and from nowhere else.
+    if host != _photo_host():
+        return None, f"{where}: photo is on {host}, not {_photo_host()}. Skipped."
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "voicecaptures.com reviews-sync",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            if r.status != 200:
+                return None, f"{where}: photo answered {r.status}. Skipped."
+            kind = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if kind not in PHOTO_EXT:
+                return None, f"{where}: photo is {kind or 'of no stated type'}. Skipped."
+            data = r.read(PHOTO_MAX + 1)
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as e:
+        return None, f"{where}: photo could not be fetched ({e}). Skipped."
+    if len(data) > PHOTO_MAX:
+        return None, f"{where}: photo is over {PHOTO_MAX // 1048576} MB. Skipped."
+    if not data:
+        return None, f"{where}: photo came back empty. Skipped."
+    return (PHOTO_EXT[kind], data), ""
+
+
+def sync_photos(reviews):
+    """Download what the feed points at; delete what it no longer does.
+
+    Returns the lines to print. Photos are keyed by review id, so a review
+    that loses its photo, or leaves the feed, loses its file on the next run.
+    """
+    notes, keep = [], set()
+    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    for r in reviews:
+        rid = str(r.get("id") or "")
+        url = r.get("photo_src") or ""
+        if not url or not testimonials.SAFE_ID.match(rid):
+            continue
+        where = f"{r.get('display_name') or rid}"
+        got, why = _grab(url, where)
+        if not got:
+            notes.append(why)
+            continue
+        ext, data = got
+        target = PHOTO_DIR / (rid + ext)
+        keep.add(target.name)
+        if target.exists() and target.read_bytes() == data:
+            continue
+        # A review that swapped a png for a jpg would otherwise leave both.
+        for stale in PHOTO_DIR.glob(rid + ".*"):
+            if stale.name != target.name:
+                stale.unlink()
+        target.write_bytes(data)
+        notes.append(f"{where}: photo saved as {target.name}.")
+
+    for f in sorted(PHOTO_DIR.iterdir()):
+        if f.is_file() and f.name not in keep:
+            f.unlink()
+            notes.append(f"{f.name}: no longer in the feed, deleted.")
+    return notes
+
+
 def out(key, value):
     """A line for GITHUB_OUTPUT, or for a person running this by hand."""
     path = os.environ.get("GITHUB_OUTPUT")
@@ -179,6 +260,8 @@ def main():
     COPY.parent.mkdir(parents=True, exist_ok=True)
     COPY.write_text(json.dumps(feed, indent=2, ensure_ascii=False) + "\n",
                     encoding="utf-8")
+    for note in sync_photos(reviews):
+        print(f"  {note}")
     line = summary(before, reviews)
     print(f"{old_version} -> {feed['version']}: {line}")
     out("changed", "true")

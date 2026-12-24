@@ -173,24 +173,309 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
   console.log("\nThe workflow");
   {
     const y = fs.readFileSync(WORKFLOW, "utf8");
-    ok(/cron: "23 \* \* \* \*"/.test(y), "it runs hourly");
     ok(/workflow_dispatch:/.test(y),
-       "and can be run by hand, which is how a takedown is made immediate");
+       "it can be run by hand, which is how a takedown is made immediate");
     ok(/git push origin HEAD:main/.test(y),
        "it writes to main: a removal cannot wait on a merge");
     /* An unattended job with push rights to main is only safe while it can
        only touch these three paths: the feed, the home page it feeds, and
        the /reviews/ page built from the same data. */
-    ok(/git add reviews\/approved\.json reviews\/index\.html index\.html/.test(y),
-       "it stages the feed and the two pages, and nothing else");
-    const guard = /grep -vE '\^\(([^']+)\)\$'/.exec(y);
-    ok(guard && guard[1].split("|").sort().join(",") ===
-         ["index\\.html", "reviews/approved\\.json", "reviews/index\\.html"]
-           .sort().join(","),
-       "...and the guard names exactly those three");
+    /* One list. Two of them, in two syntaxes, is what broke the first real
+       sync; the behavioural checks below are what actually prove the guard,
+       but this keeps the second list from coming back. */
+    eq((y.match(/grep -vE/g) || []).length, 1, "one allow-list, not two");
+    ok(!/git status --porcelain/.test(y),
+       "...and no second check written against a different list");
+    const guard = /ALLOWED='\^\(([^']+)\)\$'/.exec(y);
+    /* Not split on "|": the photo arm has its own alternation inside it. */
+    const allow = guard && guard[1];
+    for (const arm of ["reviews/approved\\.json", "reviews/index\\.html",
+                       "index\\.html",
+                       "reviews/photos/[A-Za-z0-9_-]+\\.(jpg|png|webp)"])
+      ok(allow && allow.includes(arm), `the guard allows ${arm}`);
+    /* And nothing beyond them: four arms, counting the photo arm once. */
+    eq((allow || "").replace(/\(jpg\|png\|webp\)/, "X").split("|").length, 4,
+       "...and nothing else");
     ok(/exit 1/.test(y),
        "...failing rather than pushing anything else the build changed");
     ok(/concurrency:/.test(y), "one run at a time, so two cannot race to push");
+    ok(guard && /reviews\/photos/.test(guard[1]),
+       "the photos are named in the guard, by extension, not as a free-for-all");
+    ok(/git add -A/.test(y),
+       "everything is staged, so the guard sees the whole tree");
+    /* Every 15 minutes, as the brief asks. Not on the quarter hours: Actions
+       queues the world's schedules and drops or delays the busy minutes. */
+    const crons = [...y.matchAll(/- cron: "([^"]+)"/g)].map(m => m[1]);
+    eq(crons.length, 1, "one schedule");
+    const mins = crons[0].split(" ")[0].split(",").map(Number);
+    eq(mins.length, 4, "four runs an hour");
+    const gaps = mins.map((m, i) => (mins[(i + 1) % 4] - m + 60) % 60);
+    ok(gaps.every(g => g === 15), `evenly 15 minutes apart (${mins.join()})`);
+    ok(mins.every(m => m % 15 !== 0), "and none of them on a quarter hour");
+    ok(/workflow_dispatch/.test(y), "and it can still be run by hand");
+  }
+
+  console.log("\nThe commit step, run for real");
+  {
+    /* The guard was asserted by reading the YAML, and it shipped broken
+       anyway: two allow-lists in two syntaxes, the second never updated, and
+       the first real sync failed on a file the first check had just passed.
+       A regex over the YAML could not see that. This runs the step's own
+       shell in a scratch repo with a real origin, which can. */
+    const y = fs.readFileSync(WORKFLOW, "utf8").split("\n");
+    const at = y.findIndex(l => /name: Commit the reviews/.test(l));
+    ok(at > -1, "the commit step is found by name");
+    const runAt = y.findIndex((l, i) => i > at && /^\s*run: \|/.test(l));
+    const indent = y[runAt + 1].match(/^ */)[0].length;
+    const body = [];
+    for (let i = runAt + 1; i < y.length; i++) {
+      if (y[i].trim() && y[i].match(/^ */)[0].length < indent) break;
+      body.push(y[i].slice(indent));
+    }
+    const script = body.join("\n");
+    ok(/git push origin HEAD:main/.test(script), "and its shell is extracted");
+
+    const git = (cwd, ...a) =>
+      cp.execFileSync("git", a, { cwd, encoding: "utf8", stdio: "pipe" });
+    const scratch = () => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), "rv-repo-"));
+      const bare = path.join(d, "origin.git"), work = path.join(d, "work");
+      fs.mkdirSync(bare); fs.mkdirSync(work);
+      cp.execFileSync("git", ["init", "--bare", "-b", "main", bare], { stdio: "ignore" });
+      cp.execFileSync("git", ["init", "-b", "main", work], { stdio: "ignore" });
+      git(work, "config", "user.email", "t@t"); git(work, "config", "user.name", "t");
+      for (const f of ["reviews/approved.json", "index.html", "reviews/index.html",
+                       "faq/index.html", "reviews/photos/rv1.png"]) {
+        fs.mkdirSync(path.join(work, path.dirname(f)), { recursive: true });
+        fs.writeFileSync(path.join(work, f), "before\n");
+      }
+      git(work, "add", "-A"); git(work, "commit", "-m", "base");
+      git(work, "remote", "add", "origin", bare);
+      git(work, "push", "-q", "origin", "main");
+      return { d, bare, work };
+    };
+    const runStep = work => cp.spawnSync("bash", ["-c", script], {
+      cwd: work, encoding: "utf8",
+      env: { ...process.env, VERSION: "a".repeat(16), SUMMARY: "1 published review",
+             GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
+             GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    const pushed = bare =>
+      cp.execFileSync("git", ["log", "--oneline", "-1", "main"],
+        { cwd: bare, encoding: "utf8" }).trim();
+
+    /* Exactly what a real sync changes. This is the case that failed in
+       production on run 51446361260. */
+    let s1 = scratch();
+    for (const f of ["reviews/approved.json", "index.html", "reviews/index.html"])
+      fs.writeFileSync(path.join(s1.work, f), "after\n");
+    fs.writeFileSync(path.join(s1.work, "reviews/photos/rv2.png"), "new\n");
+    let r = runStep(s1.work);
+    eq(r.status, 0, "the feed, both pages and a new photo: the step succeeds");
+    ok(/Reviews a{16}/.test(pushed(s1.bare)), "and the commit reaches origin/main");
+    const inCommit = cp.execFileSync("git",
+      ["show", "--name-only", "--pretty=format:", "main"],
+      { cwd: s1.bare, encoding: "utf8" }).trim().split("\n").sort();
+    eq(inCommit, ["index.html", "reviews/approved.json", "reviews/index.html",
+                  "reviews/photos/rv2.png"],
+       "carrying those four files and no others");
+    fs.rmSync(s1.d, { recursive: true, force: true });
+
+    /* A deleted photo is a takedown, and must still go through. */
+    s1 = scratch();
+    fs.writeFileSync(path.join(s1.work, "reviews/approved.json"), "after\n");
+    fs.unlinkSync(path.join(s1.work, "reviews/photos/rv1.png"));
+    r = runStep(s1.work);
+    eq(r.status, 0, "a deleted photo: the step succeeds");
+    ok(cp.execFileSync("git", ["show", "--name-only", "--pretty=format:", "main"],
+         { cwd: s1.bare, encoding: "utf8" }).includes("reviews/photos/rv1.png"),
+       "and the deletion is what gets pushed");
+    fs.rmSync(s1.d, { recursive: true, force: true });
+
+    /* Anything else in the tree stops the push, which is the whole point. */
+    for (const [f, why] of [["faq/index.html", "another built page"],
+                            ["reviews/photos/evil.svg", "a photo type we do not serve"],
+                            ["scripts/reviews_sync.py", "a file that is not a page"]]) {
+      const s2 = scratch();
+      fs.writeFileSync(path.join(s2.work, "reviews/approved.json"), "after\n");
+      fs.mkdirSync(path.join(s2.work, path.dirname(f)), { recursive: true });
+      fs.writeFileSync(path.join(s2.work, f), "touched\n");
+      const rr = runStep(s2.work);
+      eq(rr.status, 1, `${why}: the step fails`);
+      ok(rr.stdout.includes(f), `${why}: and names the file`);
+      eq(pushed(s2.bare), pushed(s2.bare) && /base/.test(pushed(s2.bare))
+           ? pushed(s2.bare) : "", `${why}: nothing is pushed`);
+      fs.rmSync(s2.d, { recursive: true, force: true });
+    }
+
+    /* The feed moved but the page was already in step. */
+    const s3 = scratch();
+    r = runStep(s3.work);
+    eq(r.status, 0, "nothing changed: the step succeeds");
+    ok(/Nothing to commit/.test(r.stdout), "and says so rather than committing");
+    ok(/base/.test(pushed(s3.bare)), "origin is untouched");
+    fs.rmSync(s3.d, { recursive: true, force: true });
+  }
+
+  console.log("\nPhotos");
+  {
+    /* The feed's photos must be https, so this half needs TLS: a plain http
+       fixture would be refused by the build before the download was ever
+       reached, and the test would pass for the wrong reason. The cert is
+       made here and thrown away with the directory. */
+    const tls = path.join(stateDir, "tls");
+    fs.mkdirSync(tls, { recursive: true });
+    try {
+      cp.execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048",
+        "-keyout", path.join(tls, "key.pem"), "-out", path.join(tls, "cert.pem"),
+        "-days", "1", "-nodes", "-subj", "/CN=127.0.0.1",
+        "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" });
+    } catch (e) {
+      throw new Error("openssl is needed for the photo checks and is not here. " +
+        "Not skipped on purpose: skipping would lose the only coverage of the " +
+        "download path, which is the half of the sync that writes binary files.");
+    }
+
+    /* A 1x1 PNG and a 1x1 GIF: one type the sync takes, one it does not. */
+    const PNG = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64");
+    const GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+
+    const photoState = path.join(stateDir, "photos.json");
+    fs.writeFileSync(photoState, JSON.stringify({ mode: "ok" }));
+    const tlsJs = path.join(stateDir, "tls-server.js");
+    fs.writeFileSync(tlsJs, `
+      const fs = require("fs"), https = require("https"), path = require("path");
+      const PNG = Buffer.from(${JSON.stringify(PNG.toString("base64"))}, "base64");
+      const GIF = Buffer.from(${JSON.stringify(GIF.toString("base64"))}, "base64");
+      const s = https.createServer({
+        key: fs.readFileSync(${JSON.stringify(path.join(tls, "key.pem"))}),
+        cert: fs.readFileSync(${JSON.stringify(path.join(tls, "cert.pem"))}),
+      }, (req, res) => {
+        const st = JSON.parse(fs.readFileSync(${JSON.stringify(photoState)}, "utf8"));
+        if (req.url.endsWith("/approved.json")) {
+          res.writeHead(200, { "content-type": "application/json" });
+          return res.end(fs.readFileSync(${JSON.stringify(payloadFile)}, "utf8"));
+        }
+        if (st.mode === "500") { res.writeHead(500); return res.end("no"); }
+        if (st.mode === "404") { res.writeHead(404); return res.end("gone"); }
+        if (st.mode === "gif") {
+          res.writeHead(200, { "content-type": "image/gif" }); return res.end(GIF);
+        }
+        if (st.mode === "huge") {
+          res.writeHead(200, { "content-type": "image/png" });
+          return res.end(Buffer.alloc(6 * 1024 * 1024, 7));
+        }
+        res.writeHead(200, { "content-type": "image/png" });
+        res.end(PNG);
+      });
+      s.listen(0, "127.0.0.1", () =>
+        fs.writeFileSync(${JSON.stringify(path.join(tls, "port.txt"))},
+          String(s.address().port)));
+    `);
+    const tlsServer = cp.spawn("node", [tlsJs], { stdio: "ignore" });
+    let tlsPort = null;
+    for (let i = 0; i < 100 && !tlsPort; i++) {
+      if (fs.existsSync(path.join(tls, "port.txt")))
+        tlsPort = fs.readFileSync(path.join(tls, "port.txt"), "utf8").trim();
+      else await new Promise(r => setTimeout(r, 50));
+    }
+    if (!tlsPort) { tlsServer.kill(); throw new Error("the TLS fixture never came up"); }
+
+    const base = `https://127.0.0.1:${tlsPort}`;
+    const PHOTOS = path.join(root, "reviews", "photos");
+    const shot = (id, v) => ({ id, rating: 5, quote: "It answers when I cannot.",
+      display_name: id === "rv1" ? "Sam Patel" : "Dana Reed",
+      business_name: id === "rv1" ? "The BBQ" : "Bluewave", city: "Toronto",
+      created_at: "2026-12-21T10:00:00Z",
+      photo_url: `${base}/reviews/${id}/photo${v ? "?v=" + v : ""}` });
+    const feedOf = (version, ids) => ({ schema: 1, version,
+      reviews: ids.map(i => shot(i)) });
+    const runTls = (body, mode = "ok") => {
+      fs.writeFileSync(photoState, JSON.stringify({ mode }));
+      fs.writeFileSync(payloadFile, JSON.stringify(body));
+      const outFile = path.join(stateDir, "gh-output.txt");
+      fs.writeFileSync(outFile, "");
+      const r = cp.spawnSync("python3", [SCRIPT, "--fetch"], {
+        cwd: root, encoding: "utf8",
+        env: { ...process.env, REVIEWS_URL: `${base}/reviews/approved.json`,
+               SSL_CERT_FILE: path.join(tls, "cert.pem"),
+               GITHUB_OUTPUT: outFile,
+               no_proxy: "127.0.0.1,localhost", NO_PROXY: "127.0.0.1,localhost" },
+      });
+      return r;
+    };
+    const names = () => fs.existsSync(PHOTOS)
+      ? fs.readdirSync(PHOTOS).sort() : [];
+
+    fs.rmSync(PHOTOS, { recursive: true, force: true });
+
+    let r = runTls(feedOf("1".repeat(16), ["rv1", "rv2"]));
+    eq(r.status, 0, "a feed with photos syncs");
+    eq(names(), ["rv1.png", "rv2.png"], "both photos are downloaded, named by id");
+    ok(fs.readFileSync(path.join(PHOTOS, "rv1.png")).equals(PNG),
+       "and they are the bytes the server sent, not a redirect page");
+
+    /* The whole reason for downloading them. */
+    cp.execFileSync("python3", ["build-pages.py"], { cwd: root });
+    cp.execFileSync("python3", ["build.py"], { cwd: root });
+    const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    ok(home.includes('src="/reviews/photos/rv1.png"'),
+       "the page serves its own copy");
+    ok(!home.includes(base),
+       "and never points a visitor's browser at the API");
+
+    /* A takedown: the review goes, and so does its file. */
+    r = runTls(feedOf("2".repeat(16), ["rv1"]));
+    eq(r.status, 0, "a takedown syncs");
+    eq(names(), ["rv1.png"], "the unpublished review's photo is deleted");
+    ok(/no longer in the feed, deleted/.test(r.stdout), "and it says so");
+
+    /* A photo that cannot be fetched must never block a takedown: that is
+       the one thing this job exists to do promptly. */
+    fs.writeFileSync(path.join(PHOTOS, "rv9.png"), PNG);
+    r = runTls(feedOf("3".repeat(16), ["rv1", "rv2"]), "500");
+    eq(r.status, 0, "a photo answering 500 does not fail the sync");
+    eq(committed().version, "3".repeat(16), "the feed is still written");
+    ok(/Skipped/.test(r.stdout), "the skip is reported, not swallowed");
+    eq(names().includes("rv9.png"), false,
+       "and a file for a review that is not in the feed still goes");
+
+    const vers = ["404", "gif", "huge"].map((_, i) =>
+      "4".repeat(15) + String(i));           // still 16 hex, one per case
+    for (const [n, [mode, why]] of [["404", "a 404"],
+                                    ["gif", "a type we do not take"],
+                                    ["huge", "a photo over the size cap"]].entries()) {
+      fs.rmSync(PHOTOS, { recursive: true, force: true });
+      r = runTls(feedOf(vers[n], ["rv1"]), mode);
+      eq(r.status, 0, `${why}: the sync still succeeds`);
+      eq(names(), [], `${why}: nothing is written`);
+      ok(/Skipped/.test(r.stdout), `${why}: and it says why`);
+    }
+
+    /* With no local copy the page falls back to the feed's own URL, so a
+       build between a feed sync and a photo download still shows a face. */
+    cp.execFileSync("python3", ["build-pages.py"], { cwd: root });
+    cp.execFileSync("python3", ["build.py"], { cwd: root });
+    ok(fs.readFileSync(path.join(root, "index.html"), "utf8").includes(base),
+       "with the download skipped, the page uses the feed's URL");
+
+    /* A feed is data. It does not get to name a path or a host. */
+    const evil = feedOf("5".repeat(16), ["rv1"]);
+    evil.reviews[0].id = "../../index";
+    r = runTls(evil);
+    ok(r.status !== 0 || !fs.existsSync(path.join(root, "index.png")),
+       "an id that is a path writes nothing outside the photo folder");
+    const offsite = feedOf("6".repeat(16), ["rv1"]);
+    offsite.reviews[0].photo_url = "https://example.invalid/evil.png";
+    fs.rmSync(PHOTOS, { recursive: true, force: true });
+    r = runTls(offsite);
+    eq(r.status, 0, "a photo on another host does not fail the sync");
+    eq(names(), [], "...but is not fetched");
+    ok(/not 127\.0\.0\.1/.test(r.stdout), "...and says where it was pointing");
+
+    tlsServer.kill();
+    fs.rmSync(PHOTOS, { recursive: true, force: true });
   }
 
   server.kill();
