@@ -142,9 +142,20 @@ const DASH = (o = {}) => ({ businessName: "Bluewave Plumbing", bookingNoun: "App
   await p.click("[data-bn-rm='0']");
   eq(await p.$$eval(".bn-row .bn-num", n => n.map(x => x.textContent)), ["(416) 555-0188"], "remove takes one off");
 
+  /* Each save below waits for the message the save produces, not for a
+     fixed 250ms. The sleep was enough on a quiet machine and not on a busy
+     CI runner, which is where it failed. */
+  const saved = async (page) => {
+    await page.click("#bnSave");
+    await page.waitForFunction(() => {
+      const m = document.getElementById("bnMsg");
+      return m && !m.hidden && m.textContent.trim() !== "" &&
+             !/Saving/i.test(m.textContent);
+    }, { timeout: 15000 });
+  };
+
   console.log("Saving");
-  await p.click("#bnSave");
-  await p.waitForTimeout(250);
+  await saved(p);
   eq(p.context().puts, [{ numbers: ["+14165550188"] }],
      "Save sends the list, once, in E.164");
   eq(await p.textContent("#bnMsg"), "Saved.", "and says so");
@@ -156,8 +167,7 @@ const DASH = (o = {}) => ({ businessName: "Bluewave Plumbing", bookingNoun: "App
     put: () => ({ status: 400, body: { error: "Not a phone number: banana", bad: ["banana"] } }) });
   await bad.fill("#bnNew", "banana");
   await bad.click("#bnAdd");
-  await bad.click("#bnSave");
-  await bad.waitForTimeout(250);
+  await saved(bad);
   /* The server names what it would not take; repeating that verbatim is more
      use than a message of our own. */
   eq(await bad.textContent("#bnMsg"), "Not a phone number: banana",
@@ -170,8 +180,7 @@ const DASH = (o = {}) => ({ businessName: "Bluewave Plumbing", bookingNoun: "App
       warning: "Saved, but the line couldn't be updated yet. We'll retry; tell us if blocked callers still get through." } }) });
   await warn.fill("#bnNew", "6475550111");
   await warn.click("#bnAdd");
-  await warn.click("#bnSave");
-  await warn.waitForTimeout(250);
+  await saved(warn);
   /* Saved, but nobody is being blocked yet. A customer has to hear that from
      us rather than from the caller who got through. */
   ok(/couldn't be updated yet/.test(await warn.textContent("#bnMsg")),
