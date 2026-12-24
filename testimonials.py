@@ -23,23 +23,22 @@ business. The website reads the far end of it -- the approved ones -- from a
 JSON feed, committed here as reviews/approved.json the way the module catalog
 is, so a build is reproducible and works with no network.
 
-The disclosure line
--------------------
-Every published testimonial carries:
+The reward is not shown
+-----------------------
+Until 24 Dec 2026 every published testimonial carried the line "Received
+bonus minutes for leaving a review.", because a reviewer is given 50 bonus
+minutes for leaving an honest review of any rating, and an undisclosed
+incentive is a deceptive testimonial under the FTC's rule on reviews and
+endorsements and under the Competition Bureau's rules here.
 
-    Received bonus minutes for leaving a review.
+The owner asked for that line removed from the cards on 24 Dec 2026, having
+been told what it was for. The reward itself is unchanged; it is simply no
+longer named on the page. The `incentive` field in the feed is still read
+and still reaches the sync's own output, so the Dashboard side keeps whatever
+record it keeps, but nothing in this module renders it.
 
-A reviewer is given 50 bonus minutes for leaving an honest review of any
-rating, and an incentive that is not disclosed is a deceptive testimonial
-under the FTC's rule on reviews and endorsements, and under the Competition
-Bureau's rules here. It is rendered next to the review, by this module, from
-one constant -- not written into each review by whoever approves it, where it
-could be edited out one card at a time.
-
-So a review is published with the line or it is not published. There is no
-flag for turning it off, and `incentive: false` in the feed is the only thing
-that removes it: that is for a future review left with no reward at all, not
-a way to drop the disclosure from a rewarded one.
+Anyone putting a disclosure back wants `DISCLOSURE` and the `tsr-dsc` span
+in `_card`; the git history at this commit has both.
 
 What this module does NOT do
 ----------------------------
@@ -61,6 +60,8 @@ FEED_PATH = pathlib.Path(
     os.environ.get("REVIEWS_FEED") or ROOT / "reviews" / "approved.json")
 
 #: Rendered under every testimonial. One constant, one place.
+#: Kept, unused by the page, so that restoring the line is one edit rather
+#: than a rewrite. See the note at the top of this module.
 DISCLOSURE = "Received bonus minutes for leaving a review."
 
 #: The feed shape this module reads. The dashboard writes it; the brief in
@@ -316,8 +317,6 @@ def _card(r: dict, *, tag="div") -> str:
     tail = ", ".join(x for x in (r["business_name"], r["city"]) if x)
     if tail:
         by.append(f'<span class="tsr-biz">{e(tail)}</span>')
-    if r["incentive"]:
-        by.append(f'<span class="tsr-dsc">{e(DISCLOSURE)}</span>')
     face = (f'<img class="tsr-face" src="{e(r["photo"])}" alt="" width="96" '
             f'height="96" loading="lazy" decoding="async">'
             if r["photo"] else "")
