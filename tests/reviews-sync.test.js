@@ -109,6 +109,8 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
 
   console.log("\nFollowing the feed");
   {
+    /* What main is actually carrying when this test starts. */
+    const before = committed();
     const two = feed([review(), review({ id: "22222222-2222-4222-8222-222222222222",
       rating: 4, quote: "The texts to callers are the part our customers mention.",
       display_name: "Dana", business_name: "Bluewave Plumbing", city: "" })]);
@@ -118,8 +120,18 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     eq(committed().version, "a1b2c3d4e5f60718", "...written with its version");
     eq(committed().reviews.length, 2, "...and both reviews");
     eq(lastOut.changed, "true", "the job is told something moved");
-    eq(lastOut.summary, "2 published review(s): published Sadjad, Piaz; Dana, Bluewave Plumbing",
-       "and the summary names who, so the commit says what it did");
+    /* Not a fixed string: whatever reviews-sync has already published to
+       main is the starting point, so anyone it replaces is named as taken
+       down. Pinning the literal left this red on main the moment the first
+       real review landed. */
+    ok(/^2 published review\(s\): /.test(lastOut.summary),
+       "the summary counts what is now published");
+    ok(/published Sadjad, Piaz; Dana, Bluewave Plumbing/.test(lastOut.summary),
+       "and names who went up, so the commit says what it did");
+    for (const r of before.reviews)
+      ok(lastOut.summary.includes(`took down ${r.display_name}`)
+         || two.reviews.some(n => n.id === r.id),
+         `and names ${r.display_name} as taken down`);
 
     /* Run again with the same feed: nothing to commit, so no empty commit
        on main every hour. */
@@ -146,8 +158,8 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(page.includes("They answered every call while we were on a roof."),
        "the published review is on the home page");
     ok(!page.includes("Bluewave Plumbing"), "the unpublished one is not");
-    ok(page.includes("Received bonus minutes for leaving a review."),
-       "and every card carries the disclosure");
+    ok(!page.includes("Received bonus minutes for leaving a review."),
+       "and no card names the reward (removed 24 Dec 2026)");
   }
 
   console.log("\nWhat must never happen");

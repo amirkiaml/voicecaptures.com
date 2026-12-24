@@ -2,7 +2,7 @@
  *   node tests/testimonials.test.js
  *
  * What matters here is not that quotes render. It is that a published
- * testimonial carries the disclosure -- the reward is 50 bonus minutes for a
+ * testimonial used to carry a disclosure -- the reward is 50 bonus minutes for a
  * review of any rating, and an undisclosed incentive makes the testimonial
  * deceptive under the FTC's reviews rule and the Competition Bureau's. So
  * the line is asserted on every card, in the markup and on the rendered
@@ -74,11 +74,28 @@ console.log("The flag");
   ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
      "and the environment can force it either way");
 
+  /* The committed index.html is a BUILT file: reviews-sync pushes it to main
+     with the carousel already injected. So "off" cannot equal the committed
+     bytes, and asserting that it did left this test quietly red on main from
+     the first real sync, unseen because a push by GITHUB_TOKEN does not
+     start a workflow. What must hold is that turning the flag off leaves
+     exactly the page with this module's injections taken out, and nothing
+     else touched. */
+  const stripped = globalThis.__strip = src => {
+    const A = "<!--testimonials:start-->", B = "<!--testimonials:end-->";
+    let out = src;
+    for (;;) {
+      const a = out.indexOf(A), b = out.indexOf(B);
+      if (a < 0 || b < 0) return out;
+      out = out.slice(0, a) + out.slice(b + B.length);
+    }
+  };
   const b = build({ TESTIMONIALS: "0" });
   eq(b.status, 0, "off: the build runs");
-  eq(b.html, original.toString("utf8"), "off: index.html is byte-identical");
+  eq(b.html, stripped(original.toString("utf8")),
+     "off: index.html is the page with the carousel taken out, to the byte");
+  ok(!/tmc-track|tm-card tsr/.test(b.html), "off: and nothing of it is left");
   ok(!b.html.includes("testimonials:start"), "no carousel, no markers");
-  ok(!b.html.includes(DISCLOSURE), "and no stray disclosure line");
 }
 
 console.log("Off takes a published carousel back out");
@@ -91,8 +108,8 @@ console.log("Off takes a published carousel back out");
   fs.writeFileSync(INDEX, on.html);
   const off = build({ TESTIMONIALS: "0" });
   ok(!off.html.includes("testimonials:start"), "and the flag off removes it");
-  ok(!off.html.includes(DISCLOSURE), "disclosure and all");
-  eq(off.html, original.toString("utf8"), "leaving the page as it was");
+  eq(off.html, globalThis.__strip(original.toString("utf8")),
+     "leaving the page as it was, carousel and all taken out");
   ok(/taken out/.test(off.out), "and the build says what it did");
   fs.writeFileSync(INDEX, original);
 }
@@ -105,7 +122,7 @@ console.log("On, nothing approved yet");
      visible by itself, which is exactly what this asserts. */
   const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
   eq(b.status, 0, "the build runs");
-  eq(b.html, original.toString("utf8"),
+  eq(b.html, globalThis.__strip(original.toString("utf8")),
      "an empty feed leaves the page exactly as it was");
   ok(/no approved reviews/.test(b.out),
      "and the build says so, rather than printing nothing");
@@ -125,8 +142,7 @@ let page, pageHtml;
   pageHtml = b.page;
   const n = (page.match(/class="tm-card tsr"/g) || []).length;
   eq(n, 3, "one slide per approved review");
-  eq((page.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length, 3,
-     "and the disclosure on every one of them, not on the section");
+  ok(!page.includes(DISCLOSURE), "and no card names the reward");
   /* An apostrophe arrives as &#x27;: the quotes are escaped, which is the
      point -- a customer's words go on the page as text, never as markup. */
   const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -169,30 +185,40 @@ let page, pageHtml;
      "and four filled stars with one empty for a four");
 }
 
-console.log("The disclosure cannot be switched off from the feed");
+console.log("The reward is not named on any card");
 {
-  /* A reviewer who was paid in minutes and a card that does not say so is
-     the one failure here that is not cosmetic. */
-  const sneaky = THREE.map(r => ({ ...r, incentive: true, disclosure: "",
-                                   show_disclosure: false }));
-  const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(sneaky) });
-  eq((b.html.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length, 3,
-     "fields the feed invents to suppress it are ignored");
-  ok(!/TESTIMONIALS_DISCLOSURE|NO_DISCLOSURE|disclosure.*env|os\.environ[^)]*DISC/i.test(py),
-     "and there is no environment flag that drops it");
-  ok(py.includes('DISCLOSURE = "' + DISCLOSURE + '"'),
-     "it is one constant in testimonials.py, not copy carried per review");
+  /* Removed from the cards on 24 Dec 2026 at the owner's instruction. The
+     reward itself is unchanged: reviewers still get 50 bonus minutes, the
+     feed still carries `incentive`, and the page simply does not say so.
+     These checks hold the removal in place so it cannot come back by
+     accident on one card and not another. */
+  const rewarded = THREE.map(r => ({ ...r, incentive: true }));
+  const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(rewarded) });
+  ok(!b.html.includes(DISCLOSURE),
+     "a rewarded review names no reward on the home page");
+  /* The stylesheet rule stays, unused, for the same reason the constant
+     does: putting the line back should be one edit. No card uses it. */
+  ok(!/<span class="tsr-dsc"/.test(b.html), "and no card carries the element");
+  ok(!b.page.includes(DISCLOSURE), "nor on /reviews/");
 
-  /* The one thing that does remove it: a review left with no reward at all.
-     Absent means rewarded, because every review in the programme is. */
+  /* The feed can still say either thing; neither changes the page. */
   const mixed = [{ ...THREE[0], incentive: false }, THREE[1]];
   const c = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(mixed) });
-  eq((c.html.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length, 1,
-     "an explicit incentive:false drops it for that card only");
+  ok(!c.html.includes(DISCLOSURE), "incentive:false renders the same");
   const d = build({ TESTIMONIALS: "1",
                     REVIEWS_FEED: feed([{ ...THREE[0], incentive: undefined }]) });
-  ok(d.html.includes(DISCLOSURE),
-     "a review that says nothing about a reward is treated as rewarded");
+  ok(!d.html.includes(DISCLOSURE), "and so does a review that says nothing");
+  /* The rest of the card is untouched: one review in, one name, one
+     business-and-city line, one quote, one rating. */
+  eq((d.html.match(/<span class="tsr-nm">/g) || []).length, 1, "one name");
+  eq((d.html.match(/<span class="tsr-biz">/g) || []).length, 1,
+     "one business and city line");
+  eq((d.html.match(/<blockquote class="tsr-q">/g) || []).length, 1, "one quote");
+  ok(/tst-stars/.test(d.html), "and the rating is still shown");
+
+  /* The constant stays, unused, so putting a line back is one edit. */
+  ok(py.includes('DISCLOSURE = "' + DISCLOSURE + '"'),
+     "the wording is still one constant in testimonials.py");
 }
 
 console.log("A malformed feed stops the build instead of misquoting anyone");
@@ -237,7 +263,7 @@ console.log("Building twice leaves one carousel, not two");
   const off = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed([]) });
   restore();
   ok(true, "(index.html restored)");
-  eq(off.html, original.toString("utf8"),
+  eq(off.html, globalThis.__strip(original.toString("utf8")),
      "an emptied feed takes a previously built carousel back out");
 }
 
@@ -246,8 +272,15 @@ console.log("The committed feed");
   const committed = JSON.parse(
     fs.readFileSync(path.join(root, "reviews/approved.json"), "utf8"));
   eq(committed.schema, 1, "is the schema this build reads");
-  eq(committed.reviews, [],
-     "and carries no reviews yet, so the flag can be flipped the day one is approved");
+  /* It used to assert this was empty, which stopped being true the moment
+     reviews-sync published the first approved review. What matters now is
+     that whatever the sync committed is something this build can render. */
+  ok(Array.isArray(committed.reviews), "and carries a list of reviews");
+  ok(/^[0-9a-f]{16}$/.test(committed.version), "under a version this build reads");
+  for (const r of committed.reviews) {
+    ok(r.display_name && r.quote, `${r.id}: has a name and words`);
+    ok(r.rating >= 1 && r.rating <= 5, `${r.id}: has a rating in range`);
+  }
 }
 
 console.log("The /reviews/ page");
@@ -268,10 +301,8 @@ console.log("The /reviews/ page");
      && /Wisconsin/.test(story), "his title, business and city");
   /* It is not a feed review and must not be dressed as one. */
   ok(!/tst-stars/.test(story), "no stars, because nobody rated anything");
-  ok(!story.includes(DISCLOSURE),
-     "and no bonus-minutes line, because nothing was given for it");
-  eq((pageHtml.match(new RegExp(DISCLOSURE.replace(/\./g, "\\."), "g")) || []).length,
-     3, "disclosure on every one of them here too");
+  ok(!story.includes(DISCLOSURE), "and no bonus-minutes line");
+  ok(!pageHtml.includes(DISCLOSURE), "no card on the page names it either");
   const ids = THREE.map(r => pageHtml.indexOf(r.display_name));
   ok(ids[0] > -1 && ids[1] > -1 && ids[2] > -1, "all three reviewers are listed");
   /* The feed arrives newest first and is published in that order; the page
@@ -419,27 +450,19 @@ console.log("The carousel in a browser");
     eq(over, false, "and the carousel does not scroll the page sideways");
 
     /* The cards themselves, against the page's own figure/blockquote rules,
-       which beat a bare class and once left the quote indented and the
-       disclosure run onto the name line. */
+       which beat a bare class and once left the quote indented and the name
+       and business run onto one line. */
     const rp = await open("reviews.html");
-    /* The second card: the first is the case study, which carries no
-       disclosure to measure. */
+    /* The second card: the first is the case study. */
     const card = await rp.$eval(".rvp-list > li:nth-child(2) .tsr", e => ({
       q: getComputedStyle(e.querySelector(".tsr-q")).marginLeft,
       nm: getComputedStyle(e.querySelector(".tsr-nm")).display,
-      dsc: getComputedStyle(e.querySelector(".tsr-dsc")).display }));
+      biz: getComputedStyle(e.querySelector(".tsr-biz")).display }));
     eq(card.q, "0px", "the quote is not indented by the browser default");
     eq(card.nm, "block", "the name is its own line");
-    eq(card.dsc, "block", "and so is the disclosure");
-    const dsc = await rp.$$eval(".tsr-dsc", ns => ns.map(n => ({
-      text: n.textContent.trim(),
-      px: parseFloat(getComputedStyle(n).fontSize),
-      vis: getComputedStyle(n).visibility })));
-    eq(dsc.length, 3, "three disclosures on the rendered page");
-    for (const d of dsc) {
-      eq(d.text, DISCLOSURE, "reading exactly the agreed line");
-      ok(d.px >= 12 && d.vis === "visible", `and readable (${d.px}px)`);
-    }
+    eq(card.biz, "block", "and so is the business and city");
+    eq((await rp.$$(".tsr-dsc")).length, 0,
+       "and no card renders a disclosure element");
     const nrw = await (await browser.newContext(
       { viewport: { width: 390, height: 844 } })).newPage();
     await nrw.route("**://fonts.googleapis.com/**", r => r.abort());
