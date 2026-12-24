@@ -88,12 +88,41 @@ function mp4(file) {
            bytes: buf.length };
 }
 
+/* Width and height out of a JPEG's first SOF marker. The runner has no
+   image tooling, and this is a dozen lines. */
+function jpeg(rel) {
+  const buf = fs.readFileSync(path.join(root, rel));
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error(`${rel} is not a JPEG`);
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc)
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7),
+               bytes: buf.length };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  throw new Error(`${rel} has no SOF marker`);
+}
+
 (async () => {
   console.log("Assets");
   const src = fs.readFileSync(path.join(root, "video-bubble.js"), "utf8");
-  for (const f of ["video/amir-intro.mp4", "video/amir-bubble.mp4",
+  for (const f of ["video/amir-intro.mp4",
                    "video/amir-bubble.jpg", "video/amir-intro-poster.jpg"])
     ok(fs.existsSync(path.join(root, f)), `${f} is in the repo`);
+
+  /* The still is now a photograph taken for the purpose, not a frame cut
+     out of the talking-head video: a frame carried whatever the video had
+     burnt into it at that moment, and the first one chosen had a caption
+     reading "Hello there," sitting in the circle on every page. These
+     checks keep its shape and weight honest; whether it is the right
+     picture is a thing to look at, not to assert. */
+  const face = jpeg("video/amir-bubble.jpg");
+  eq([face.width, face.height], [480, 480],
+     "the still is a 480px square, so the circle crop is even");
+  ok(face.bytes < 120 * 1024,
+     `the still is under 120 KB (${Math.round(face.bytes / 1024)} KB)`);
 
   const intro = mp4("video/amir-intro.mp4");
   eq([intro.width, intro.height], [720, 1280], "the intro is 720x1280");
@@ -101,17 +130,11 @@ function mp4(file) {
      `the intro is under 6 MB (${(intro.bytes / 1048576).toFixed(1)} MB)`);
   ok(intro.kinds.includes("soun"), "...and it still has its sound");
 
-  const loop = mp4("video/amir-bubble.mp4");
-  eq([loop.width, loop.height], [240, 240], "the loop is a 240px square");
-  ok(loop.seconds > 1.2 && loop.seconds < 1.5,
-     `the loop is about 1.3s (${loop.seconds.toFixed(2)}s)`);
-  ok(loop.bytes < 300 * 1024, `the loop is under 300 KB (${Math.round(loop.bytes / 1024)} KB)`);
-  eq(loop.kinds, ["vide"], "the loop carries no audio track at all");
-
-  /* The loop is the first frames played forward and then backwards, so its
-     first and last frames are neighbours and the seam does not jump. */
-  ok(loop.frames > 0 && loop.frames % 2 === 0,
-     `the loop is a palindrome, so it has an even frame count (${loop.frames})`);
+  /* The bubble is a photograph until it is opened, so there is no loop file
+     any more and nothing in the page should be asking for one. */
+  ok(!fs.existsSync(path.join(root, "video/amir-bubble.mp4")),
+     "the bubble loop is gone from the repo");
+  ok(!src.includes("amir-bubble.mp4"), "...and nothing asks for it");
 
   console.log("Wiring");
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -151,10 +174,11 @@ function mp4(file) {
   await p.waitForSelector(".vb-ball", { timeout: 15000 });
   eq(await p.$eval(".vb-ball", n => Math.round(n.getBoundingClientRect().width)), 84,
      "the bubble is 84px on a desktop");
-  ok(await p.$eval(".vb-ball video", v => !v.paused && v.currentTime > 0),
-     "the loop plays by itself, muted and inline");
-  ok(await p.$eval(".vb-ball video", v => v.muted && v.loop && v.hasAttribute("playsinline")),
-     "...muted, looping and inline, which is what iOS asks for before it allows that");
+  eq(await p.evaluate(() => ({
+    img: !!document.querySelector(".vb-ball img"),
+    video: !!document.querySelector(".vb-ball video") })),
+     { img: true, video: false },
+     "the closed bubble is a photograph, with nothing playing in it");
   eq(await p.evaluate(() => {
     const l = document.getElementById("vc-bubble");
     return l ? getComputedStyle(l).display : "missing"; }),
@@ -168,6 +192,28 @@ function mp4(file) {
     const gone = getComputedStyle(el).display === "none";
     el.remove(); return gone; }),
      "...and so does its nudge, which pointed at it");
+  /* The dot used to live inside the ball, which clips to the circle, so the
+     half of it that sticks out past the edge was cut off. It is a sibling
+     now: hit-testing its own centre proves it is really painted there and
+     nothing is clipping it away. */
+  eq(await p.evaluate(() => {
+    const d = document.querySelector(".vb-dot"), r = d.getBoundingClientRect();
+    const b = document.querySelector(".vb-ball").getBoundingClientRect();
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+    return {
+      inBall: !!d.closest(".vb-dot") && !!d.closest(".vb-ball"),
+      // Its centre is past the circle's edge: inside the ball it was cut here.
+      pastTheEdge: Math.hypot(dx, dy) > b.width / 2,
+      clipped: [...document.querySelectorAll(".vb")].some(
+        n => getComputedStyle(n).overflow !== "visible"),
+      onScreen: r.right <= innerWidth && r.bottom <= innerHeight && r.left > 0 && r.top > 0,
+      // It must not eat a click meant for the face behind it.
+      clicks: getComputedStyle(d).pointerEvents,
+    };
+  }), { inBall: false, pastTheEdge: true, clipped: false, onScreen: true, clicks: "none" },
+     "the green dot is whole: out past the circle's edge, nothing clipping it, all of it on screen");
+
   eq(await p.$eval(".vb-ball", n => n.getAttribute("aria-label")),
      "Play a 23-second intro from Amir, the founder", "the bubble says what it is");
   await p.waitForTimeout(2400);
@@ -283,10 +329,9 @@ function mp4(file) {
   await rm.waitForSelector(".vb-ball", { timeout: 15000 });
   eq(await rm.evaluate(() => ({
     img: !!document.querySelector(".vb-ball img"),
-    video: !!document.querySelector(".vb-ball video"),
     pulse: document.querySelector(".vb").classList.contains("vb-pulse") })),
-    { img: true, video: false, pulse: false },
-    "with reduced motion it is the poster, and the dot does not pulse");
+    { img: true, pulse: false },
+    "with reduced motion the dot does not pulse either");
   await rm.context().close();
 
   eq(errs, [], "no page errors anywhere in that");

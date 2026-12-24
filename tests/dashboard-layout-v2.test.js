@@ -137,7 +137,15 @@ let apiPending = 0;
       }
       await page.waitForTimeout(10);
     }
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    /* Two frames, so a render triggered by the last answer has happened. If
+       the page navigated while we were waiting -- Manage my plan sends the
+       browser to Stripe -- there is no document left to settle and no reason
+       to fail: the thing being waited for cannot still be pending in a
+       document that is gone. */
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+      .catch(e => {
+        if (!/Execution context was destroyed|Target (page|closed)|frame was detached/i.test(String(e))) throw e;
+      });
   }
 
   /* A tab click is pure DOM -- no request -- so the thing to wait for is the
@@ -367,7 +375,12 @@ let apiPending = 0;
   eq(await cb.$eval("#settings .dv2-set-h .panel-title", e => e.textContent), "Customize", "Customize card: a heading like the other cards");
   await tab(cb, "billing");
   ok(await cb.isVisible("#dv2Manage"), "Billing: Manage my plan, when the billing portal is available");
-  await cb.route("https://billing.stripe.com/**", r => r.fulfill({ body: "ok" }));
+  /* Refuse the trip to Stripe rather than serve a page there. Fulfilling it
+     let the dashboard actually navigate, and then anything still looking at
+     the old document -- settle() among them -- lost its execution context
+     mid-call, which is a flake with a confusing name ("Execution context was
+     destroyed"). What this section is about is the POST, not the landing. */
+  await cb.route("https://billing.stripe.com/**", r => r.abort());
   await cb.click("#dv2Manage");
   // The button POSTs for a portal session; wait for the POST the next line
   // asserts on rather than for 400ms.
