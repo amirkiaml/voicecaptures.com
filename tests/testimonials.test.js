@@ -221,6 +221,28 @@ console.log("The reward is not named on any card");
      "the wording is still one constant in testimonials.py");
 }
 
+console.log("A review with no business name");
+{
+  /* The form stopped requiring one on 24 Dec 2026. The card has always
+     joined only the parts that are there, but nothing proved it, and the
+     failure mode is an ugly stray comma on a live page. */
+  const solo = [{ ...THREE[0], business_name: "", city: "Toronto" },
+                { ...THREE[1], business_name: "", city: "" }];
+  const b = build({ TESTIMONIALS: "1", REVIEWS_FEED: feed(solo) });
+  eq(b.status, 0, "the build takes it");
+  const by = [...b.html.matchAll(/<span class="tsr-biz">([^<]*)<\/span>/g)]
+    .map(m => m[1]);
+  eq(by, ["Toronto"],
+     "the one with a city shows the city alone, and the one with neither "
+     + "shows no line at all");
+  ok(!/, *<\/span>|>, |,\s*<\/span>/.test(b.html), "and there is no stray comma");
+  ok(b.html.includes(THREE[1].display_name),
+     "a review with no business and no city still publishes");
+  ok(b.page.includes(THREE[1].display_name), "...on /reviews/ too");
+  ok(/Reviews from customers/.test(b.page),
+     "and the page says customers, not businesses, since one need not be one");
+}
+
 console.log("A malformed feed stops the build instead of misquoting anyone");
 {
   const bad = [
