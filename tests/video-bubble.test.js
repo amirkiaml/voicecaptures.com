@@ -88,12 +88,41 @@ function mp4(file) {
            bytes: buf.length };
 }
 
+/* Width and height out of a JPEG's first SOF marker. The runner has no
+   image tooling, and this is a dozen lines. */
+function jpeg(rel) {
+  const buf = fs.readFileSync(path.join(root, rel));
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error(`${rel} is not a JPEG`);
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc)
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7),
+               bytes: buf.length };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  throw new Error(`${rel} has no SOF marker`);
+}
+
 (async () => {
   console.log("Assets");
   const src = fs.readFileSync(path.join(root, "video-bubble.js"), "utf8");
   for (const f of ["video/amir-intro.mp4",
                    "video/amir-bubble.jpg", "video/amir-intro-poster.jpg"])
     ok(fs.existsSync(path.join(root, f)), `${f} is in the repo`);
+
+  /* The still is now a photograph taken for the purpose, not a frame cut
+     out of the talking-head video: a frame carried whatever the video had
+     burnt into it at that moment, and the first one chosen had a caption
+     reading "Hello there," sitting in the circle on every page. These
+     checks keep its shape and weight honest; whether it is the right
+     picture is a thing to look at, not to assert. */
+  const face = jpeg("video/amir-bubble.jpg");
+  eq([face.width, face.height], [480, 480],
+     "the still is a 480px square, so the circle crop is even");
+  ok(face.bytes < 120 * 1024,
+     `the still is under 120 KB (${Math.round(face.bytes / 1024)} KB)`);
 
   const intro = mp4("video/amir-intro.mp4");
   eq([intro.width, intro.height], [720, 1280], "the intro is 720x1280");
