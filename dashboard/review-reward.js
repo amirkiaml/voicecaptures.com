@@ -40,7 +40,10 @@
  *
  * The consent sentence is the API's, rendered as it arrives, and its version
  * goes back with the submission. A page that wrote its own would record
- * agreement to words nobody saw.
+ * agreement to words nobody saw. When the sentence changes under an open
+ * form the server refuses that submit with a 400 and the new wording; this
+ * puts the new words on screen, unticks the box and asks again, rather than
+ * recording a tick against a sentence that is no longer the one shown.
  *
  * The photo is optional in both directions: the customer need not add one,
  * and the server takes the review without it. Its type and size come from
@@ -149,6 +152,9 @@
     city_label: "City (optional)",
     rating_label: "Your rating",
     thanks: "Thank you. {minutes} bonus minutes are on your account.",
+    consent_changed: "We have changed what you are agreeing to since you " +
+      "opened this. Please read it and tick the box again. Nothing else you " +
+      "typed is lost.",
     /* Used only when the reward is a free month, which is the third and last
        ask. The month lands once the review is approved, not on send, so this
        does not say it is already there. */
@@ -391,6 +397,26 @@
          the visitor is about to land on the login screen, and the useful
          thing to say is that their words are not lost. */
       if (res.status === 0 || res.status === 401) return say(words("signed_out"), "bad");
+      /* The consent wording moved while this form was open. The server sends
+         the new sentence with the refusal; it goes on screen and the tick
+         comes off, because the tick we would otherwise send back is against
+         words this person never read. Everything else they typed stays where
+         it is. */
+      if (res.status === 400 && res.data && res.data.consent &&
+          res.data.consent.text) {
+        state.consent = res.data.consent;
+        var lab = el.querySelector(".rvw-consent span");
+        if (lab) {
+          lab.textContent = res.data.consent.text;
+          if (consent) consent.checked = false;
+        } else {
+          /* No box on screen to update: the form was drawn before there was
+             any consent sentence to show. Redrawing puts one there, and the
+             draft is written as it is typed, so the words come back with it. */
+          form();
+        }
+        return say(words("consent_changed"), "bad");
+      }
       return say(res.data.error ||
         "We could not save that just now. Try again in a moment.", "bad");
     }
