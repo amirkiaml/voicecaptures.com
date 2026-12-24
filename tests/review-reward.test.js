@@ -211,8 +211,13 @@ window.api = async function (p, o) {
     ok(await p.$("#rvwPhoto"), "a photo can be attached, since the server takes one");
     eq(await p.$eval("#rvwPhoto", i => i.accept), "image/png,image/jpeg,image/webp",
        "of the types it accepts, and no others");
-    ok(/Received bonus minutes for leaving a review/.test(await p.textContent("#rvwCard")),
-       "and the disclosure a published review carries is said before they agree");
+    /* It used to show what a published card would carry, before they agreed
+       to it. The cards stopped carrying it on 24 Dec 2026, so the form no
+       longer promises it; the API still sends `disclosure` and this ignores
+       it. */
+    ok(!/Received bonus minutes for leaving a review/.test(
+         await p.textContent("#rvwCard")),
+       "the form promises no line the published card does not carry");
     eq(await p.$$eval(".rvw-star input", s => s.length), 5, "five stars");
     eq(await p.$$eval(".rvw-star input:checked", s => s.length), 0, "none picked for them");
     eq(await p.textContent(".rvw-consent"), ANSWER.consent.text,
@@ -509,6 +514,12 @@ window.api = async function (p, o) {
     await p.fill("#rvwName", "Sam Patel"); await p.fill("#rvwBiz", "The BBQ");
     await p.fill("#rvwCity", "Toronto");
     await p.click('#rvwStars input[value="4"]');
+    /* The line under the box went on 24 Dec 2026, when the cards stopped
+       carrying the sentence it was promising. */
+    eq((await p.$$(".rvw-consent ~ .rvw-note")).length, 0,
+       "nothing under the consent box promises a line the cards do not show");
+    ok(!(await p.textContent("#rvwCard")).includes("If we publish it"),
+       "and the old wording is gone from the form");
     const was = await p.textContent(".rvw-consent span");
     ok(/my name, business name and photo/.test(was),
        "the form opens with the version the server sent");

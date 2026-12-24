@@ -281,12 +281,11 @@
         ? '<label class="rvw-consent"><input type="checkbox" id="rvwConsent">' +
           "<span>" + esc(consent.text) + "</span></label>"
         : "") +
-      /* What a published review carries, said before they agree rather than
-         after: the minutes are the reason the line exists. */
-      (state.disclosure
-        ? '<p class="rvw-note">If we publish it, it carries: \u201c' +
-          esc(state.disclosure) + "\u201d</p>"
-        : "") +
+      /* This used to show the reviewer what a published card would carry,
+         before they agreed to it. The cards stopped carrying it on 24 Dec
+         2026, so the line was promising a sentence that no longer appears
+         anywhere. `state.disclosure` is still read from the API and still
+         ignored here. */
 
       '<div class="rvw-acts">' +
       '<button type="submit" class="btn" id="rvwGo">' + esc(words("submit")) + "</button>" +
