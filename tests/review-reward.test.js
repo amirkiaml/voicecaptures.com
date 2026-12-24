@@ -202,6 +202,15 @@ window.api = async function (p, o) {
   {
     const p = await open(ANSWER);
     await p.click("#rvwOpen");
+    /* Optional since 24 Dec 2026: a reviewer can be a person rather than a
+       business, and the card leaves the line out when it is blank. */
+    eq(await p.$eval("#rvwBiz", i => i.required), false,
+       "the business name is not required");
+    ok(/optional/i.test(await p.$eval("#rvwBiz",
+         i => i.closest("label").querySelector("span").textContent)),
+       "and its label says so, as the city's does");
+    eq(await p.$eval("#rvwName", i => i.required), true,
+       "the name still is");
     eq(await p.$eval("#rvwBiz", i => i.value), "The BBQ",
        "the business name is filled in, and editable");
     eq(await p.$eval("#rvwName", i => i.value), "",
@@ -211,8 +220,13 @@ window.api = async function (p, o) {
     ok(await p.$("#rvwPhoto"), "a photo can be attached, since the server takes one");
     eq(await p.$eval("#rvwPhoto", i => i.accept), "image/png,image/jpeg,image/webp",
        "of the types it accepts, and no others");
-    ok(/Received bonus minutes for leaving a review/.test(await p.textContent("#rvwCard")),
-       "and the disclosure a published review carries is said before they agree");
+    /* It used to show what a published card would carry, before they agreed
+       to it. The cards stopped carrying it on 24 Dec 2026, so the form no
+       longer promises it; the API still sends `disclosure` and this ignores
+       it. */
+    ok(!/Received bonus minutes for leaving a review/.test(
+         await p.textContent("#rvwCard")),
+       "the form promises no line the published card does not carry");
     eq(await p.$$eval(".rvw-star input", s => s.length), 5, "five stars");
     eq(await p.$$eval(".rvw-star input:checked", s => s.length), 0, "none picked for them");
     eq(await p.textContent(".rvw-consent"), ANSWER.consent.text,
@@ -487,6 +501,46 @@ window.api = async function (p, o) {
     await again.close();
   }
 
+  console.log("\nA review with no business");
+  {
+    const sent = [];
+    const q = await open(ANSWER, { ok: true, data: { minutes_credited: 50 } });
+    await q.exposeFunction("__note", b => sent.push(b));
+    await q.evaluate(() => {
+      window.api = async function (path, o) {
+        if (o && o.method === "POST" && o.body) window.__note(JSON.parse(o.body));
+        return { ok: true, status: 200, json: async () => ({ minutes_credited: 50 }) };
+      };
+    });
+    await q.click("#rvwOpen");
+    await q.fill("#rvwQuote", "It takes my calls while I am on site.");
+    await q.fill("#rvwName", "Sam Patel");
+    await q.fill("#rvwBiz", "");                    // left blank on purpose
+    await q.fill("#rvwCity", "Toronto");
+    await q.click('#rvwStars input[value="5"]');
+    await q.click("#rvwConsent");
+    await q.click("#rvwGo"); await q.waitForTimeout(160);
+    eq(sent.length, 1, "it sends with the business left blank");
+    eq(sent[0].business_name, "", "...carrying an empty business name");
+    eq(sent[0].display_name, "Sam Patel", "...and the name");
+    /* The send going through is itself the proof that nothing stopped it to
+       ask for a business: on success the form is replaced by the thank-you,
+       so there is no message left to read. */
+    ok(/Thank you/i.test(await q.textContent("#rvwMount")),
+       "and it lands on the thank-you rather than an error");
+    await q.close();
+
+    /* A missing name is still refused. */
+    const r = await open(ANSWER);
+    await r.click("#rvwOpen");
+    await r.fill("#rvwQuote", "Good."); await r.fill("#rvwBiz", "The BBQ");
+    await r.click('#rvwStars input[value="5"]');
+    await r.click("#rvwConsent"); await r.click("#rvwGo");
+    await r.waitForTimeout(120);
+    ok(/name/i.test(await r.textContent("#rvwMsg")), "a missing name still stops it");
+    await r.close();
+  }
+
   console.log("\nThe consent sentence");
   {
     /* It is the API's sentence, rendered as it arrives: nothing in the
@@ -509,6 +563,12 @@ window.api = async function (p, o) {
     await p.fill("#rvwName", "Sam Patel"); await p.fill("#rvwBiz", "The BBQ");
     await p.fill("#rvwCity", "Toronto");
     await p.click('#rvwStars input[value="4"]');
+    /* The line under the box went on 24 Dec 2026, when the cards stopped
+       carrying the sentence it was promising. */
+    eq((await p.$$(".rvw-consent ~ .rvw-note")).length, 0,
+       "nothing under the consent box promises a line the cards do not show");
+    ok(!(await p.textContent("#rvwCard")).includes("If we publish it"),
+       "and the old wording is gone from the form");
     const was = await p.textContent(".rvw-consent span");
     ok(/my name, business name and photo/.test(was),
        "the form opens with the version the server sent");

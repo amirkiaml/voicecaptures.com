@@ -148,7 +148,7 @@
     quote_help: "What it does for you, in your own words. Say what is not " +
       "working too, if that is the honest answer.",
     name_label: "Your name, as you want it shown",
-    business_label: "Business name",
+    business_label: "Business name (optional)",
     city_label: "City (optional)",
     rating_label: "Your rating",
     thanks: "Thank you. {minutes} bonus minutes are on your account.",
@@ -263,7 +263,10 @@
       '<label class="rvw-f"><span>' + esc(words("name_label")) + "</span>" +
       '<input type="text" id="rvwName" value="' + esc(p.display_name || "") + '" required></label>' +
       '<label class="rvw-f"><span>' + esc(words("business_label")) + "</span>" +
-      '<input type="text" id="rvwBiz" value="' + esc(p.business_name || "") + '" required></label>' +
+      /* Optional since 24 Dec 2026: plenty of reviewers are a person
+         rather than a business, and the published card already leaves the
+         line out when it is blank. */
+      '<input type="text" id="rvwBiz" value="' + esc(p.business_name || "") + '"></label>' +
       "</div>" +
 
       '<label class="rvw-f"><span>' + esc(words("city_label")) + "</span>" +
@@ -281,12 +284,11 @@
         ? '<label class="rvw-consent"><input type="checkbox" id="rvwConsent">' +
           "<span>" + esc(consent.text) + "</span></label>"
         : "") +
-      /* What a published review carries, said before they agree rather than
-         after: the minutes are the reason the line exists. */
-      (state.disclosure
-        ? '<p class="rvw-note">If we publish it, it carries: \u201c' +
-          esc(state.disclosure) + "\u201d</p>"
-        : "") +
+      /* This used to show the reviewer what a published card would carry,
+         before they agreed to it. The cards stopped carrying it on 24 Dec
+         2026, so the line was promising a sentence that no longer appears
+         anywhere. `state.disclosure` is still read from the API and still
+         ignored here. */
 
       '<div class="rvw-acts">' +
       '<button type="submit" class="btn" id="rvwGo">' + esc(words("submit")) + "</button>" +
@@ -366,7 +368,7 @@
        scrolled past the field never shows. */
     if (!rating) return say("Pick a rating first.", "bad");
     if (!quote) return say("Write a line or two, then send it.", "bad");
-    if (!name || !biz) return say("We need a name and a business name to put on it.", "bad");
+    if (!name) return say("We need a name to put on it.", "bad");
     if (consent && !consent.checked)
       return say("Tick the box if we may publish it.", "bad");
 

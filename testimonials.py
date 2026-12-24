@@ -367,7 +367,10 @@ def _story_card() -> str:
 
 
 HEADING = "What customers say"
-INTRO = ("Reviews from businesses running a VoiceCaptures line, published "
+# "customers", not "businesses": the business name became optional on the
+# review form on 24 Dec 2026, because plenty of reviewers are a person rather
+# than a company.
+INTRO = ("Reviews from customers running a VoiceCaptures line, published "
          "with their permission.")
 
 PAGE_PATH = "/reviews/"

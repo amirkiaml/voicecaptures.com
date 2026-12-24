@@ -1,15 +1,37 @@
 # Runs the site tests (tests/*.test.js) on every pull request and every push to main.
 # Each test is a plain Node script; most drive a headless Chromium through Playwright.
 # No secrets are given to this job.
+#
+# It also runs on main without a push, for one reason: reviews-sync commits a
+# built index.html straight to main, and a push made with GITHUB_TOKEN does
+# not start a workflow. So from the first real sync the suite was failing on
+# main for days with nothing to say so. The two triggers below close that:
+#   workflow_run -- straight after every reviews-sync, whatever it concluded,
+#                   because a sync that failed can still have left the tree
+#                   changed, and that is exactly when it is worth knowing.
+#   schedule     -- once a day, to catch anything that reaches main by a
+#                   route nobody thought of.
+# Both run against main. A PAT in reviews-sync would do the same job by
+# making its push look like a person's, but it would also hand that workflow
+# a credential with push rights, which this needs none of.
 name: test
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["reviews-sync"]
+    types: [completed]
+  schedule:
+    # 06:41 UTC, off the hour: Actions drops and delays runs queued at :00.
+    - cron: "41 6 * * *"
 permissions:
   contents: read
 concurrency:
-  group: test-${{ github.ref }}
+  # The ref is the same for every scheduled and workflow_run start, so
+  # without the event in the key a sync-triggered run would cancel the
+  # nightly one and report nothing.
+  group: test-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   test:
@@ -17,6 +39,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # On workflow_run and schedule, github.sha is the commit the
+          # triggering run started from, which for a reviews-sync is the
+          # commit BEFORE its own push -- so the default checkout would test
+          # the state this is meant to be checking past. Take main's head.
+          # Empty keeps the default for pull_request and push.
+          ref: ${{ (github.event_name == 'workflow_run' || github.event_name == 'schedule') && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

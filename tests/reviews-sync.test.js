@@ -227,6 +227,41 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(/workflow_dispatch/.test(y), "and it can still be run by hand");
   }
 
+  console.log("\nSomething watches what the sync pushes");
+  {
+    /* The sync commits to main with GITHUB_TOKEN, and GitHub does not start
+       a workflow for such a push. So from the first real sync the suite was
+       failing on main for days and nothing said so. These two triggers are
+       what close that, and they are easy to drop by accident while editing
+       the test workflow, so they are pinned here, next to the job that
+       created the hole. */
+    const t = fs.readFileSync(
+      path.join(root, ".github", "workflows", "test.yml"), "utf8");
+    ok(/workflow_run:/.test(t) && /workflows: \["reviews-sync"\]/.test(t),
+       "the test job runs after every reviews-sync");
+    ok(/types: \[completed\]/.test(t),
+       "...on completion, not only on success: a failed sync can still have "
+       + "changed the tree, which is when it most wants checking");
+    ok(/schedule:/.test(t) && /cron: "\d+ \d+ \* \* \*"/.test(t),
+       "and daily, for anything reaching main another way");
+    const cron = /- cron: "(\d+) (\d+) \* \* \*"/.exec(t);
+    ok(cron && Number(cron[1]) !== 0, `not on the hour (:${cron && cron[1]})`);
+
+    /* The part that is easy to get wrong and silent when wrong. */
+    ok(/ref: \$\{\{ \(github\.event_name == 'workflow_run'/.test(t),
+       "those runs check out main's head, not the commit the sync started from");
+    ok(/group: test-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name \}\}/.test(t),
+       "and the concurrency key includes the event, so one does not cancel "
+       + "the other and report nothing");
+
+    /* No PAT: the whole point of doing it this way. */
+    const w = fs.readFileSync(WORKFLOW, "utf8");
+    ok(!/secrets\.(?!GITHUB_TOKEN)[A-Z_]*(PAT|TOKEN)/.test(w + t),
+       "neither workflow is given a personal access token");
+    ok(/permissions:\s*\n\s*contents: read/.test(t),
+       "and the test job still gets read-only access");
+  }
+
   console.log("\nThe commit step, run for real");
   {
     /* The guard was asserted by reading the YAML, and it shipped broken
