@@ -1,16 +1,17 @@
 {
   "schema": 1,
-  "version": "b417400be7b50de7",
+  "version": "2730378e8574ba0b",
   "reviews": [
     {
       "id": "999f8e3c-b4b0-4006-943d-bfffec4aa11e",
       "rating": 5,
       "quote": "I freelance in motion graphics and video editing, working with both local and international clients across different time zones. Since setting up VoiceCaptures, I no longer have to worry about answering calls in the middle of the night or when I'm focused on a project. My AI assistant handles the calls, answers questions, and makes sure clients know what to expect based on how I've set it up. It's made managing client calls so much easier.",
       "display_name": "Sadjad Piarom",
-      "business_name": "Piarom Graphics",
+      "business_name": "Abyn Designer",
       "city": "Manitoba",
       "published_at": "2026-12-23T21:48:55.927Z",
-      "consent_version": "2026-12-16.1"
+      "consent_version": "2026-12-23.1",
+      "photo_url": "https://api.voicecaptures.com/reviews/999f8e3c-b4b0-4006-943d-bfffec4aa11e/photo"
     }
   ]
 }
