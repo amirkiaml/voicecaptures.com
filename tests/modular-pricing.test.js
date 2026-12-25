@@ -422,6 +422,48 @@ fs.writeFileSync(page_path, built);
     ok((await p.textContent(".mp-hero .lede")).includes("up to 15 minutes"),
        `${label}: and so does the hero, so the cap is not only in the small print`);
 
+    /* The eyebrow over the headline, in the house style rather than a
+       one-off: same element, same spark, and the same computed type as the
+       eyebrow on any other section, so a change to the shared rule carries
+       here instead of leaving this page behind. */
+    const eb = await p.$(".mp-hero .eyebrow");
+    ok(eb, `${label}: the hero carries an eyebrow`);
+    eq((await eb.textContent()).trim(), "Modular VoiceCaptures",
+       `${label}: reading "Modular VoiceCaptures"`);
+    ok(await eb.$("svg.spark"),
+       `${label}: with the same spark the other eyebrows carry`);
+    const order = await p.evaluate(() => {
+      const e = document.querySelector(".mp-hero .eyebrow");
+      const h = document.querySelector(".mp-hero h1");
+      return e.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING ? "above" : "below";
+    });
+    eq(order, "above", `${label}: and sits above the headline`);
+    const type = await p.$eval(".mp-hero .eyebrow", e => {
+      const c = getComputedStyle(e);
+      return [c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.color].join("|");
+    });
+    /* Measured against another page's eyebrow rather than written out here,
+       so this says "the same as the others" and keeps saying it. */
+    const about = fs.readFileSync(path.join(root, "about", "index.html"), "utf8");
+    const probeHtml = (about.match(/<p class="eyebrow">[\s\S]*?<\/p>/) || [])[0];
+    ok(probeHtml, `${label}: found another page's eyebrow to compare against`);
+    /* Injected into THIS page: the stylesheet is shared, so the same markup
+       under the same sheet is exactly the comparison worth making, and it
+       does not need the other page loaded over a protocol file:// cannot
+       fetch. */
+    const other = await p.evaluate((html) => {
+      const host = document.createElement("div");
+      host.style.cssText = "position:absolute;left:-9999px;top:0";
+      host.innerHTML = html;
+      document.body.appendChild(host);
+      const c = getComputedStyle(host.firstElementChild);
+      const out = [c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.color].join("|");
+      host.remove();
+      return out;
+    }, probeHtml);
+    if (other) eq(type, other,
+      `${label}: the same type as every other eyebrow on the site (${type})`);
+
     /* Unavailable: priced, readable, reachable by keyboard -- and never on,
        for every module the catalog marks available:false, whichever those
        are. Playwright will not even click an aria-disabled element, so the

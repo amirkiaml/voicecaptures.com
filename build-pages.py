@@ -3617,6 +3617,7 @@ def _modular_body():
 
 <section class="pr-hero mp-hero">
   <div class="wrap">
+    <p class="eyebrow"><svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>Modular VoiceCaptures</p>
     <h1>One assistant, {_amount(b["price"], b["price_cad"])}.<br>
     <span class="pay">Add what you need.</span></h1>
     <p class="lede">{b["name"]}: {b["minutes"]} minutes a month.
