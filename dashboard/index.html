@@ -460,6 +460,24 @@
   .bn-msg.ok{color:var(--good)}
   .bn-foot{display:flex;align-items:center;gap:10px;margin-top:12px}
   .bn-count{color:var(--muted);font-size:12px}
+  /* Your account: sign-in email and phone. */
+  .ac-row{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;
+    padding:10px 0;border-top:1px solid var(--line)}
+  .ac-row:first-of-type{border-top:0}
+  .ac-k{min-width:110px;color:var(--muted);font-size:13px;padding-top:2px}
+  .ac-v{flex:1;min-width:170px;word-break:break-word}
+  .ac-sub{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .ac-in{width:100%;max-width:280px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:10px;font:inherit;background:var(--card);color:var(--ink)}
+  .ac-edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .ac-msg{margin:10px 0 0;font-size:13px}
+  .ac-msg.bad{color:var(--bad)}
+  .ac-msg.ok{color:var(--good)}
+  /* The forwarding reminder is the one thing here that costs them calls if
+     they miss it, so it is not a quiet grey line. */
+  .ac-warn{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;
+    background:color-mix(in srgb, var(--warn) 12%, transparent);
+    border:1px solid color-mix(in srgb, var(--warn) 45%, transparent)}
   .bn-none{color:var(--muted);font-size:13px;margin:10px 0}
 
   [data-section="log"] { container: log / inline-size; }
@@ -797,6 +815,12 @@ html.dv2.sl .rvw-f input,html.dv2.sl .rvw-f textarea{border-radius:12px}
       <button class="btn" type="button" id="bnSave" hidden>Save</button>
       <span class="bn-count" id="bnCount"></span>
     </div>
+  </div>
+  <div class="card ac" id="acCard" hidden>
+    <p class="panel-title">Your account</p>
+    <p class="panel-sub" id="acSub">The email you sign in with, and the phone we text and call you on.</p>
+    <div id="acBody"></div>
+    <p class="ac-msg" id="acMsg" hidden></p>
   </div>
   <div class="card usage" id="usageCard" hidden></div>
   <!-- Pricing v2: plan, integrations and features. Hidden for legacy customers ({ v2: false }) and when the server's FEATURE_V2_SETTINGS is off (404). -->
@@ -2807,6 +2831,7 @@ async function load() {
     loadReviewAsk();
     loadV2Bill();
     loadBlocked();
+    loadAccount(data.account);
   } catch (e) {
     if (e.message === "Signed out") return;
     $("app").hidden = false;
@@ -2900,6 +2925,252 @@ async function bnSave() {
   } catch (e) {
     if (e.message !== "Signed out") bnSay("Could not save the block list.", "bad");
   } finally { btn.disabled = false; }
+}
+
+/* ---------------- your account ----------------
+ *
+ * The owner's sign-in email and phone, and changing either.
+ *
+ *   GET  /api/dashboard/v2/account   { email, phone, can_change,
+ *                                      phone_change: "sms" | "email_us",
+ *                                      pending: { email, phone } }
+ *   POST .../account/email   { email }  -> a link to the NEW address
+ *   POST .../account/phone   { phone }  -> a 6-digit code by SMS
+ *   POST .../account/phone/verify { code }
+ *
+ * 404 means ACCOUNT_DETAILS is off at the API, and then this falls back to
+ * showing what GET /api/dashboard already carries, read only: the details
+ * are worth seeing even when they cannot be changed from here.
+ * 422 legacy_refused is a hand-built line, where the details are ours to
+ * change and not theirs.
+ */
+let acState = null, acFallback = null;
+
+function acSay(text, kind) {
+  const m = $("acMsg");
+  m.textContent = text || "";
+  m.className = "ac-msg" + (kind ? " " + kind : "");
+  m.hidden = !text;
+}
+
+/* Their own number, as they would write it. */
+function acPhone(p) {
+  const d = String(p || "").replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
+                         : String(p || "");
+}
+
+function acRow(key, value, sub, action) {
+  return '<div class="ac-row"><div class="ac-k">' + esc(key) + "</div>" +
+    '<div class="ac-v">' + (value ? esc(value) : '<span class="muted">Not set</span>') +
+    (sub ? '<span class="ac-sub">' + esc(sub) + "</span>" : "") + "</div>" +
+    (action || "") + "</div>";
+}
+
+function acRender() {
+  const card = $("acCard"), body = $("acBody");
+  const d = acState;
+
+  /* The flag is off at the API. Show what the dashboard payload already
+     knows, with nothing to press. */
+  if (!d) {
+    if (!acFallback || (!acFallback.ownerEmail && !acFallback.ownerPhone)) {
+      card.hidden = true; return;
+    }
+    $("acSub").textContent =
+      "The email you sign in with, and the phone we text and call you on.";
+    body.innerHTML = acRow("Sign-in email", acFallback.ownerEmail) +
+      acRow("Phone", acPhone(acFallback.ownerPhone));
+    card.hidden = false; return;
+  }
+
+  if (d.legacy) {
+    $("acSub").textContent = "";
+    body.innerHTML = '<p class="ac-v">Your details are managed by our team. ' +
+      'Email <a href="mailto:hello@voicecaptures.com">hello@voicecaptures.com</a> to change them.</p>';
+    card.hidden = false; return;
+  }
+
+  $("acSub").textContent =
+    "The email you sign in with, and the phone we text and call you on.";
+
+  /* Email. A pending change is the only thing that matters while it is
+     outstanding, so it replaces the button rather than sitting beside it. */
+  let emailAction = "";
+  let emailSub = "";
+  if (d.pending && d.pending.email) {
+    emailSub = `Waiting for you to confirm ${d.pending.email}. Check that inbox.`;
+  } else if (d.can_change) {
+    emailAction = '<button type="button" class="btn-ghost" id="acEmailBtn">Change</button>';
+  }
+
+  /* Phone. US lines cannot be texted a code, so there is nothing to press. */
+  let phoneAction = "", phoneSub = "";
+  if (d.pending && d.pending.phone) {
+    phoneSub = `Waiting for the code we texted to ${d.pending.phone}.`;
+  } else if (d.can_change && d.phone_change === "email_us") {
+    phoneSub = "To change your phone, email us at hello@voicecaptures.com.";
+  } else if (d.can_change) {
+    phoneAction = '<button type="button" class="btn-ghost" id="acPhoneBtn">Change</button>';
+  }
+
+  body.innerHTML =
+    acRow("Sign-in email", d.email, emailSub, emailAction) +
+    '<div id="acEmailEdit"></div>' +
+    acRow("Phone", acPhone(d.phone), phoneSub, phoneAction) +
+    '<div id="acPhoneEdit"></div>';
+
+  if ($("acEmailBtn")) $("acEmailBtn").onclick = acEmailOpen;
+  if ($("acPhoneBtn")) $("acPhoneBtn").onclick = acPhoneOpen;
+  /* A code was already sent and is still live: go straight to the box, so a
+     reload does not strand them with a code and nowhere to type it. */
+  if (d.pending && d.pending.phone) acCodeBox();
+  card.hidden = false;
+}
+
+function acEmailOpen() {
+  $("acEmailEdit").innerHTML =
+    '<div class="ac-edit"><input type="email" id="acEmailIn" class="ac-in" ' +
+    'placeholder="you@yourbusiness.com" autocomplete="email">' +
+    '<button type="button" class="btn" id="acEmailGo">Send the link</button>' +
+    '<button type="button" class="btn-ghost" id="acEmailX">Cancel</button></div>';
+  acSay("");
+  $("acEmailIn").focus();
+  $("acEmailX").onclick = () => { $("acEmailEdit").innerHTML = ""; acSay(""); };
+  $("acEmailGo").onclick = acEmailSend;
+  $("acEmailIn").onkeydown = e => { if (e.key === "Enter") acEmailSend(); };
+}
+
+async function acEmailSend() {
+  const v = ($("acEmailIn").value || "").trim();
+  if (!v) return acSay("Enter the new address first.", "bad");
+  const go = $("acEmailGo");
+  go.disabled = true; acSay("Sending…");
+  const r = await acPost("/api/dashboard/v2/account/email", { email: v });
+  go.disabled = false;
+  if (!r.ok) return acSay(r.error, "bad");
+  $("acEmailEdit").innerHTML = "";
+  acSay(r.data.message, "ok");
+  acLoad();
+}
+
+function acPhoneOpen() {
+  $("acPhoneEdit").innerHTML =
+    '<div class="ac-edit"><input type="tel" id="acPhoneIn" class="ac-in" ' +
+    'placeholder="(647) 555-0123" autocomplete="tel">' +
+    '<button type="button" class="btn" id="acPhoneGo">Text me a code</button>' +
+    '<button type="button" class="btn-ghost" id="acPhoneX">Cancel</button></div>';
+  acSay("");
+  $("acPhoneIn").focus();
+  $("acPhoneX").onclick = () => { $("acPhoneEdit").innerHTML = ""; acSay(""); };
+  $("acPhoneGo").onclick = acPhoneSend;
+  $("acPhoneIn").onkeydown = e => { if (e.key === "Enter") acPhoneSend(); };
+}
+
+async function acPhoneSend() {
+  const v = ($("acPhoneIn").value || "").trim();
+  if (!v) return acSay("Enter the new number first.", "bad");
+  const go = $("acPhoneGo");
+  go.disabled = true; acSay("Texting…");
+  const r = await acPost("/api/dashboard/v2/account/phone", { phone: v });
+  go.disabled = false;
+  if (!r.ok) return acSay(r.error, "bad");
+  acSay(r.data.message, "ok");
+  acCodeBox();
+}
+
+/* The 6-digit code. */
+function acCodeBox() {
+  $("acPhoneEdit").innerHTML =
+    '<div class="ac-edit"><input type="text" id="acCode" class="ac-in" ' +
+    /* No maxlength: it truncates what was typed BEFORE the strip below
+       runs, so a stray letter would eat one of the six digits. The strip
+       keeps it to six digits of its own accord. */
+    'inputmode="numeric" autocomplete="one-time-code" ' +
+    'placeholder="123456" aria-label="The 6-digit code" style="max-width:130px">' +
+    '<button type="button" class="btn" id="acCodeGo">Verify</button>' +
+    '<button type="button" class="btn-ghost" id="acCodeX">Cancel</button></div>';
+  const box = $("acCode");
+  box.focus();
+  box.oninput = () => { box.value = box.value.replace(/\D/g, "").slice(0, 6); };
+  box.onkeydown = e => { if (e.key === "Enter") acVerify(); };
+  $("acCodeGo").onclick = acVerify;
+  $("acCodeX").onclick = () => { $("acPhoneEdit").innerHTML = ""; acSay(""); acLoad(); };
+}
+
+async function acVerify() {
+  const code = ($("acCode").value || "").trim();
+  if (code.length !== 6) return acSay("The code is 6 digits.", "bad");
+  const go = $("acCodeGo");
+  go.disabled = true; acSay("Checking…");
+  const r = await acPost("/api/dashboard/v2/account/phone/verify", { code });
+  go.disabled = false;
+  if (!r.ok) {
+    if (r.status === 429) return acSay("Too many tries. Ask for a new code.", "bad");
+    /* The code expired while they were typing: there is nothing to verify
+       any more, so put them back at the number. */
+    if (r.data && r.data.code === "no_pending") {
+      /* Reopen first: acPhoneOpen clears the status line, so saying it
+         before would wipe the one sentence explaining what happened. */
+      acPhoneOpen();
+      return acSay(r.error, "bad");
+    }
+    const n = r.data && r.data.tries_left;
+    return acSay(typeof n === "number"
+      ? `That code isn't right (${n} ${n === 1 ? "try" : "tries"} left).`
+      : r.error, "bad");
+  }
+  $("acPhoneEdit").innerHTML = "";
+  /* Forwarding is the part that costs them calls if they skip it, so it gets
+     its own block rather than the one-line status. */
+  if (r.data.forwarding_reminder) {
+    acSay("");
+    const w = document.createElement("p");
+    w.className = "ac-warn";
+    w.textContent = r.data.message;
+    $("acMsg").insertAdjacentElement("beforebegin", w);
+    setTimeout(() => { acLoad(); }, 50);
+    return;
+  }
+  acSay(r.data.message, "ok");
+  acLoad();
+}
+
+/* One POST, one shape of answer, so each caller reads the same thing. */
+async function acPost(path, body) {
+  try {
+    const r = await api(path, { method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data: d,
+             error: d.error || "That didn't work. Try again." };
+  } catch (e) {
+    /* api() has already sent them to sign in. */
+    return { ok: false, status: 0, data: {}, error: "" };
+  }
+}
+
+async function acLoad() {
+  const prev = document.querySelector("#acCard .ac-warn");
+  try {
+    const r = await api("/api/dashboard/v2/account");
+    if (r.status === 404) { acState = null; return acRender(); }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 422 && d.code === "legacy_refused") {
+      acState = { legacy: true }; return acRender();
+    }
+    if (!r.ok) { acState = null; return acRender(); }
+    acState = d;
+    acRender();
+    /* A reminder survives the reload that follows it. */
+    if (prev) $("acMsg").insertAdjacentElement("beforebegin", prev);
+  } catch (e) { /* signed out */ }
+}
+
+function loadAccount(fallback) {
+  acFallback = fallback || null;
+  acLoad();
 }
 
 async function loadBlocked() {
@@ -3147,7 +3418,7 @@ if ("serviceWorker" in navigator) {
 <script src="/dashboard/billing-modular.js"></script>
 <!--modular-billing:end-->
 
-<script src="/dashboard/site-look.js?v=5e1e0acf"></script>
+<script src="/dashboard/site-look.js?v=73801bbf"></script>
 <script src="/dashboard/layout-v2.js"></script>
 </body>
 </html>

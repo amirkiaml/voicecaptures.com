@@ -29,7 +29,9 @@ const html = fs.readFileSync(path.join(ROOT, "dashboard", "index.html"), "utf8")
    and the hash still catches an edit to the function itself. Add a name here
    only for a call that loads one more card and nothing else. */
 const LOAD_SHA256 = "9199277a530350d48b944be029960e0dae3e5283bf18fc660ab83a448426edbc";
-const INJECTED = /\n {4}load(?:ReviewAsk|Announcements|Blocked)\(\);/g;
+/* loadAccount takes the account details load() already has in hand, rather
+   than fetching them twice, so it is the one with an argument. */
+const INJECTED = /\n {4}load(?:ReviewAsk|Announcements|Blocked)\(\);|\n {4}loadAccount\([^)]*\);/g;
 const loadSrc = /\nasync function load\(\) \{[\s\S]*?\n\}\n/.exec(html)[0];
 eq(require("crypto").createHash("sha256").update(loadSrc.replace(INJECTED, "")).digest("hex"),
    LOAD_SHA256, "load() byte for byte as before V2, once the flags' own calls are taken out");

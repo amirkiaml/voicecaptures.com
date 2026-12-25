@@ -49,6 +49,10 @@
      it the frame and the controls the other restyled tabs use, and nothing
      that would set it apart from the cards beside it. */
   var S = "html.dv2.sl #dv2-settings .bn";
+  /* "Your account" gets the same treatment as the block list, which is the
+     only other Settings card restyled so far. The rest of the tab is still
+     the old look, so these stay scoped rather than reaching for .card. */
+  var A = "html.dv2.sl #dv2-settings .ac";
   var CSS = [
     /* Site tokens, light and dark. Dark reuses the dashboard's own dark
        surfaces with the same three tints, darkened. */
@@ -217,7 +221,21 @@
     S + " .bn-row .btn-ghost{border:0;color:var(--muted);font-weight:600;" +
       "font-size:13px;padding:4px 8px}",
     S + " .bn-row .btn-ghost:hover{color:var(--bad);text-decoration:underline}",
+    A + "{border-radius:var(--sl-r);box-shadow:var(--sl-shadow);padding:24px;" +
+      "font-family:Manrope,ui-sans-serif,system-ui,sans-serif}",
+    A + " .panel-title{font-weight:800;letter-spacing:-.01em;font-size:17px}",
+    A + " .panel-sub{color:var(--muted);font-size:13.5px}",
+    A + " .ac-k{font-weight:600}",
+    A + " .ac-v{font-weight:600}",
+    /* A phone and a 6-digit code both read better with even digits. */
+    A + " .ac-v,"  + A + " .ac-in{font-variant-numeric:tabular-nums}",
+    A + " .ac-in{border-radius:var(--sl-pill);padding:10px 16px}",
+    A + " .ac-in:focus{outline:2px solid var(--sl-blue);outline-offset:1px}",
+    A + " .btn,"  + A + " .btn-ghost{border-radius:var(--sl-pill);font-weight:700}",
+    A + " .btn-ghost{border:2px solid var(--sl-blue);color:var(--sl-blue);background:transparent}",
+    A + " .ac-warn{border-radius:14px}",
     "@media (max-width:640px){" + S + "{padding:18px;border-radius:18px}}",
+    "@media (max-width:640px){" + A + "{padding:18px;border-radius:18px}}",
 
     "@media (max-width:640px){" + B + " .sl-grid{grid-template-columns:1fr}" + B + " #v2Modular{padding:18px}" + B + " #v2Modular .v2-total .sl-amt{font-size:28px}}",
     "@media (prefers-reduced-motion:reduce){" + B + " .sl-grid>.v2-add-row,.sl-grid>.v2-add-row:hover{transform:none;transition:none}}",
