@@ -27,6 +27,22 @@ const SCRIPT = path.join(root, "scripts", "reviews_sync.py");
 const COPY = path.join(root, "reviews", "approved.json");
 const WORKFLOW = path.join(root, ".github", "workflows", "reviews-sync.yml");
 const backup = fs.readFileSync(COPY, "utf8");
+/* reviews/photos holds the photos of REAL published reviews, committed to
+   the repo and served on the site. Every block below that runs the sync
+   deletes the photos its own fixture feed does not name, which is all of
+   them. So the directory is copied out here, beside the feed's own backup,
+   and put back on the way out of both the passing and the failing path.
+   Without this a run of the suite left a customer's photo deleted in the
+   working tree, and the next commit took it off the site. It did. */
+const PHOTO_DIR = path.join(root, "reviews", "photos");
+const photosBefore = fs.existsSync(PHOTO_DIR);
+const photoBackup = fs.mkdtempSync(path.join(os.tmpdir(), "rv-photos-"));
+if (photosBefore) fs.cpSync(PHOTO_DIR, photoBackup, { recursive: true });
+function restorePhotos() {
+  fs.rmSync(PHOTO_DIR, { recursive: true, force: true });
+  if (photosBefore) fs.cpSync(photoBackup, PHOTO_DIR, { recursive: true });
+  fs.rmSync(photoBackup, { recursive: true, force: true });
+}
 
 const review = (o = {}) => ({
   id: "11111111-1111-4111-8111-111111111111", rating: 5,
@@ -522,12 +538,12 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
     ok(/not 127\.0\.0\.1/.test(r.stdout), "...and says where it was pointing");
 
     tlsServer.kill();
-    fs.rmSync(PHOTOS, { recursive: true, force: true });
   }
 
   server.kill();
   fs.rmSync(stateDir, { recursive: true, force: true });
   fs.writeFileSync(COPY, backup);
+  restorePhotos();
   cp.execFileSync("python3", ["build-pages.py"], { cwd: root });
   cp.execFileSync("python3", ["build.py"], { cwd: root });
   console.log(`\n${pass} checks passed`);
@@ -535,6 +551,7 @@ const committed = () => JSON.parse(fs.readFileSync(COPY, "utf8"));
   server.kill();
   fs.rmSync(stateDir, { recursive: true, force: true });
   fs.writeFileSync(COPY, backup);
+  try { restorePhotos(); } catch (x) {}
   try {
     cp.execFileSync("python3", ["build-pages.py"], { cwd: root });
     cp.execFileSync("python3", ["build.py"], { cwd: root });

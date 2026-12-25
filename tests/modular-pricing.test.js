@@ -422,6 +422,59 @@ fs.writeFileSync(page_path, built);
     ok((await p.textContent(".mp-hero .lede")).includes("up to 15 minutes"),
        `${label}: and so does the hero, so the cap is not only in the small print`);
 
+    /* The line over the headline. Not the site's .eyebrow -- that one is a
+       small-caps purple label with a spark -- but the product's name in its
+       own two weights beside the mark. Measured, because two of these
+       declarations lost to `.ported p` when they were written as a single
+       class and came out 17px in full-strength ink. */
+    const brow = await p.$(".mp-hero .mp-brow");
+    ok(brow, `${label}: the hero carries the brand line`);
+    eq((await brow.textContent()).replace(/\s+/g, " ").trim(), "Modular VoiceCaptures",
+       `${label}: reading "Modular VoiceCaptures"`);
+    const bw = await p.$eval(".mp-hero .mp-brow", e => {
+      const c = getComputedStyle(e);
+      const img = e.querySelector("img");
+      const l = e.querySelector(".mp-brow-l"), b2 = e.querySelector(".mp-brow-b");
+      return {
+        size: parseFloat(c.fontSize), transform: c.textTransform,
+        spacing: c.letterSpacing, colour: c.color,
+        ink2: getComputedStyle(document.documentElement).getPropertyValue("--ink-2").trim()
+          || getComputedStyle(document.body).getPropertyValue("--ink-2").trim(),
+        text: getComputedStyle(document.querySelector(".mp-hero h1")).color,
+        light: getComputedStyle(l).fontWeight, bold: getComputedStyle(b2).fontWeight,
+        imgH: img ? Math.round(img.getBoundingClientRect().height) : 0,
+        imgSrc: img ? img.getAttribute("src") : null,
+        imgAlt: img ? img.getAttribute("alt") : null,
+        imgFirst: img ? img.getBoundingClientRect().right <= l.getBoundingClientRect().left : false,
+      };
+    });
+    eq(bw.size, 16, `${label}: 16px`);
+    eq(bw.transform, "none", `${label}: normal case, not the small caps`);
+    eq(bw.spacing, "normal", `${label}: and no tracking`);
+    eq(bw.light, "300", `${label}: "Modular" is light`);
+    eq(bw.bold, "700", `${label}: "VoiceCaptures" is bold`);
+    ok(bw.colour !== bw.text,
+       `${label}: muted ink, not the headline's (${bw.colour})`);
+    ok(bw.imgSrc && /logo-mark/.test(bw.imgSrc),
+       `${label}: the logo mark is there`);
+    eq(bw.imgAlt, "", `${label}: decorative, so the name is not read twice`);
+    ok(bw.imgFirst, `${label}: and sits to the left of the words`);
+    ok(bw.imgH > 14 && bw.imgH < 30,
+       `${label}: sized to the line, not to the headline (${bw.imgH}px)`);
+    const order = await p.evaluate(() => {
+      const e = document.querySelector(".mp-hero .mp-brow");
+      const h = document.querySelector(".mp-hero h1");
+      return e.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING ? "above" : "below";
+    });
+    eq(order, "above", `${label}: above the headline`);
+
+    /* Manrope 300 has to be asked for: the sheet requested 400 upwards, and
+       a browser handed 300 without it either synthesises a thin face or
+       serves 400, so "Modular" would not be light at all. */
+    const page = fs.readFileSync(path.join(root, "pricing", "index.html"), "utf8");
+    ok(/fonts\.googleapis\.com[^"]*Manrope:wght@300/.test(page),
+       `${label}: and the stylesheet asks for Manrope 300`);
+
     /* Unavailable: priced, readable, reachable by keyboard -- and never on,
        for every module the catalog marks available:false, whichever those
        are. Playwright will not even click an aria-disabled element, so the

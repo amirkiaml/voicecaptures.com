@@ -88,7 +88,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
 
 /* =====================================================================
@@ -2330,6 +2330,25 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .mp-hero h1{max-width:22ch;margin-inline:auto}
 
 /* ---- the base, always in ---- */
+/* The line over the headline. Deliberately not the site's .eyebrow: that one
+   is a small-caps purple label with a spark, and this is the product's name
+   set in its own two weights beside the mark. Manrope 300 is loaded for this
+   (the sheet asked for 400 upwards before), so "Modular" is genuinely light
+   rather than a browser's synthetic thinning of 400. */
+/* .mp-hero .mp-brow, not .mp-brow: the page body is .ported, whose
+   `.ported p` rule is one class and one element and so outranks a lone
+   class. A bare .mp-brow set 16px and --muted and got 17px and --ink-2. */
+.mp-hero .mp-brow{display:flex;align-items:center;justify-content:center;gap:9px;
+  /* --ink-2, not --muted: inside .ported the page runs its own palette and
+     --muted is not defined there at all, so it fell through to the inherited
+     --text and came out full strength. --ink-2 is this page's muted ink, the
+     same one the lede under the headline uses. */
+  margin:0 0 14px;font-size:16px;line-height:1.25;color:var(--ink-2);
+  letter-spacing:normal;text-transform:none}
+.mp-hero .mp-brow img{height:22px;width:auto;display:block;flex:none}
+.mp-hero .mp-brow-l{font-weight:300}
+.mp-hero .mp-brow-b{font-weight:700}
+
 .mp-base{margin:var(--s8) auto 0;background:var(--f-blue);border:0;
   border-radius:var(--r-card);padding:var(--s8);max-width:460px;
   text-align:left}
@@ -2658,6 +2677,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 
 <section class="pr-hero mp-hero">
   <div class="wrap">
+    <p class="mp-brow"><img src="/logo-mark.png" width="390" height="174" alt="" decoding="async"><span class="mp-brow-l">Modular</span>&nbsp;<span class="mp-brow-b">VoiceCaptures</span></p>
     <h1>One assistant, <span data-role="base" data-usd="19" data-cad="26">$19</span>.<br>
     <span class="pay">Add what you need.</span></h1>
     <p class="lede">VoiceCaptures line: 30 minutes a month.
