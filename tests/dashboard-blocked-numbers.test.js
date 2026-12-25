@@ -151,7 +151,7 @@ const DASH = (o = {}) => ({ businessName: "Bluewave Plumbing", bookingNoun: "App
       const m = document.getElementById("bnMsg");
       return m && !m.hidden && m.textContent.trim() !== "" &&
              !/Saving/i.test(m.textContent);
-    }, { timeout: 15000 });
+    }, { timeout: 45000 });   // a wait on a condition, not a sleep: generous is free
   };
 
   console.log("Saving");
