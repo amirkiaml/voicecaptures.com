@@ -3408,10 +3408,13 @@ MODULAR_CSS = """
   .mp-sum .mp-trial{display:none}
   .mp-spacer{display:block;height:96px}
 
-  /* The "Hear it" bubble sits bottom-right and landed on top of the trial
-     button. On this page the bar IS the call to action, so the bubble moves
-     up and out of its way rather than competing with it. */
-  #vc-bubble{bottom:calc(84px + env(safe-area-inset-bottom)) !important}
+  /* The "Hear it" bubble sits bottom-right, where this bar also lives, so it
+     has to clear it. This used to be a hard 84px -- the height of the bar
+     CLOSED -- which meant that the moment somebody opened it the bubble was
+     sitting on top of the panel, covering the total. The bar now publishes
+     its real height as --vc-dock and talk.js keeps the bubble above it,
+     whatever it is doing. Nothing to hard-code here any more. The measured
+     height already includes the bar's own safe-area padding. */
 }
 """
 
@@ -3784,6 +3787,28 @@ MODULAR_SCRIPT = """
   }
   if (narrow.addEventListener) narrow.addEventListener("change", fold);
   else if (narrow.addListener) narrow.addListener(fold);
+
+  /* How much of the bottom of the screen this bar is holding, published for
+     anything else that parks itself down there -- today the "Hear it"
+     bubble, which is fixed at z-index 60 and so was sitting ON TOP of the
+     opened panel, covering the total. The bubble reads this and lifts
+     itself clear. Zero on desktop, where the bar is a sticky rail in the
+     column and nothing is docked over it. */
+  var root = document.documentElement;
+  function dock(){
+    var h = narrow.matches ? Math.round(sum.getBoundingClientRect().height) : 0;
+    root.style.setProperty("--vc-dock", h + "px");
+  }
+  dock();
+  /* Every way the bar can change height: opened or closed, a module toggled,
+     the currency switched, the phone turned. One observer catches them all,
+     including the ones added later. */
+  if (window.ResizeObserver) new ResizeObserver(dock).observe(sum);
+  else {
+    window.addEventListener("resize", dock);
+    peek.addEventListener("click", function(){ setTimeout(dock, 0); });
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", dock);
 
   peek.addEventListener("click", function(){
     var open = peek.getAttribute("aria-expanded") === "true";

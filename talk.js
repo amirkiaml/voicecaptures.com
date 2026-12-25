@@ -12,7 +12,13 @@ const CSS = `/* ---- talk-to-it widget ----
    is not, so it still reads as alive on browsers that give us nothing. */
 /* The floating control is the same sphere as the hero's, small, with one
    word under it. */
-.vc-bubble{position:fixed; right:18px; bottom:18px; z-index:60;
+/* --vc-dock is whatever a page has parked along the bottom of the screen:
+   on /pricing/ the summary bar, which grows when it is opened. Without this
+   the bubble sat on top of the opened panel and covered the total. Any page
+   that docks nothing leaves it unset, and 0px is the old behaviour. */
+.vc-bubble{position:fixed; right:18px;
+  bottom:calc(18px + var(--vc-dock, 0px)); z-index:60;
+  transition:bottom .18s ease;
   display:flex; flex-direction:column; align-items:center; gap:6px;
   border:0; background:none; padding:0; cursor:pointer; font-family:inherit}
 .vc-bubble .ball{position:relative; width:64px; height:64px; border-radius:50%;

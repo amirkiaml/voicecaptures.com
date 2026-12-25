@@ -589,6 +589,21 @@ fs.writeFileSync(page_path, built);
      `mobile: collapsed, the bar is ${Math.round(barH / 844 * 100)}% of the screen, not a third of it`);
   const barTop = await p.$eval("#mp-sum", e => e.getBoundingClientRect().top);
   ok(barTop < 844 && barTop > 300, "mobile: the bar is on screen and not swallowing it");
+
+  /* The "Hear it" bubble shares this corner with the bar, and it is fixed at
+     a higher z-index, so anything it covers is unreadable. It used to clear
+     a hard-coded 84px -- the height of the bar CLOSED -- and the first
+     person to open the summary on a phone had the bubble across the total.
+     The bar publishes its real height as --vc-dock and the bubble rides on
+     it. The behaviour is in tests/pricing-bubble-dock.test.js, which serves
+     the page over http; this file loads it from file://, where /talk.js
+     never resolves and there is no bubble to measure. What belongs here is
+     that the page does not pin the bubble to a number again. */
+  const pageCss = fs.readFileSync(path.join(root, "pricing", "index.html"), "utf8");
+  ok(!/#vc-bubble\s*\{[^}]*bottom:\s*calc\(\s*\d/.test(pageCss),
+     "the page does not pin the bubble to a fixed height of its own");
+  ok(/--vc-dock/.test(pageCss), "it publishes the bar's height instead");
+
   await p.close();
 
   /* --------------------------------------------- opening currency --
