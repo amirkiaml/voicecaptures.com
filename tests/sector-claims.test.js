@@ -17,7 +17,7 @@ const cat = JSON.parse(execFileSync("python3", ["-c",
   "import json, modules_data as m; print(json.dumps({'base': m.base(), 'modules': m.modules()}))"],
   { cwd: root }).toString());
 
-const SECTORS = ["home-services", "restaurants", "salons", "professional-services", "personal-line"];
+const SECTORS = ["home-services", "home-services/plumbing", "restaurants", "salons", "professional-services", "personal-line"];
 const both = (x) => `US$${x.price} / CA$${x.price_cad} a month`;
 
 console.log("Add-ons are called add-ons, at the catalog's price");
@@ -57,5 +57,24 @@ ok(!/a third of their calls/.test(words(read("home-services"))) && /14% of calls
 ok(/Up to 85%/.test(words(read(""))), "the home page quotes CallRail's 'up to'");
 for (const s of SECTORS)
   ok(!/Business (Lite|Pro)|smallest plan/.test(words(read(s))), `/${s}/ names no retired plan`);
+
+console.log("The plumbing page");
+{
+  const h = read("home-services/plumbing"), t = words(h);
+  const lt = cat.modules.find(m => m.key === "live_transfer");
+  ok(t.includes(`US$${cat.base.price + lt.price} / CA$${cat.base.price_cad + lt.price_cad} a month`),
+     "adds up the line and live transfer from the catalog");
+  /* The live prompt forbids repair and shut-off advice and sends danger to 911. */
+  ok(/does not tell callers how to shut off water/.test(t) && /call 911 or their utility/.test(t),
+     "says it gives no shut-off advice and sends danger to 911");
+  const said = (d) => JSON.parse(execFileSync("python3", ["-c",
+    "import re,json,sys; s=open('playground/index.html',encoding='utf-8').read(); print(json.dumps([json.loads(chr(34)+t+chr(34)) for t in re.findall(r'\\[\\s*[\\d.]+,\"(?:agent|caller)\",\"(.*?)\"\\]', s)]))"],
+    { cwd: root }).toString());
+  const lines = said();
+  ok(lines.length > 10 && lines.every(l => t.includes(l)), `carries all ${lines.length} lines of the playground call`);
+  ok(fs.existsSync(path.join(root, "sample-call.mp3")) && h.includes('src="/sample-call.mp3"'), "and the recording is there");
+  ok(read("home-services").includes('href="/home-services/plumbing/"') && /home-services\/plumbing\//.test(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8")),
+     "linked from home services and in the sitemap");
+}
 
 console.log(`\n${pass} checks passed`);

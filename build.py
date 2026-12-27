@@ -79,6 +79,7 @@ def build_page(src: str, key: str, meta: dict) -> str:
 # to build.voicecaptures.com, and the old-address redirects were never in.
 SITEMAP_PATHS = (
     "", "pricing/", "sectors/", "clinics-and-dental/", "home-services/",
+    "home-services/plumbing/",
     "restaurants/", "salons/", "professional-services/", "personal-line/",
     "persian/", "playground/", "faq/", "win-back/", "contact/", "reviews/",
     "about/", "careers/", "privacy/", "terms/", "caller-texts/")
@@ -131,7 +132,7 @@ def check_vars() -> None:
 def check_cards() -> None:
     import re as _re
     want = {}
-    for f in sorted(ROOT.glob("*/index.html")) + [ROOT / "index.html"]:
+    for f in [*sorted(ROOT.glob("*/index.html")), *sorted(ROOT.glob("home-services/*/index.html")), ROOT / "index.html"]:
         if not f.exists():
             continue
         text = f.read_text(encoding="utf-8")
@@ -191,7 +192,7 @@ def _visible_text(html: str) -> str:
 
 def check_words() -> None:
     bad = []
-    for f in sorted(ROOT.glob("*/index.html")) + [ROOT / "index.html"]:
+    for f in [*sorted(ROOT.glob("*/index.html")), *sorted(ROOT.glob("home-services/*/index.html")), ROOT / "index.html"]:
         page = f.parent.name if f.parent != ROOT else "home"
         if page not in BANNED_PAGES:
             continue
@@ -218,7 +219,7 @@ def check_words() -> None:
 # build refuses one rather than shipping a glyph nobody can read.
 def check_control_chars() -> None:
     bad = []
-    for f in sorted(ROOT.glob("*/index.html")) + [ROOT / "index.html"]:
+    for f in [*sorted(ROOT.glob("*/index.html")), *sorted(ROOT.glob("home-services/*/index.html")), ROOT / "index.html"]:
         text = f.read_text(encoding="utf-8")
         for i, ch in enumerate(text):
             o = ord(ch)
