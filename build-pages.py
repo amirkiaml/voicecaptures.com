@@ -23,6 +23,7 @@ import pathlib
 import re
 
 import pricing_data
+import pricing_flag
 
 # ---- image dimensions -------------------------------------------------------
 # width and height on an <img> are what the browser uses to reserve the right
@@ -3014,12 +3015,11 @@ def _triggers():
 #
 #     MODULAR_PRICING=1 python3 build.py     # preview, do not commit
 #
-# Note for whoever flips it: two other surfaces still assume CAD and Canada
-# only, and this page contradicts them the moment it goes live. products.csv
-# (the ChatGPT feed) prices in CAD with target_countries ["CA"], and the
-# schema on the home page says areaServed Canada. Both move with the flip.
+# products.csv (the ChatGPT feed) moves with the same flag: both read
+# pricing_flag.py. The structured data does not: it says Canada and the
+# United States either way.
 #
-# The waitlist no longer does: it says Canada and the United States, and
+# So does the waitlist: it says Canada and the United States, and
 # offers neither in its country list, whatever this flag says. Where the
 # product is sold is not the same question as which pricing page is up, and
 # tying them together is what put "not available in your country" in front of
@@ -3027,29 +3027,13 @@ def _triggers():
 # ------------------------------------------------------------- the flip ---
 # The modular pricing page. OFF until Amir flips it at launch.
 #
-# THE FLIP IS THIS ONE LINE: MODULAR_PRICING_DEFAULT = True, then run
-# build-pages.py and build.py and commit what they write.
+# The default lives in pricing_flag.py, because build_feed.py turns on it too.
 #
 # The default is what carries it, not the committed HTML. This page is
 # GENERATED: an ordinary build with the default off rewrites pricing/index.html
 # back to the old plan grid, so committing a flag-on build and leaving the
 # default alone would last exactly until the next build of any kind.
-#
-# MODULAR_PRICING=1 in the environment is for previewing without committing
-# the flip; MODULAR_PRICING=0 forces the old page back once the default is on.
-MODULAR_PRICING_DEFAULT = True
-
-
-def _modular_on() -> bool:
-    v = os.environ.get("MODULAR_PRICING", "").strip().lower()
-    if v in ("0", "false", "no", "off"):
-        return False
-    if v in ("1", "true", "yes", "on"):
-        return True
-    return MODULAR_PRICING_DEFAULT
-
-
-MODULAR_PRICING = {"enabled": _modular_on()}
+MODULAR_PRICING = {"enabled": pricing_flag.enabled()}
 
 
 # Figures from TorontoLeads' published catalog (copied in by catalog-sync),
@@ -5769,15 +5753,16 @@ PAGES = [
      FAQ_BODY, ""),
 
     ("pricing",
-     # No figure in the title or the description: the page shows US$ or CA$
-     # by where the visitor is, and a search result that says one of them is
+     # Both figures, each with its currency: the page shows US$ or CA$ by
+     # where the visitor is, and a search result that gave only one would be
      # wrong for half the people who read it.
-     ("One assistant. Add what you need. | VoiceCaptures"
+     (f"AI Receptionist Pricing: US${MODULES['base']['price']} or "
+      f"CA${MODULES['base']['price_cad']} a Month | VoiceCaptures"
       if MODULAR_PRICING["enabled"] else "Pricing | VoiceCaptures"),
-     (f"One AI receptionist with {MODULES['base']['minutes']} minutes and a "
-      f"{MODULES['base']['trial_days']}-day free trial, in US or Canadian "
-      f"dollars. Booking, transfers, history and more are modules you add "
-      f"when you need them."
+     (f"US${MODULES['base']['price']} or CA${MODULES['base']['price_cad']} a "
+      f"month for {MODULES['base']['minutes']} minutes, with a "
+      f"{MODULES['base']['trial_days']}-day free trial. Add booking, live "
+      f"transfer or call history only when you need them."
       if MODULAR_PRICING["enabled"] else
       f"AI receptionist pricing, from "
       f"{pricing_data.money(pricing_data.PLANS['personal']['monthly'])}/mo for a "
@@ -6055,16 +6040,12 @@ def _crumb_ld(slug):
             "itemListElement": items}
 
 
-# Where the schema says we operate. Canada while the plan grid is live,
-# because the footer sends everyone else to a waitlist and claiming service
-# there would be a schema that disagrees with the page. MODULAR_PRICING sells
-# into both countries and changes that waitlist copy, so this moves with it.
-# One constant: a sector page and the pricing page saying different things
-# about the same company is worse than either answer.
-AREA_SERVED = ([{"@type": "Country", "name": "Canada"},
-                {"@type": "Country", "name": "United States"}]
-               if MODULAR_PRICING["enabled"] else
-               {"@type": "Country", "name": "Canada"})
+# Where the schema says we operate. Both countries, flag or no flag, like the
+# waitlist above: where the product is sold is a separate question from which
+# pricing page is up. One constant: a sector page and the pricing page saying
+# different things about the same company is worse than either answer.
+AREA_SERVED = [{"@type": "Country", "name": "Canada"},
+               {"@type": "Country", "name": "United States"}]
 
 
 def _sector_ld(slug, name):
@@ -6163,6 +6144,84 @@ DEMO_REDIRECT = f"""<!doctype html>
 """
 
 
+# ------------------------------------------------------- old addresses ---
+# Pages that were renamed or folded into another, and had no forwarding. Same
+# meta refresh as /demo/ and /fa/, for the same reason: GitHub Pages cannot
+# send a 301, and Google treats an instant refresh as a permanent redirect.
+REDIRECTS = {
+    "clinics-dental": "clinics-and-dental",
+    "restaurants-cafes": "restaurants",
+    "other-businesses": "sectors",
+    "personal": "personal-line",
+}
+
+REDIRECT_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>This page has moved | VoiceCaptures</title>
+<link rel="canonical" href="https://voicecaptures.com/{to}/">
+<meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0; url=/{to}/">
+<script>location.replace("/{to}/" + location.search + location.hash);</script>
+</head>
+<body>
+  <p>This page has moved to <a href="/{to}/">voicecaptures.com/{to}/</a>.</p>
+</body>
+</html>
+"""
+
+
+def write_redirects():
+    for old, to in REDIRECTS.items():
+        folder = ROOT / old
+        folder.mkdir(exist_ok=True)
+        (folder / "index.html").write_text(
+            REDIRECT_PAGE.format(to=to), encoding="utf-8")
+        print(f"  {old}/index.html  (redirect to /{to}/)")
+
+
+# ---------------------------------------------------------------- 404 ----
+# GitHub Pages serves /404.html, with a real 404 status, for any address that
+# does not exist. Without one a visitor gets GitHub's own page.
+NOT_FOUND_BODY = """
+<section>
+  <div class="wrap">
+    <h1>We can&rsquo;t find that page.</h1>
+    <p class="lede">It may have moved, or the link may have a typo in it.</p>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/sectors/">Who it&rsquo;s for</a></li>
+      <li><a href="/pricing/">Pricing</a></li>
+      <li><a href="/faq/">Common questions</a></li>
+    </ul>
+  </div>
+</section>
+"""
+
+
+def write_404():
+    html = SHELL.format(
+        jsonld="", title="Page not found | VoiceCaptures",
+        desc="This page does not exist. Find pricing, sectors and common "
+             "questions from here.",
+        slug="404", body=NOT_FOUND_BODY, script="",
+        og_img=OG_DEFAULT[0], og_alt=OG_DEFAULT[1],
+        email=EMAIL, demo=DEMO_PAGE, cur_about="", cur_contact="",
+        cur_pricing="", cur_winback="", cur_careers="", cal=CAL, cta="")
+    # No address of its own: it answers for every address that is not a page.
+    for tag in ('<link rel="canonical" href="https://voicecaptures.com/404/">\n',
+                '<meta property="og:url" content="https://voicecaptures.com/404/">\n'):
+        assert html.count(tag) == 1, tag
+        html = html.replace(tag, "")
+    robots = '<meta name="robots" content="index,follow">'
+    assert html.count(robots) == 1
+    html = html.replace(robots, '<meta name="robots" content="noindex">')
+    (ROOT / "404.html").write_text(fix_img_sizes(html), encoding="utf-8")
+    print("  404.html")
+
+
 def main():
     for slug, title, desc, body, script in PAGES:
         folder = ROOT / slug
@@ -6194,6 +6253,9 @@ def main():
         )
         (folder / "index.html").write_text(fix_img_sizes(html), encoding="utf-8")
         print(f"  {slug}/index.html")
+
+    write_redirects()
+    write_404()
 
     # The Persian page is not built from this shell -- it is right to left
     # and the shell is hardcoded to lang="en" -- but it DOES lift

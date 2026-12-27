@@ -240,7 +240,8 @@ database under their own 12-month retention; the website holds none of it.
 ## 6. `MODULAR_PRICING` — the calculator in place of the plan grid
 
 **Flipped at the launch on 19 December 2026: it now defaults to **on**.** It
-was one line, then two builds. In `build-pages.py`:
+was one line, then two builds. The line now lives in `pricing_flag.py`, which
+both `build-pages.py` and `build_feed.py` read:
 
 ```python
 MODULAR_PRICING_DEFAULT = True      # was False
@@ -264,15 +265,13 @@ the old page back once the default is on.
 **Both commands, in this order.** `build.py` does not build the pages: run it
 alone and it will happily guard the old ones and tell you nothing.
 
-**What moves — the largest flag here, eight files:**
+**What moves:**
 
 | File | Off | On |
 |---|---|---|
 | `pricing/index.html` | Personal / Lite / Pro grid, CAD | the calculator, USD with a CAD switch |
 | pricing structured data | three CAD plan Offers | one USD Offer, the base line |
 | `products.csv` (the ChatGPT feed) | three CAD rows, `["CA"]` | one row, `19.00 USD`, `["CA","US"]` |
-| `index.html` | `areaServed` Canada | Canada + United States |
-| five sector pages | `areaServed` Canada, "in Canada" | Canada + United States, "in Canada or the US" |
 
 **What it needs first:** the backend actually selling modules, Stripe prices
 matching the catalog's CAD figures, and self-serve reading `?modules=` and
@@ -284,8 +283,8 @@ defaults to CAD on a Canadian browser, and the trial button carries the chosen
 modules into self-serve.
 
 **Roll back:** `git revert` the commit. This is the flag most worth reverting
-rather than rebuilding, because it moves eight files at once and a revert puts
-all eight back together.
+rather than rebuilding, because it moves several files at once and a revert
+puts them all back together.
 
 ---
 

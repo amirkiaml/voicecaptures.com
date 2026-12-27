@@ -234,10 +234,16 @@ ok(/_NO_CARRY_OVER = pricing_data\.PRESENTATION\["rules"\]\["no_carry_over"\]/.t
  * generated, so with the default left off the next ordinary build would put
  * the plan grid back without a word. */
 console.log("Flag");
-ok(/^MODULAR_PRICING_DEFAULT = True$/m.test(py),
+const flagPy = fs.readFileSync(path.join(root, "pricing_flag.py"), "utf8");
+ok(/^MODULAR_PRICING_DEFAULT = True$/m.test(flagPy),
    "the flag defaults to on -- the one line the launch flip changed");
-ok(/"0", "false", "no", "off"/.test(py) && /"1", "true", "yes", "on"/.test(py),
+ok(/"0", "false", "no", "off"/.test(flagPy) && /"1", "true", "yes", "on"/.test(flagPy),
    "and the environment can force it either way, for previews and for a way back");
+/* The flip once changed the default in build-pages.py alone, and the ChatGPT
+   feed sold three dead plans for a week. Nobody reads the variable directly. */
+for (const f of ["build-pages.py", "build.py", "build_feed.py"])
+  ok(!/environ[^\n]*MODULAR_PRICING/.test(fs.readFileSync(path.join(root, f), "utf8")),
+     `${f} does not read the flag for itself`);
 const committed = fs.readFileSync(path.join(root, "pricing/index.html"), "utf8");
 ok(committed.includes("mp-card"), "the committed pricing page is the calculator");
 ok(!committed.includes("Business Lite"), "and the plan grid is gone from it");
@@ -921,42 +927,30 @@ fs.writeFileSync(page_path, built);
   ok(!/\btexts you\b/i.test(feedOn[0].description),
      "feed: does not promise texts, which are Canada-only");
 
-  const feedOff = pyjson({ MODULAR_PRICING: "" },
+  const feedPlain = pyjson({ MODULAR_PRICING: "" },
     "import json, build_feed; print(json.dumps(list(build_feed.rows())))");
-  eq(feedOff.length, 3, "feed: three CAD rows with the flag off, as live today");
+  eq(feedPlain, feedOn, "feed: an ordinary build writes the same row");
+
+  const feedOff = pyjson({ MODULAR_PRICING: "0" },
+    "import json, build_feed; print(json.dumps(list(build_feed.rows())))");
+  eq(feedOff.length, 3, "feed: three CAD rows with the flag forced off");
   ok(feedOff.every(r => r.price.endsWith(" CAD")), "feed: all CAD with the flag off");
   eq(feedOff[0].target_countries, '["CA"]', "feed: Canada only with the flag off");
   eq(fs.readFileSync(path.join(root, "products.csv"), "utf8").trim().split("\n").length,
-     4, "feed: the committed products.csv is untouched -- header and three rows");
+     2, "feed: the committed products.csv is the header and that one row");
 
-  /* The home page is hand-maintained, so its schema is rewritten at build
-     time. The swap must match exactly once, or someone reformatted the
-     JSON-LD and the home page would quietly stay on Canada. */
+  /* The home page is hand-maintained, so its schema is simply written there,
+     in step with the constant the generated pages share. */
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  eq(home.split('"areaServed": {"@type": "Country", "name": "Canada"},').length - 1, 1,
-     "home page: the Organization areaServed is where build.py expects it");
-  eq(home.split('"areaServed": "CA",').length - 1, 1,
-     "home page: and so is the contact point's");
-  const widened = cp.execFileSync("python3", ["-c",
-    "import build, sys; sys.stdout.write(build.apply_modular_schema(open('index.html', encoding='utf-8').read()))"],
-    { cwd: root, env: { ...process.env, MODULAR_PRICING: "1" } }).toString();
   const orgLd = JSON.parse(
-    [...widened.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map(m => m[1]).find(t => t.includes("areaServed")));
   const org = (Array.isArray(orgLd) ? orgLd : [orgLd]).find(o => o.areaServed);
   eq(org.areaServed.map(a => a.name), ["Canada", "United States"],
-     "home page: areaServed widens to both countries");
-  eq(org.contactPoint.areaServed, ["CA", "US"], "home page: so does the sales contact point");
-  ok(widened.includes('"addressCountry": "CA"'),
-     "home page: the company's own address is untouched -- it is still in Ontario");
-  /* Running the flag-on build twice is ordinary -- a preview branch carries
-     the widened index.html and gets rebuilt on every push. The swap has to
-     survive that rather than exit because it cannot find the narrow form. */
-  const twice = cp.execFileSync("python3", ["-c",
-    "import build, sys; sys.stdout.write(build.apply_modular_schema(sys.stdin.read()))"],
-    { cwd: root, input: widened,
-      env: { ...process.env, MODULAR_PRICING: "1" } }).toString();
-  eq(twice, widened, "home page: widening an already-widened page is a no-op, not an error");
+     "home page: areaServed is both countries");
+  eq(org.contactPoint.areaServed, ["CA", "US"], "home page: so is the sales contact point");
+  eq(org.address.addressCountry, "CA",
+     "home page: the company's own address is still in Ontario");
 
   /* The sector pages and the pricing page read one shared constant, so they
      cannot end up disagreeing with the home page about the same company. */

@@ -1,0 +1,78 @@
+{
+  "": {
+    "date": "2026-12-27",
+    "hash": "1a26c7a4c3d1bc56"
+  },
+  "about/": {
+    "date": "2026-12-14",
+    "hash": "cd558f57cafc0acc"
+  },
+  "caller-texts/": {
+    "date": "2026-12-14",
+    "hash": "1a6d06c747d160d7"
+  },
+  "careers/": {
+    "date": "2026-12-14",
+    "hash": "81e033008b61bd23"
+  },
+  "clinics-and-dental/": {
+    "date": "2026-12-14",
+    "hash": "849f0d0adf92a806"
+  },
+  "contact/": {
+    "date": "2026-12-14",
+    "hash": "b746ec4d5e3007b2"
+  },
+  "faq/": {
+    "date": "2026-12-19",
+    "hash": "2166a8a08866e7a5"
+  },
+  "home-services/": {
+    "date": "2026-12-19",
+    "hash": "f317ebebffd365e3"
+  },
+  "persian/": {
+    "date": "2026-12-14",
+    "hash": "3212b8d3ca9381c1"
+  },
+  "personal-line/": {
+    "date": "2026-12-19",
+    "hash": "2c719b5585af6202"
+  },
+  "playground/": {
+    "date": "2026-12-20",
+    "hash": "da8003463f3788d1"
+  },
+  "pricing/": {
+    "date": "2026-12-27",
+    "hash": "2bf0ca795aac64b1"
+  },
+  "privacy/": {
+    "date": "2026-12-20",
+    "hash": "dde8b20a7e41d415"
+  },
+  "professional-services/": {
+    "date": "2026-12-19",
+    "hash": "46c76df1b2bcd378"
+  },
+  "restaurants/": {
+    "date": "2026-12-19",
+    "hash": "b800fec30f91af36"
+  },
+  "salons/": {
+    "date": "2026-12-19",
+    "hash": "eb5c024767128e37"
+  },
+  "sectors/": {
+    "date": "2026-12-18",
+    "hash": "c718ef71e3746bbc"
+  },
+  "terms/": {
+    "date": "2026-12-14",
+    "hash": "6152e32df6c99513"
+  },
+  "win-back/": {
+    "date": "2026-12-21",
+    "hash": "1d4f17b7592fbc12"
+  }
+}

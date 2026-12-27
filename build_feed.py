@@ -27,10 +27,10 @@ catalogue look like six products. The saving is named in the description.
 """
 import csv
 import json
-import os
 from pathlib import Path
 
 import pricing_data
+import pricing_flag
 
 ROOT = Path(__file__).parent
 SITE = "https://voicecaptures.com"
@@ -40,12 +40,11 @@ FIELDS = ["item_id", "title", "description", "url", "brand", "seller_name",
           "image_url", "availability", "price", "target_countries",
           "store_country"]
 
-# MODULAR_PRICING, read the same way build-pages.py reads it. Off, this feed
-# is the three CAD plans; on, it is the one USD line the modular page sells.
+# MODULAR_PRICING, through the same module build-pages.py uses. Off, this
+# feed is the three CAD plans; on, it is the one USD line the modular page sells.
 # Leaving it on CAD and Canada with the flag on would have ChatGPT quoting
 # Business Lite at CA$99 and linking to a page that no longer sells it.
-MODULAR = os.environ.get("MODULAR_PRICING", "").strip().lower() in (
-    "1", "true", "yes", "on")
+MODULAR = pricing_flag.enabled()
 
 # Canada only while the plan grid is live: the footer sends everyone else to a
 # waitlist, and those prices are CAD with no USD equivalent. The modular line
