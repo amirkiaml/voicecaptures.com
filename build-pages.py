@@ -5485,8 +5485,8 @@ PLUMBING_NOTE = (
 PLUMBING_EXTRA = f"""
 <section id="sample-call">
   <div class="wrap">
-    <h2 class="rv">Hear it take <span class="sx-em">a leak.</span></h2>
-    <p class="sx-inc-p" style="margin-bottom:28px">Press play and follow the
+    <h2 class="rv" style="text-align:center">Hear it handle <span class="sx-em">an urgent call.</span></h2>
+    <p class="pr-sub" style="text-align:center">Press play and follow the
     conversation, down to the message the owner gets.</p>
 {_call_player(PLUMBING_NOTE)}
     <noscript><ul class="cl-nots">
@@ -5967,7 +5967,7 @@ PAGES = [
      "books the visit.", TRADES_BODY, REVEAL_SCRIPT),
 
     ("home-services/plumbing", "AI Receptionist for Plumbers: Hear a Call | VoiceCaptures",
-     "Hear an AI receptionist take a leak call, see what it asks, and copy an "
+     "Hear an AI receptionist answer a leak call, see what it asks, and copy an "
      f"urgent-call rule. From US${_PB['price']:g} / CA${_PB['price_cad']:g} a month, "
      f"with a {_PB['trial_days']}-day free trial.",
      PLUMBING_BODY, REVEAL_SCRIPT + PLUMBING_SCRIPT),
