@@ -169,7 +169,7 @@ def _promo_phrases() -> str:
 TERMS_RULES = pricing_data.CATALOG["rules"]
 
 ROOT = pathlib.Path(__file__).parent
-PRIVACY_UPDATED = "20 December 2026"
+PRIVACY_UPDATED = "27 December 2026"
 TERMS_UPDATED = "2 December 2026"
 # Its own date, because this page borrowed the terms' one and so moved whenever the terms
 # did. A "last updated" that changes while the words do not is the one thing a date like
@@ -1851,6 +1851,9 @@ assistant rather than a person.</p>
       you would like to book.</li>
   <li><strong>Contact form submissions</strong> &mdash; the name, email address, phone
       number and message you send us through a form on this website.</li>
+  <li><strong>How you reached our website</strong> &mdash; if you come to us from
+      another website, we record which site it was, which of our pages you landed on,
+      and any campaign tags in the link.</li>
   <li><strong>Job applications</strong> &mdash; if you apply through our careers page,
       the details, resume and cover letter you submit.</li>
   <li><strong>Customer lists for win-back campaigns</strong> &mdash; names, phone
