@@ -84,7 +84,7 @@ ok(home.includes("Organization") && home.includes("WebSite"),
 
 /* The trades pages are the commercial ones; a Service makes them eligible
    for a richer result than a plain blue link. */
-for (const s of ["home-services", "home-services/plumbing", "restaurants", "salons", "professional-services", "personal-line"]) {
+for (const s of ["home-services", "home-services/plumbing", "wedding-venues", "restaurants", "salons", "professional-services", "personal-line"]) {
   const t = crumbs.find(([u]) => u === `/${s}/`);
   ok(t && t[1].includes("Service"), `/${s}/ declares a Service`);
 }

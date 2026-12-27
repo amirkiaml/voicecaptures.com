@@ -69,11 +69,15 @@
   },
   "sectors/": {
     "date": "2026-12-27",
-    "hash": "28ff0a4f9222d0d9"
+    "hash": "db8ccfbe23f47111"
   },
   "terms/": {
     "date": "2026-12-14",
     "hash": "6152e32df6c99513"
+  },
+  "wedding-venues/": {
+    "date": "2026-12-27",
+    "hash": "79e13f7f20286a75"
   },
   "win-back/": {
     "date": "2026-12-21",

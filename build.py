@@ -79,7 +79,7 @@ def build_page(src: str, key: str, meta: dict) -> str:
 # to build.voicecaptures.com, and the old-address redirects were never in.
 SITEMAP_PATHS = (
     "", "pricing/", "sectors/", "clinics-and-dental/", "home-services/",
-    "home-services/plumbing/",
+    "home-services/plumbing/", "wedding-venues/",
     "restaurants/", "salons/", "professional-services/", "personal-line/",
     "persian/", "playground/", "faq/", "win-back/", "contact/", "reviews/",
     "about/", "careers/", "privacy/", "terms/", "caller-texts/")
