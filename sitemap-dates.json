@@ -1,11 +1,11 @@
 {
   "": {
     "date": "2026-12-27",
-    "hash": "1a26c7a4c3d1bc56"
+    "hash": "35a45c056bd4cab0"
   },
   "about/": {
-    "date": "2026-12-14",
-    "hash": "cd558f57cafc0acc"
+    "date": "2026-12-27",
+    "hash": "0eab99b37c9658b5"
   },
   "caller-texts/": {
     "date": "2026-12-14",
@@ -24,20 +24,20 @@
     "hash": "b746ec4d5e3007b2"
   },
   "faq/": {
-    "date": "2026-12-19",
-    "hash": "2166a8a08866e7a5"
+    "date": "2026-12-27",
+    "hash": "5dceb9fef7e47328"
   },
   "home-services/": {
-    "date": "2026-12-19",
-    "hash": "f317ebebffd365e3"
+    "date": "2026-12-27",
+    "hash": "00954a5e148e6832"
   },
   "persian/": {
     "date": "2026-12-14",
     "hash": "3212b8d3ca9381c1"
   },
   "personal-line/": {
-    "date": "2026-12-19",
-    "hash": "2c719b5585af6202"
+    "date": "2026-12-27",
+    "hash": "223e6fbcaadeea07"
   },
   "playground/": {
     "date": "2026-12-20",
@@ -52,20 +52,20 @@
     "hash": "dde8b20a7e41d415"
   },
   "professional-services/": {
-    "date": "2026-12-19",
-    "hash": "46c76df1b2bcd378"
+    "date": "2026-12-27",
+    "hash": "16ca744b7c997f7b"
   },
   "restaurants/": {
-    "date": "2026-12-19",
-    "hash": "b800fec30f91af36"
+    "date": "2026-12-27",
+    "hash": "b63e7ddec4cfdccc"
   },
   "salons/": {
-    "date": "2026-12-19",
-    "hash": "eb5c024767128e37"
+    "date": "2026-12-27",
+    "hash": "a0d50df9deb63d82"
   },
   "sectors/": {
-    "date": "2026-12-18",
-    "hash": "c718ef71e3746bbc"
+    "date": "2026-12-27",
+    "hash": "28ff0a4f9222d0d9"
   },
   "terms/": {
     "date": "2026-12-14",
