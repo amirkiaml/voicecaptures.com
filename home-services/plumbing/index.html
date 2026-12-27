@@ -1514,7 +1514,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .cl-nots strong{color:var(--ink)}
 .ported .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .ported .sx-inc-p{max-width:70ch}
-.ported .pl-audio{display:block; width:100%; max-width:560px; margin:18px 0 6px}
 .ported .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
   font:inherit; font-size:15px; line-height:1.6; color:var(--ink);
   background:#fff; border:1px solid var(--line); border-radius:12px}
@@ -1538,9 +1537,6 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .cl-q summary{cursor:pointer; font-weight:700; font-size:15.5px;
   color:var(--ink); list-style:none}
 .ported .cl-q summary::-webkit-details-marker{display:none}
-.ported .cl-q summary::after{content:"+"; float:right; color:var(--muted);
-  font-weight:600}
-.ported .cl-q[open] summary::after{content:"−"}
 .ported .cl-q p{margin:10px 0 2px; font-size:15.5px; line-height:1.6;
   color:var(--ink-2)}
 .ported .wb-art{display:block;margin-top:38px}
@@ -2376,12 +2372,33 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 <section id="sample-call">
   <div class="wrap">
     <h2 class="rv">Hear it take <span class="sx-em">a leak.</span></h2>
-    <p class="sx-inc-p">A call to our demo line, 75 seconds long. The business,
-    the caller and the address are invented; the conversation is a real recording.</p>
-    <audio class="pl-audio" controls preload="none" src="/sample-call.mp3"></audio>
-    <details class="cl-q">
-      <summary>Read the call</summary>
-      <ul class="cl-nots">
+    <p class="sx-inc-p" style="margin-bottom:28px">Press play and follow the
+    conversation, down to the message the owner gets.</p>
+    <div class="pc">
+      <div class="pc-top">
+        <div class="pc-who"><b>Maple Ridge Plumbing</b><span>Inbound call &middot; 1:15</span></div>
+        <audio id="pc-audio" controls preload="metadata" src="/sample-call.mp3"></audio>
+      </div>
+
+      <div class="pc-screen">
+        <div class="pc-bar">
+          <span class="pc-live"><i></i><b>On the call</b><em>Call recording</em></span>
+          <span class="pc-clock" id="pc-clock">0:00</span>
+        </div>
+        <ol class="pc-lines" id="pc-lines">
+          <li class="pc-hint">Press play to hear the call</li>
+          <li class="pc-sms" id="pc-sms">
+            <span class="pc-k">Text to the owner</span>
+            <p><b>Name:</b> Dave Morrison<br><b>Phone:</b> +1 647 &bull;&bull;&bull;-&bull;&bull;&bull;&bull;<br>
+            <b>Address:</b> 105 Maple Street<br><b>Request:</b> Water coming out from
+            under the kitchen sink, steady flow, unable to stop it.</p>
+          </li>
+        </ol>
+      </div>
+
+      <p class="fine pc-note">A real call to our demo line. The business, caller and address are invented. Lookup pauses were shortened and the number is masked. Calling back within 30 minutes is that demo business&rsquo;s promise; your line does not promise a time you have not given it. Texts are Canada only: in the US, the message reaches you by email.</p>
+    </div>
+    <noscript><ul class="cl-nots">
           <li><strong>Assistant:</strong> Maple Ridge Plumbing, this is Andy. What’s going on?</li>
           <li><strong>Caller:</strong> Oh yeah, hi — I’ve got water coming out from under my kitchen sink and I can’t get it to stop.</li>
           <li><strong>Assistant:</strong> That sounds urgent. Let me get the on-call tech on it right away. What’s the service address?</li>
@@ -2399,11 +2416,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           <li><strong>Assistant:</strong> All right, Dave — someone will call you within 30 minutes. I’ve sent you a text with the details. Call back if you haven’t heard anything. Hang in there.</li>
           <li><strong>Caller:</strong> Perfect, thanks.</li>
           <li><strong>Assistant:</strong> Thanks for calling. Have a good one.</li>
-      </ul>
-    </details>
-    <p class="fine" style="margin-top:14px">Lookup pauses were shortened. Calling
-    back within 30 minutes is that demo business&rsquo;s own promise; your line does
-    not promise a time you have not given it. Texts to callers are Canada only.</p>
+    </ul></noscript>
   </div>
 </section>
 
@@ -2891,6 +2904,95 @@ Not urgent, take a message:
   }, 4000);
 })();
 </script>
+<script>
+/* The sample call, with its transcript running in step with the audio.
+   Timings are the real ones from the recording. The whole transcript is
+   written into the page up front, so it reads as a transcript with no JS --
+   the script only dims the lines that have not been reached yet. */
+(function(){
+  var A = document.getElementById("pc-audio"),
+      L = document.getElementById("pc-lines"),
+      S = document.getElementById("pc-sms");
+  if (!A || !L) return;
+
+  var CONVO = [
+    [ 5.15,"agent","Maple Ridge Plumbing, this is Andy. What\u2019s going on?"],
+    [ 8.53,"caller","Oh yeah, hi \u2014 I\u2019ve got water coming out from under my kitchen sink and I can\u2019t get it to stop."],
+    [15.15,"agent","That sounds urgent. Let me get the on-call tech on it right away. What\u2019s the service address?"],
+    [20.27,"caller","It\u2019s 105 Maple Street."],
+    [25.03,"agent","Let me confirm that \u2014 105 Maple Street, is that correct?"],
+    [28.65,"caller","That\u2019s right."],
+    [31.40,"agent","Great, I\u2019ll get someone out there today. Could you tell me what\u2019s happening under the sink?"],
+    [36.53,"caller","Uh, there\u2019s just some water coming out. It\u2019s pretty steady. I can\u2019t stop it. I don\u2019t know what\u2019s happening."],
+    [42.90,"agent","Just a sec."],
+    [44.93,"agent","And who should they ask for when they arrive?"],
+    [48.80,"caller","It\u2019s Dave Morrison."],
+    [51.53,"agent","This\u2019ll just take a sec."],
+    [55.15,"agent","And is this the best number to text the details to? I have 647 \u2022\u2022\u2022-\u2022\u2022\u2022\u2022."],
+    [62.65,"caller","Yeah, that\u2019s right."],
+    [64.53,"agent","All right, Dave \u2014 someone will call you within 30 minutes. I\u2019ve sent you a text with the details. Call back if you haven\u2019t heard anything. Hang in there."],
+    [71.15,"caller","Perfect, thanks."],
+    [73.15,"agent","Thanks for calling. Have a good one."]
+  ];
+  var SMS_AT = 66.9;
+
+  var made = [];
+  CONVO.forEach(function(c){
+    var li = document.createElement("li");
+    li.className = "pc-l pc-" + c[1];
+    li.innerHTML = '<span class="pc-r">' + (c[1] === "agent" ? "Assistant" : "Caller") +
+                   '</span><span class="pc-t"></span>';
+    li.querySelector(".pc-t").textContent = c[2];
+    L.appendChild(li);
+    made.push(li);
+  });
+  /* The text goes where it happened in the call, not at the top of the list
+     where its markup happens to sit. */
+  if (S){
+    for (var k = 0; k < CONVO.length; k++){
+      if (CONVO[k][0] > SMS_AT){ L.insertBefore(S, made[k]); break; }
+    }
+  }
+  var items = L.querySelectorAll(".pc-l");
+  var screen = document.querySelector(".pc-screen");
+  var clock = document.getElementById("pc-clock");
+
+  function mmss(t){
+    t = Math.max(0, Math.floor(t));
+    return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2);
+  }
+  var shown = -2, smsShown = null;
+  function at(t){
+    var cur = -1;
+    for (var i = 0; i < CONVO.length; i++) if (t >= CONVO[i][0]) cur = i;
+    for (var j = 0; j < items.length; j++) items[j].classList.toggle("is-past", j <= cur);
+    if (S) S.classList.toggle("is-past", t >= SMS_AT);
+    if (clock) clock.textContent = mmss(t);
+    /* Only when the thread actually changed, and straight to the bottom. The
+       first attempt re-centred on every timeupdate -- four times a second,
+       each restarting a smooth scroll -- and crept under the reader. */
+    var smsOn = S ? S.classList.contains("is-past") : false;
+    if (cur !== shown || smsOn !== smsShown){
+      shown = cur; smsShown = smsOn;
+      L.scrollTop = L.scrollHeight;
+    }
+  }
+  /* The live dot is a lie while the audio is paused. */
+  var setLive = function(){ if (screen) screen.classList.toggle("is-playing", !A.paused); };
+  A.addEventListener("play",  setLive);
+  A.addEventListener("pause", setLive);
+  A.addEventListener("ended", setLive);
+  A.addEventListener("timeupdate", function(){ at(A.currentTime); });
+  A.addEventListener("seeked",     function(){ at(A.currentTime); });
+  A.addEventListener("ended",      function(){ at(1e9); });
+  /* Only now do the bubbles hide: with no JS the whole thread is simply there. */
+  L.classList.add("is-live");
+  if (screen) screen.classList.add("is-live");
+  setLive();
+  at(0);
+})();
+</script>
+
 <script>
 (function(){
   var b = document.getElementById("pl-copy"), r = document.getElementById("pl-rule"),

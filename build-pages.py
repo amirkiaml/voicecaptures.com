@@ -856,7 +856,6 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots strong{color:var(--ink)}
 .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .sx-inc-p{max-width:70ch}
-.pl-audio{display:block; width:100%; max-width:560px; margin:18px 0 6px}
 .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
   font:inherit; font-size:15px; line-height:1.6; color:var(--ink);
   background:#fff; border:1px solid var(--line); border-radius:12px}
@@ -897,9 +896,6 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-q summary{cursor:pointer; font-weight:700; font-size:15.5px;
   color:var(--ink); list-style:none}
 .cl-q summary::-webkit-details-marker{display:none}
-.cl-q summary::after{content:"+"; float:right; color:var(--muted);
-  font-weight:600}
-.cl-q[open] summary::after{content:"−"}
 .cl-q p{margin:10px 0 2px; font-size:15.5px; line-height:1.6;
   color:var(--ink-2)}
 .wb-art{display:block;margin-top:38px}
@@ -4749,6 +4745,39 @@ PRICING_SCRIPT = """
 </script>
 """
 
+def _call_player(note: str) -> str:
+    """The sample call: player, and the thread PLAYGROUND_SCRIPT fills in."""
+    return f"""    <div class="pc">
+      <div class="pc-top">
+        <div class="pc-who"><b>Maple Ridge Plumbing</b><span>Inbound call &middot; 1:15</span></div>
+        <audio id="pc-audio" controls preload="metadata" src="/sample-call.mp3"></audio>
+      </div>
+
+      <div class="pc-screen">
+        <div class="pc-bar">
+          <span class="pc-live"><i></i><b>On the call</b><em>Call recording</em></span>
+          <span class="pc-clock" id="pc-clock">0:00</span>
+        </div>
+        <ol class="pc-lines" id="pc-lines">
+          <li class="pc-hint">Press play to hear the call</li>
+          <li class="pc-sms" id="pc-sms">
+            <span class="pc-k">Text to the owner</span>
+            <p><b>Name:</b> Dave Morrison<br><b>Phone:</b> +1 647 &bull;&bull;&bull;-&bull;&bull;&bull;&bull;<br>
+            <b>Address:</b> 105 Maple Street<br><b>Request:</b> Water coming out from
+            under the kitchen sink, steady flow, unable to stop it.</p>
+          </li>
+        </ol>
+      </div>
+
+      <p class="fine pc-note">{note}</p>
+    </div>"""
+
+
+PLAYGROUND_NOTE = (
+    "A real call to the demo line. The business, caller and address are "
+    "invented &mdash; the conversation is not. Lookup pauses were "
+    "shortened and the callback number is masked.")
+
 PLAYGROUND_BODY = f"""<section class="pr-hero">
   <div class="wrap">
     <div class="pg-hero">
@@ -4784,32 +4813,7 @@ PLAYGROUND_BODY = f"""<section class="pr-hero">
     <p class="pr-sub" style="text-align:center">A real call to this line, played back
     with the conversation as it happened and the text it sent at the end.</p>
 
-    <div class="pc">
-      <div class="pc-top">
-        <div class="pc-who"><b>Maple Ridge Plumbing</b><span>Inbound call &middot; 1:15</span></div>
-        <audio id="pc-audio" controls preload="metadata" src="/sample-call.mp3"></audio>
-      </div>
-
-      <div class="pc-screen">
-        <div class="pc-bar">
-          <span class="pc-live"><i></i><b>On the call</b><em>Call recording</em></span>
-          <span class="pc-clock" id="pc-clock">0:00</span>
-        </div>
-        <ol class="pc-lines" id="pc-lines">
-          <li class="pc-hint">Press play to hear the call</li>
-          <li class="pc-sms" id="pc-sms">
-            <span class="pc-k">Text to the owner</span>
-            <p><b>Name:</b> Dave Morrison<br><b>Phone:</b> +1 647 &bull;&bull;&bull;-&bull;&bull;&bull;&bull;<br>
-            <b>Address:</b> 105 Maple Street<br><b>Request:</b> Water coming out from
-            under the kitchen sink, steady flow, unable to stop it.</p>
-          </li>
-        </ol>
-      </div>
-
-      <p class="fine pc-note">A real call to the demo line. The business, caller and
-      address are invented &mdash; the conversation is not. Lookup pauses were
-      shortened and the callback number is masked.</p>
-    </div>
+{_call_player(PLAYGROUND_NOTE)}
   </div>
 </section>
 
@@ -5471,22 +5475,23 @@ Not urgent, take a message:
 
 _PB, _PT = MODULES["base"], _mod("live_transfer")
 
+PLUMBING_NOTE = (
+    "A real call to our demo line. The business, caller and address are "
+    "invented. Lookup pauses were shortened and the number is masked. Calling "
+    "back within 30 minutes is that demo business&rsquo;s promise; your line "
+    "does not promise a time you have not given it. Texts are Canada only: in "
+    "the US, the message reaches you by email.")
+
 PLUMBING_EXTRA = f"""
 <section id="sample-call">
   <div class="wrap">
     <h2 class="rv">Hear it take <span class="sx-em">a leak.</span></h2>
-    <p class="sx-inc-p">A call to our demo line, 75 seconds long. The business,
-    the caller and the address are invented; the conversation is a real recording.</p>
-    <audio class="pl-audio" controls preload="none" src="/sample-call.mp3"></audio>
-    <details class="cl-q">
-      <summary>Read the call</summary>
-      <ul class="cl-nots">
+    <p class="sx-inc-p" style="margin-bottom:28px">Press play and follow the
+    conversation, down to the message the owner gets.</p>
+{_call_player(PLUMBING_NOTE)}
+    <noscript><ul class="cl-nots">
 {_sample_call()}
-      </ul>
-    </details>
-    <p class="fine" style="margin-top:14px">Lookup pauses were shortened. Calling
-    back within 30 minutes is that demo business&rsquo;s own promise; your line does
-    not promise a time you have not given it. Texts to callers are Canada only.</p>
+    </ul></noscript>
   </div>
 </section>
 
@@ -5513,7 +5518,7 @@ PLUMBING_EXTRA = f"""
 </section>
 """
 
-PLUMBING_SCRIPT = """
+PLUMBING_SCRIPT = PLAYGROUND_SCRIPT + """
 <script>
 (function(){
   var b = document.getElementById("pl-copy"), r = document.getElementById("pl-rule"),
