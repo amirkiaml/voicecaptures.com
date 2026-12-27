@@ -55,22 +55,16 @@ for (const phrase of [
    trial lengths, annual wording or HST line belongs in this section. */
 console.log("\nNo receptionist pricing in the win-back section");
 const cat = JSON.parse(fs.readFileSync(path.join(root, "pricing/catalog.json"), "utf8"));
-const winbackPrices = new Set();
-for (const c of wb.columns) {
-  for (const m of `${c.price} ${c.price_suffix || ""}`.matchAll(/\$([0-9][0-9,.]*)/g)) {
-    winbackPrices.add(m[1]);
-  }
-}
-for (const m of flat.matchAll(/\$([0-9][0-9,.]*)/g)) {
-  ok(winbackPrices.has(m[1]),
-     `$${m[1]} in the section is a win-back price, not a plan price`);
-}
-/* Not "no plan price appears here": win-back's always-on fee is $99/mo and
-   Business Lite happens to be $99/mo too. The check above is the real one —
-   every dollar figure in this section must come from winback.json, whatever
-   the catalog happens to charge. */
+/* Win-back is quoted on a call: Amir, 27 December 2026. The page printed $2.50
+   a customer while /faq/ and /win-back/ both said it was quoted. */
+ok(!/\$\s?[0-9]/.test(flat), "no dollar figure in the section");
+ok(wb.columns.every(c => c.price === "Quoted on a call" && !c.price_suffix),
+   "all three ways to buy it say it is quoted on a call");
+for (const p of ["win-back/index.html", "faq/index.html"])
+  ok(/quote it on a 30-minute call/i.test(text(fs.readFileSync(path.join(root, p), "utf8"))),
+     `and /${p.split("/")[0]}/ says the same`);
 /* plans is keyed by plan since TorontoLeads #126, not a list. */
-ok(Object.keys(cat.plans).length > 0, "catalog read (the per-figure check above is the guard)");
+ok(Object.keys(cat.plans).length > 0, "catalog read");
 for (const word of ["2 months free", "HST", "free trial", "minutes a month"]) {
   ok(!flat.includes(word), `no "${word}" wording in the win-back section`);
 }

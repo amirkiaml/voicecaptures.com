@@ -2,7 +2,7 @@
   "owner": "Amir",
   "source_commit": "93ea2cc",
   "source": "build-pages.py, the #p-wb section of the pricing page, as shipped before the catalog rewrite",
-  "note_to_editors": "Win-back pricing. Separate from pricing/catalog.json and not touched by the Dashboard thread. The plans, packages, trials, minutes, annual toggle and HST wording in that catalog do NOT apply here. The compliance wording in `note` (consent, own past customers only, the free pilot terms) is not to be reworded without Amir.",
+  "note_to_editors": "Win-back pricing. Quoted on a call, with no public price: Amir, 27 Dec 2026. Separate from pricing/catalog.json and not touched by the Dashboard thread. The plans, packages, trials, minutes, annual toggle and HST wording in that catalog do NOT apply here. The compliance wording in `note` (consent, own past customers only, the free pilot terms) is not to be reworded without Amir.",
   "section_id": "p-wb",
   "heading_original": "Win-back campaigns",
   "heading": "Win-back: reach your past customers",
@@ -10,21 +10,21 @@
   "columns": [
     {
       "name": "One-time campaign",
-      "price": "$2.50",
-      "price_suffix": "per customer on your list",
-      "price_class": "pr-price",
+      "price": "Quoted on a call",
+      "price_suffix": null,
+      "price_class": "pr-price pr-price-q",
       "body": "A single push through a list you give us &mdash; seasonal maintenance, annual recalls, lapsed customers."
     },
     {
       "name": "Always-on",
-      "price": "$2.50",
-      "price_suffix": "per customer, + $99/mo",
-      "price_class": "pr-price",
+      "price": "Quoted on a call",
+      "price_suffix": null,
+      "price_class": "pr-price pr-price-q",
       "body": "Each customer called automatically when they come due, rather than in one batch."
     },
     {
       "name": "Build and own it",
-      "price": "Priced on a call",
+      "price": "Quoted on a call",
       "price_suffix": null,
       "price_class": "pr-price pr-price-q",
       "body": "We build the system and hand it over, running on phone and AI accounts you own. You pay the providers directly, at cost."
