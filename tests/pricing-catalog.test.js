@@ -245,6 +245,9 @@ for (const a of Object.values(cat.addons)) add(a.price_cad);
       const mp = (m.price_month || {})[cur];
       if (typeof mp === "number") add(base + mp);
     }
+    /* What /wedding-venues/ adds up: the line, booking and a knowledge base. */
+    const of = k => ((mc.modules || []).find(m => m.key === k) || { price_month: {} }).price_month[cur];
+    add(base + of("calendar_booking") + of("knowledge_base"));
   }
   /* What a pack costs a minute, which each pack card prints under its name.
      Worked out from the pack's own price and its minutes, so it cannot be a

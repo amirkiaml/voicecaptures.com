@@ -367,7 +367,7 @@ PRICING_CSS = """
    title, and were getting both: the right typeface inside a grey box. The
    typography is kept, the card is undone. Affects /demo/, /terms/ and
    /privacy/, which are the three headings built this way. */
-.ported h1 .pay, .ported h2 .pay{display:inline; width:auto; padding:0;
+.ported h1 .pay, .ported h2 .pay, .ported .tm-q .pay{display:inline; width:auto; padding:0;
   border:0; border-radius:0; background:none; box-shadow:none}
 
 /* ---- pricing: one grid, in the main page's system --------------------- */

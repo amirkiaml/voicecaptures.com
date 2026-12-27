@@ -80,7 +80,10 @@ console.log("The plumbing page");
 console.log("The wedding venue page");
 {
   const h = read("wedding-venues"), t = words(h);
-  const story = (x) => x.match(/<section class="tm" id="story">[\s\S]*?<\/section>/)[0];
+  /* Approved reviews join this section on the home page only. */
+  const bare = (x) => x.replace(/<!--testimonials:start-->[\s\S]*?<!--testimonials:end-->/g, "");
+  ok(!h.includes("testimonials:start"), "holds no approved reviews, which reviews-sync could not push here");
+  const story = (x) => bare(x).match(/<section class="tm" id="story">[\s\S]*?<\/section>/)[0];
   ok(story(h) === story(read("")), "carries the customer's words exactly as the home page does");
   const m = (k) => cat.modules.find(x => x.key === k), c = m("calendar_booking"), k = m("knowledge_base");
   ok(t.includes(`US$${cat.base.price + c.price + k.price} / CA$${cat.base.price_cad + c.price_cad + k.price_cad} a month, with ${cat.base.minutes + c.bonus_minutes + k.bonus_minutes} minutes`),

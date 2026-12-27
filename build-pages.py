@@ -5615,7 +5615,10 @@ PLUMBING_BODY = sector_page(
 # booking into its own system -- was connected by hand, and the page says so.
 
 def _venue_story() -> str:
-    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    # Approved reviews are injected into this section on the home page. They
+    # stay there: reviews-sync may push only the home and reviews pages, so a
+    # third page that moved with them would stop every sync.
+    home = testimonials.strip((ROOT / "index.html").read_text(encoding="utf-8"))
     m = re.search(r'<section class="tm" id="story">.*?</section>', home, re.S)
     assert m, "the customer story moved on the home page"
     return "\n" + m.group(0) + "\n"
@@ -5651,8 +5654,8 @@ VENUE_EXTRA = f"""
 VENUE_BODY = sector_page(
     "wedding-venues", "Wedding venues",
     "An AI receptionist", "for wedding venues.",
-    "Couples plan in the evening and at weekends, when your office is closed. "
-    "It answers their questions, books the tour, and sends you the details.",
+    "When a couple calls in the evening or on a weekend, it answers their "
+    "questions, books the tour and sends you the details.",
     [("Tours, booked on the call",
       "With calendar booking, it offers the times you have open and puts the "
       "tour in your Google Calendar."),
