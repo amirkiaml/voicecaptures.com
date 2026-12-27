@@ -18,7 +18,7 @@ Writes:
 Run it before every push. The root index.html is left untouched.
 """
 
-import os, re, pathlib, sys
+import re, pathlib, sys
 
 ROOT = pathlib.Path(__file__).parent
 SRC = ROOT / "index.html"
@@ -73,28 +73,25 @@ def build_page(src: str, key: str, meta: dict) -> str:
     return out
 
 
-def sitemap(slugs) -> str:
-    today = "2026-09-23"
-    urls = "".join(
-        f"\n  <url><loc>{SITE}/{s}</loc><lastmod>{today}</lastmod>"
-        f"<changefreq>monthly</changefreq><priority>{p}</priority></url>"
-        for s, p in [("", "1.0")] + [(f"{x}/", "0.9") for x in slugs]
-                     + [("pricing/", "0.9"), ("sectors/", "0.9"), ("clinics-and-dental/", "0.9"),
-                        ("home-services/", "0.9"), ("restaurants/", "0.9"),
-                        ("salons/", "0.9"), ("professional-services/", "0.9"),
-                        ("personal-line/", "0.9"),
-                        ("persian/", "0.9"),
-                        ("playground/", "0.8"), ("faq/", "0.8"),
-                        ("win-back/", "0.8"), ("contact/", "0.8"), ("reviews/", "0.7"),
-                        ("about/", "0.7"), ("careers/", "0.7"),
-                        ("privacy/", "0.3"), ("terms/", "0.3"),
-                        ("caller-texts/", "0.3")]
-        # /login is deliberately absent: it carries noindex, and asking a
-        # crawler to fetch a page we have told it to ignore is a contradiction
-        # that costs crawl budget and earns nothing. /demo/ left for the same
-        # reason the day it became a redirect to build.voicecaptures.com.
+# Every indexable page. /login is deliberately absent: it carries noindex, and
+# asking a crawler to fetch a page we have told it to ignore is a
+# contradiction. /demo/ left for the same reason the day it became a redirect
+# to build.voicecaptures.com, and the old-address redirects were never in.
+SITEMAP_PATHS = (
+    "", "pricing/", "sectors/", "clinics-and-dental/", "home-services/",
+    "restaurants/", "salons/", "professional-services/", "personal-line/",
+    "persian/", "playground/", "faq/", "win-back/", "contact/", "reviews/",
+    "about/", "careers/", "privacy/", "terms/", "caller-texts/")
 
-    )
+
+def sitemap(slugs) -> str:
+    """No priority or changefreq: Google ignores both."""
+    paths = [*SITEMAP_PATHS, *(f"{x}/" for x in slugs)]
+    when = sitemap_dates.dates(paths)
+    urls = "".join(
+        f"\n  <url><loc>{SITE}/{p}</loc>"
+        + (f"<lastmod>{when[p]}</lastmod>" if p in when else "") + "</url>"
+        for p in paths)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}\n</urlset>\n'
 
 
@@ -273,19 +270,10 @@ def stamp_assets() -> None:
     stamp.stamp_search_images(pages)
 
 
-# --------------------------------------------------- modular schema ----
-# index.html is hand-maintained, so its Organization schema cannot branch on
-# a build flag the way the generated pages do. These two rewrites do it at
-# build time, and only with MODULAR_PRICING on: with it off nothing here
-# runs and index.html is left exactly as committed.
-#
-# They are exact-match replacements that assert they matched once. If someone
-# reformats that JSON-LD, this fails loudly at build time rather than
-# silently leaving the home page saying Canada while the pricing page, the
-# sector pages and the waitlist all say Canada and the United States.
 import demo_gate
 import announcements
 import review_reward
+import sitemap_dates
 import billing_modular
 import dashboard_look
 import dashboard_modules
@@ -297,41 +285,6 @@ DEMO_HOST = re.search(
     r'^DEMO = "([^"]+)"',
     (ROOT / "build-pages.py").read_text(encoding="utf-8"),
     re.M).group(1)
-
-MODULAR_PRICING_ON = os.environ.get("MODULAR_PRICING", "").strip().lower() in (
-    "1", "true", "yes", "on")
-
-AREA_SWAPS = [
-    # the Organization
-    ('"areaServed": {"@type": "Country", "name": "Canada"},',
-     '"areaServed": [{"@type": "Country", "name": "Canada"}, '
-     '{"@type": "Country", "name": "United States"}],'),
-    # the sales contact point, which takes bare country codes
-    ('"areaServed": "CA",', '"areaServed": ["CA", "US"],'),
-]
-
-
-def apply_modular_schema(src: str) -> str:
-    """Widen the home page's areaServed to both countries. Flag-on only.
-
-    Idempotent: building twice with the flag on is an ordinary thing to do
-    (a preview branch carries the widened index.html and gets rebuilt), so a
-    value that is already widened is a success, not a failure. What stays an
-    error is finding neither form -- that means the JSON-LD was reformatted
-    and the swap would quietly do nothing, leaving the home page saying
-    Canada while every other surface says both countries.
-    """
-    for old, new in AREA_SWAPS:
-        if src.count(new) and not src.count(old):
-            continue                       # already widened by an earlier run
-        n = src.count(old)
-        if n != 1:
-            sys.exit(f"MODULAR_PRICING: expected exactly one {old!r} in "
-                     f"index.html, found {n}, and no widened form either. "
-                     "The schema was reformatted; update AREA_SWAPS in "
-                     "build.py to match.")
-        src = src.replace(old, new)
-    return src
 
 
 def main():
@@ -345,17 +298,9 @@ def main():
     check_words()
     check_control_chars()
 
-    # With the flag on the home page serves both countries, so index.html is
-    # rewritten on disk as well as in the pages built from it. Throw the
-    # preview away afterwards with `git checkout -- index.html`.
-    if MODULAR_PRICING_ON:
-        src = apply_modular_schema(src)
-        SRC.write_text(src, encoding="utf-8")
-        print("  index.html  (areaServed widened: MODULAR_PRICING on)")
-
-    # The demo gate, same arrangement: index.html is hand-maintained, so the
+    # The demo gate: index.html is hand-maintained, so the
     # block goes in at build time and only with the flag on. Idempotent, for
-    # the same reason the schema swap is -- a preview branch carries the
+    # an ordinary reason -- a preview branch carries the
     # patched file and gets rebuilt.
     if demo_gate.enabled():
         # Strip first: the block is replaced on every build, never appended

@@ -10,6 +10,7 @@
  * The JSON-LD checks are stricter, because invalid JSON-LD fails silently:
  * the page looks fine, the rich result never appears, and nothing tells you. */
 const fs = require("fs"), path = require("path"), assert = require("assert");
+const { execFileSync } = require("child_process");
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  ✓", m); };
 
@@ -21,7 +22,10 @@ const APP = ["admin", "dashboard", "login"];
 /* /fa/ is the noindex alias for /persian/. /demo/ became a redirect to
    build.voicecaptures.com on 18 December: it is noindex and carries no
    heading or description of its own on purpose. */
-const SKIP = [...APP, "fa", "demo"];
+/* Old addresses that forward to where the page lives now. */
+const MOVED = { "clinics-dental": "clinics-and-dental", "restaurants-cafes": "restaurants",
+                "other-businesses": "sectors", "personal": "personal-line" };
+const SKIP = [...APP, "fa", "demo", ...Object.keys(MOVED)];
 
 const dirs = fs.readdirSync(root).filter(d =>
   fs.existsSync(path.join(root, d, "index.html")) && !SKIP.includes(d));
@@ -83,11 +87,53 @@ for (const s of ["home-services", "restaurants", "salons", "professional-service
   ok(t && t[1].includes("Service"), `/${s}/ declares a Service`);
 }
 
-/* Schema must not claim a service area the site does not serve: the footer
-   sends people outside Canada to a waitlist. */
-const all = pages.map(([, f]) => read(f)).join("\n");
-ok(!/"areaServed"[^}]*United States|"areaServed"[^}]*"US"/.test(all),
-   "no page claims a service area the site sends to a waitlist");
+/* The two pages a searcher is most likely to meet say what this is, in the
+   words people search for. */
+ok(/AI Receptionist/.test(grab(read("index.html"), /<title>([\s\S]*?)<\/title>/)),
+   "the home page title names the category");
+{
+  const s = read("pricing/index.html");
+  const base = JSON.parse(execFileSync("python3",
+    ["-c", "import json, modules_data; print(json.dumps(modules_data.base()))"],
+    { cwd: root }).toString());
+  for (const [what, text] of [["title", grab(s, /<title>([\s\S]*?)<\/title>/)],
+       ["description", grab(s, /<meta name="description" content="([\s\S]*?)"/)]])
+    ok(text.includes("US$" + base.price) && text.includes("CA$" + base.price_cad),
+       `the pricing ${what} gives both prices, each with its currency`);
+}
+
+/* hreflang only counts when both pages carry the same set. */
+const alts = (f) => [...read(f).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)]
+  .map(m => m[1] + " " + m[2]).sort().join("\n");
+ok(alts("index.html").split("\n").length === 3 && alts("index.html") === alts("persian/index.html"),
+   "the home page and /persian/ name each other, with the same three links");
+
+/* Sold in Canada and the United States, and every page that says where says
+   both. The one exception is the job, which is for people in Canada. */
+{
+  const wrong = [];
+  for (const [slug, file] of pages)
+    for (const [, body] of read(file).matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g))
+      for (const o of [].concat(JSON.parse(body)))
+        if (o.areaServed && [].concat(o.areaServed).map(a => a.name).join() !== "Canada,United States")
+          wrong.push(`/${slug}`);
+  ok(wrong.length === 0, `areaServed is both countries wherever it appears (${wrong.join(", ") || "all"})`);
+}
+
+/* Old addresses forward, and stay out of the index and the sitemap. */
+const sitemap = read("sitemap.xml");
+for (const [from, to] of Object.entries(MOVED)) {
+  const s = read(from + "/index.html");
+  ok(s.includes(`url=/${to}/"`) && s.includes(`href="https://voicecaptures.com/${to}/"`)
+     && /content="noindex/.test(s) && fs.existsSync(path.join(root, to, "index.html"))
+     && !sitemap.includes(`/${from}/`), `/${from}/ forwards to /${to}/`);
+}
+{
+  const s = read("404.html");
+  ok(/content="noindex"/.test(s) && !/rel="canonical"/.test(s) && !/content="index,follow"/.test(s)
+     && ["/sectors/", "/pricing/", "/faq/"].every(u => s.includes(`<li><a href="${u}"`)),
+     "404.html is noindex, claims no address, and offers somewhere to go");
+}
 
 /* App pages stay out of the index. */
 for (const d of APP) {
