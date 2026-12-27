@@ -27,8 +27,10 @@ const MOVED = { "clinics-dental": "clinics-and-dental", "restaurants-cafes": "re
                 "other-businesses": "sectors", "personal": "personal-line" };
 const SKIP = [...APP, "fa", "demo", ...Object.keys(MOVED)];
 
-const dirs = fs.readdirSync(root).filter(d =>
-  fs.existsSync(path.join(root, d, "index.html")) && !SKIP.includes(d));
+const has = d => fs.existsSync(path.join(root, d, "index.html"));
+/* ...and the pages one level down, such as /home-services/plumbing/. */
+const dirs = fs.readdirSync(root).filter(d => has(d) && !SKIP.includes(d))
+  .flatMap(d => [d, ...fs.readdirSync(path.join(root, d)).map(x => `${d}/${x}`).filter(has)]);
 const pages = [["", "index.html"], ...dirs.map(d => [d, d + "/index.html"])];
 
 const grab = (s, re) => { const m = s.match(re); return m ? m[1].trim() : null; };
@@ -82,7 +84,7 @@ ok(home.includes("Organization") && home.includes("WebSite"),
 
 /* The trades pages are the commercial ones; a Service makes them eligible
    for a richer result than a plain blue link. */
-for (const s of ["home-services", "restaurants", "salons", "professional-services", "personal-line"]) {
+for (const s of ["home-services", "home-services/plumbing", "restaurants", "salons", "professional-services", "personal-line"]) {
   const t = crumbs.find(([u]) => u === `/${s}/`);
   ok(t && t[1].includes("Service"), `/${s}/ declares a Service`);
 }

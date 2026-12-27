@@ -856,6 +856,11 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots strong{color:var(--ink)}
 .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .sx-inc-p{max-width:70ch}
+.pl-audio{display:block; width:100%; max-width:560px; margin:18px 0 6px}
+.pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
+  font:inherit; font-size:15px; line-height:1.6; color:var(--ink);
+  background:#fff; border:1px solid var(--line); border-radius:12px}
+#pl-said{margin-left:10px}
 /* The built pages cap h1 at 46px and h2 at 30px, which suits a terms page
    and makes a landing page look like a memo. The home page runs to 60 and 40.
    These pages are landing pages, so they get the home page's scale back --
@@ -5275,7 +5280,9 @@ def included(adds) -> str:
 
 
 def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
-                hero_img, hero_alt, in_img, in_alt, adds):
+                hero_img, hero_alt, in_img, in_alt, adds, extra="", more=""):
+    """extra: whole sections between the cards and the limits. more: a line
+    under the cards, for a page that has a narrower one below it."""
     cards = "\n".join(f"""      <div class="card">
         <h3>{t}</h3>
         <p>{b}</p>
@@ -5306,11 +5313,11 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
     <h2 class="rv">What it <span class="sx-em">handles.</span></h2>
     <div class="cards rv">
 {cards}
-    </div>
+    </div>{more}
 {included(adds)}
   </div>
 </section>
-
+{extra}
 <section>
   <div class="wrap">
     <img class="cl-inline rv" src="/img/{in_img}.webp" {img_wh(in_img)}
@@ -5424,7 +5431,165 @@ TRADES_BODY = sector_page(
           ("knowledge_base",
            "Answers on prices, service area and what you do not take on."),
           ("caller_confirmation",
-           "Confirms the visit to the caller by text.")])
+           "Confirms the visit to the caller by text.")],
+    more="""
+    <p style="margin-top:20px"><a href="/home-services/plumbing/">Run a plumbing
+    business? Hear a sample call and see what it asks</a>.</p>""")
+
+
+# ---- plumbing, the first page under a trade -------------------------------
+# It has to earn its address: a call you can hear, the questions, a rule to
+# copy and what a plumber would pay. What it says the line does comes from the
+# self-serve live prompt: name, number and address read back; an emergency
+# marked urgent when the business says it handles them; danger sent to 911;
+# and never a word on how to shut anything off.
+
+def _sample_call() -> str:
+    """The playground call as plain text, read from the script that plays it
+    there so the two transcripts cannot differ."""
+    raw = re.findall(r'\[\s*[\d.]+,"(agent|caller)","(.*?)"\]', PLAYGROUND_SCRIPT)
+    assert len(raw) > 10, "the playground transcript moved"
+    who = {"agent": "Assistant", "caller": "Caller"}
+    return "\n".join(
+        f"          <li><strong>{who[w]}:</strong> {json.loads(chr(34) + t + chr(34))}</li>"
+        for w, t in raw)
+
+
+URGENT_RULE = """Urgent, put through or sent to me straight away:
+- Water coming in that the caller cannot stop
+- A burst pipe or a flooding basement
+- Sewage backing up into the home
+- No water in the whole house
+- No hot water, if someone there is elderly, ill or a newborn
+
+Not urgent, take a message:
+- Quotes and renovations
+- A dripping tap or a running toilet
+- A slow drain
+- Anything the caller says can wait until tomorrow"""
+
+_PB, _PT = MODULES["base"], _mod("live_transfer")
+
+PLUMBING_EXTRA = f"""
+<section id="sample-call">
+  <div class="wrap">
+    <h2 class="rv">Hear it take <span class="sx-em">a leak.</span></h2>
+    <p class="sx-inc-p">A call to our demo line, 75 seconds long. The business,
+    the caller and the address are invented; the conversation is a real recording.</p>
+    <audio class="pl-audio" controls preload="none" src="/sample-call.mp3"></audio>
+    <details class="cl-q">
+      <summary>Read the call</summary>
+      <ul class="cl-nots">
+{_sample_call()}
+      </ul>
+    </details>
+    <p class="fine" style="margin-top:14px">Lookup pauses were shortened. Calling
+    back within 30 minutes is that demo business&rsquo;s own promise; your line does
+    not promise a time you have not given it. Texts to callers are Canada only.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 class="rv">What it asks <span class="sx-em">every caller.</span></h2>
+    <ul class="cl-nots">
+      <li><strong>What is happening,</strong> in their words, so you know what to
+      load in the van.</li>
+      <li><strong>Where the job is,</strong> with the unit or buzzer number, read
+      back to them.</li>
+      <li><strong>Who to ask for</strong> when you get there.</li>
+      <li><strong>The number to call,</strong> read back to them. It can use the one
+      they are calling from.</li>
+    </ul>
+    <h3 class="sx-inc-h">An urgent-call rule you can copy</h3>
+    <p class="sx-inc-p">Decide this before your first call. Change the lines to suit
+    how you work, then put them on your website, which is what your assistant learns
+    from, or email them to <a href="mailto:{EMAIL}">{EMAIL}</a> when you sign up.</p>
+    <pre class="pl-rule" id="pl-rule" tabindex="0">{URGENT_RULE}</pre>
+    <button class="btn btn-ghost" type="button" id="pl-copy">Copy the rule</button>
+    <span class="fine" id="pl-said" role="status"></span>
+  </div>
+</section>
+"""
+
+PLUMBING_SCRIPT = """
+<script>
+(function(){
+  var b = document.getElementById("pl-copy"), r = document.getElementById("pl-rule"),
+      s = document.getElementById("pl-said");
+  if (!b || !r) return;
+  function pick(){
+    var g = window.getSelection(), n = document.createRange();
+    n.selectNodeContents(r); g.removeAllRanges(); g.addRange(n);
+    s.textContent = "Selected. Copy it from here.";
+  }
+  b.addEventListener("click", function(){
+    if (!navigator.clipboard) return pick();
+    navigator.clipboard.writeText(r.textContent).then(
+      function(){ s.textContent = "Copied."; }, pick);
+  });
+})();
+</script>
+"""
+
+PLUMBING_BODY = sector_page(
+    "plumbing", "Plumbing",
+    "An AI receptionist", "for plumbers.",
+    "It answers when you are under a sink or on another call. It finds out what "
+    "is leaking, where, and how bad it is, then sends you the job.",
+    [("The leak that cannot wait",
+      "Marked urgent when it matches the emergencies you handle. Add live "
+      "transfer and it can ring you while the caller is still there."),
+     ("The quote that can",
+      "Taken as a message with the address and the details, so you can call "
+      "back from the van."),
+     ("A second call during the first",
+      "Forward your number when you are busy, and the next caller gets an "
+      "answer instead of your voicemail."),
+     ("Nights and weekends",
+      "It answers at 2am. You choose which of those calls should wake you."),
+     ("Where you work, and what you charge",
+      "With a knowledge base it answers from your own service area, call-out "
+      "fee and list of jobs."),
+     ("Robocalls",
+      "Screened, so you do not climb out of a crawl space for one.")],
+    [("It does not tell callers how to shut off water or fix anything.",
+      "It takes the message and gets it to you. That advice is yours to give."),
+     ("It does not handle danger.",
+      "A smell of gas, or water near a live socket: it tells the caller to get "
+      "out and call 911 or their utility first."),
+     ("It does not quote a job.",
+      "It can repeat a fee you have given it. It does not estimate a repair.")]
+    + COMMON_NOTS,
+    [("What would one plumber pay?",
+      f"The line is {_both(_PB['price'], _PB['price_cad'])}. With live transfer, "
+      f"so urgent calls can ring you, it is "
+      f"{_both(_PB['price'] + _PT['price'], _PB['price_cad'] + _PT['price_cad'])}. "
+      f"That includes {_PB['minutes']} minutes of calls. The first "
+      f"{_PB['trial_days']} days are free."),
+     ("What if I do not pick up a transferred call?",
+      "The message is still taken and sent to you, by text in Canada and by "
+      "email in the US."),
+     ("Can it send jobs to whoever is on call?",
+      "Live transfer rings one mobile. If you rotate who is on call, ask us "
+      "on a call before you sign up."),
+     ("Does it work with Jobber, Housecall Pro or ServiceTitan?",
+      "It books into Google Calendar today. For anything else, ask on a call "
+      "and we will tell you what is possible."),
+     ("Do I have to change my number?",
+      "No. Keep it and forward it when you are busy, after hours or always, "
+      "with a short code we give you.")],
+    "sx-trades", "A plumber working on the pipes under a sink.",
+    "p-trades-hero", "A plumber working on the pipework under a sink.",
+    adds=[("live_transfer",
+           "Rings your mobile when a call is urgent."),
+          ("calendar_booking",
+           "Books the quote visit into Google Calendar during the call."),
+          ("knowledge_base",
+           "Answers on your service area, call-out fee and the jobs you take."),
+          ("missed_call_textback",
+           "Texts people who hang up before leaving a message.")],
+    extra=PLUMBING_EXTRA)
 
 
 FOOD_BODY = sector_page(
@@ -5790,10 +5955,16 @@ PAGES = [
      "services, restaurants, salons, professional services, and a personal "
      "line for one person.", SECTORS_BODY, REVEAL_SCRIPT),
 
-    ("home-services", "AI receptionist for plumbers, HVAC and trades | VoiceCaptures",
+    ("home-services", "AI receptionist for home services and trades | VoiceCaptures",
      "An AI receptionist for home services and trades. Answers while you are "
      "on a job, takes the address and the problem, flags emergencies, and "
      "books the visit.", TRADES_BODY, REVEAL_SCRIPT),
+
+    ("home-services/plumbing", "AI Receptionist for Plumbers: Hear a Call | VoiceCaptures",
+     "Hear an AI receptionist take a leak call, see what it asks, and copy an "
+     f"urgent-call rule. From US${_PB['price']:g} / CA${_PB['price_cad']:g} a month, "
+     f"with a {_PB['trial_days']}-day free trial.",
+     PLUMBING_BODY, REVEAL_SCRIPT + PLUMBING_SCRIPT),
 
     ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
      "An AI receptionist for restaurants, cafes and bars. Takes reservations, "
@@ -6078,6 +6249,7 @@ BREADCRUMB_NAME = {
     "sectors": "Sectors",
     "clinics-and-dental": "Clinics and dental",
     "home-services": "Home services",
+    "home-services/plumbing": "Plumbing",
     "restaurants": "Restaurants",
     "salons": "Salons",
     "professional-services": "Professional services",
@@ -6108,8 +6280,11 @@ def _crumb_ld(slug):
                       "item": url})
         pos += 1
     add("Home", "https://voicecaptures.com/")
-    if slug in UNDER_SECTORS:
+    parent = slug.rpartition("/")[0]
+    if slug in UNDER_SECTORS or parent in UNDER_SECTORS:
         add("Sectors", "https://voicecaptures.com/sectors/")
+    if parent:
+        add(BREADCRUMB_NAME[parent], f"https://voicecaptures.com/{parent}/")
     add(BREADCRUMB_NAME.get(slug, slug.replace("-", " ").capitalize()),
         f"https://voicecaptures.com/{slug}/")
     return {"@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -6139,6 +6314,7 @@ def _sector_ld(slug, name):
 
 SECTOR_SERVICE = {
     "home-services": "plumbers, HVAC and trades",
+    "home-services/plumbing": "plumbers",
     "restaurants": "restaurants and cafes",
     "salons": "salons and clinics",
     "professional-services": "lawyers, accountants and advisers",

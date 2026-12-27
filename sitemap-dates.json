@@ -29,7 +29,11 @@
   },
   "home-services/": {
     "date": "2026-12-27",
-    "hash": "00954a5e148e6832"
+    "hash": "f01bf9bafc05e927"
+  },
+  "home-services/plumbing/": {
+    "date": "2026-12-27",
+    "hash": "1b2b2be329bf897c"
   },
   "persian/": {
     "date": "2026-12-14",
