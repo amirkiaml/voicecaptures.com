@@ -269,7 +269,6 @@ for (const [key, n] of [["personal", 4], ["business_lite", 1], ["business_lite",
 /* Figures that are deliberately not plan pricing. Each one is listed with why,
  * so a new unexplained number on a page fails this test rather than sliding in. */
 const NOT_PLAN_PRICING = {
-  "2.50": "win-back: per customer called (a different product, with its own section on /pricing/ and its own page, governed by pricing/winback.json and tests/winback-snapshot.test.js)",
   "450.00": "home page ROI calculator: default average job value",
   "5670.00": "home page ROI calculator: the worked example it starts on",
   "1200.00": "home page stat: the top of the missed-service-call range",
