@@ -8,7 +8,7 @@
  *
  * Deliberately NOT here: anything that identifies the visitor. No email, no
  * phone, no name, no IP, no click or page-view log, no full referring URL --
- * only the referring site's hostname, because a full URL carries a path and a
+ * only the referring site's hostname and the one page of ours it led to, because a full URL carries a path and a
  * search query that can name a person. Values travel in plain sight, in link
  * hrefs and in one request body, so they are treated as untrusted text and
  * bounded in both length and character set before they are stored or echoed.
@@ -56,7 +56,21 @@
     if (!found.ref && document.referrer) {
       try {
         var host = new URL(document.referrer).hostname;
-        if (host && host !== window.location.hostname) found.ref = clean(host);
+        if (host && host !== window.location.hostname) {
+          found.ref = clean(host);
+          /* Someone sent by another site, with no campaign on the link: a
+             search result, mostly. Which of our pages they landed on is what
+             says whether that page earns its keep, so it goes in the one field
+             nothing else is using. A tagged link is left alone: utm_content
+             belongs to the ad there. Kept as page.home-services.plumbing. */
+          if (!found.utm_source && !found.utm_medium && !found.utm_campaign &&
+              !found.utm_content) {
+            var page = window.location.pathname
+              .replace(/index\.html$/, "").replace(/^\/+|\/+$/g, "")
+              .replace(/\/+/g, ".");
+            found.utm_content = clean("page." + (page || "home"));
+          }
+        }
       } catch (e) { /* an unparseable referrer is simply not a referral */ }
     }
     return found;

@@ -192,11 +192,28 @@ const hrefs = p => p.evaluate(() =>
   ctx = await browser.newContext();
   p = await ctx.newPage();
   await p.goto(`${base}/pricing/`, { referer: "https://news.ycombinator.com/item?id=42&user=amir" });
-  eq(await stored(p), { ref: "news.ycombinator.com" },
-     "ref falls back to the referring hostname");
+  eq(await stored(p), { utm_content: "page.pricing", ref: "news.ycombinator.com" },
+     "ref falls back to the referring hostname, with the page it led to");
   const hs = (await hrefs(p)).join(" ");
   ok(!/item|id=42|user=amir/.test(hs),
      "the referring URL's path and query never reach a link -- hostname only");
+  /* The landing page, first touch, on the links to signup. */
+  for (const [url, want] of [["/", "page.home"], ["/home-services/plumbing/", "page.home-services.plumbing"]]) {
+    await ctx.close();
+    ctx = await browser.newContext();
+    p = await ctx.newPage();
+    await p.goto(`${base}${url}`, { referer: "https://www.google.com/" });
+    await p.goto(`${base}/faq/`);
+    eq(await stored(p), { utm_content: want, ref: "www.google.com" }, `${url} from a search is ${want}, and stays so on the next page`);
+    ok((await hrefs(p)).some(h => /^\/demo\//.test(h) && h.includes(`utm_content=${want}`)), "...and goes along to the builder");
+  }
+  /* An ad's own tags are never mixed with it. */
+  await ctx.close();
+  ctx = await browser.newContext();
+  p = await ctx.newPage();
+  await p.goto(`${base}/pricing/?utm_source=google&utm_medium=cpc`, { referer: "https://www.google.com/" });
+  eq(await stored(p), { utm_source: "google", utm_medium: "cpc", ref: "www.google.com" },
+     "a tagged link keeps its own tags and gains no landing page");
   /* Our own pages linking to each other are not a referral. */
   await ctx.close();
   ctx = await browser.newContext();
