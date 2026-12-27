@@ -25,6 +25,12 @@ const root = path.join(__dirname, "..");
 const SCRIPT = path.join(root, "scripts", "catalog_sync.py");
 const COPY = path.join(root, "pricing", "modules-catalog.json");
 const saved = fs.readFileSync(COPY);
+/* Every built page quotes the catalog somewhere now, the sector pages
+   included, so all of them go back and not a list somebody has to remember. */
+const builtPages = new Map(cp.execFileSync("git", ["ls-files", "*.html"], { cwd: root, encoding: "utf8" })
+  .trim().split("\n").map(f => path.join(root, f)).filter(f => fs.existsSync(f))
+  .map(f => [f, fs.readFileSync(f)]));
+const putPagesBack = () => { for (const [f, bytes] of builtPages) fs.writeFileSync(f, bytes); };
 const committed = JSON.parse(saved.toString());
 
 function run(args, env = {}) {
@@ -308,9 +314,7 @@ console.log("An endpoint that is not there");
     /* The FAQ is built from the modules catalog too, since the plan grid went:
        it quotes the pack prices and the trial. Leaving it behind means the
        next test in the suite reads this test's fixture prices. */
-    cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html",
-                         "faq/index.html"],
-      { cwd: root });
+    putPagesBack();
     server.kill();
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(stateDir, { recursive: true, force: true });
@@ -323,8 +327,7 @@ console.log("An endpoint that is not there");
   /* The FAQ is built from the modules catalog too, since the plan grid went:
        it quotes the pack prices and the trial. Leaving it behind means the
        next test in the suite reads this test's fixture prices. */
-    cp.spawnSync("git", ["checkout", "--", "pricing/index.html", "persian/index.html",
-                         "faq/index.html"], { cwd: root });
+    putPagesBack();
   console.error(e);
   process.exit(1);
 });
