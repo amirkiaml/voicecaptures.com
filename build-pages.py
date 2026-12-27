@@ -854,6 +854,8 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots li::before{content:""; position:absolute; left:0; top:9px;
   width:7px; height:7px; border-radius:50%; background:var(--blue)}
 .cl-nots strong{color:var(--ink)}
+.sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
+.sx-inc-p{max-width:70ch}
 /* The built pages cap h1 at 46px and h2 at 30px, which suits a terms page
    and makes a landing page look like a memo. The home page runs to 60 and 40.
    These pages are landing pages, so they get the home page's scale back --
@@ -999,7 +1001,7 @@ ABOUT_BODY = f"""
     business's name, sounds like a person rather than a phone tree, and handles
     the call the way your front desk would: it works out what the caller needs,
     asks the qualifying questions that matter for your trade, books the
-    appointment straight into your real calendar, and texts you a summary of who
+    appointment straight into your real calendar, and sends you a summary of who
     called and what they wanted. If the caller asks for details by text, it sends
     them before hanging up.</p>
 
@@ -4545,20 +4547,20 @@ PRICING_BODY = _modular_body() if MODULAR_PRICING["enabled"] else _pricing_body(
 FAQ_GROUPS = [
     ("The basics", [
         ("Will it sound robotic?",
-         "It runs on current conversational voice models, and most callers do not "
-         "register that it is not a person. Call the live demo line on (647)&nbsp;692-1081 "
+         "It runs on current conversational voice models. Call the live demo line on (647)&nbsp;692-1081 "
          "and judge it yourself before you commit to anything."),
         ("Will my callers know it is an AI?",
          "It answers in your business&rsquo;s name and does not pretend to be a named "
          "employee. If a caller asks outright whether they are talking to a person, "
-         "it says plainly that it is an AI assistant."),
+         "it says plainly that it is an AI assistant. If you would rather it said so "
+         "at the start of every call, we set the greeting that way."),
         ("What if I already have a receptionist?",
          "It takes overflow and after-hours rather than replacing anyone. Your team "
          "keeps the calls they can reach, and nothing rings out when they cannot."),
         ("What happens when it cannot answer something?",
-         "It takes the caller&rsquo;s details, tells them you will call back, and texts you "
-         "the summary. For anything you set it to treat as urgent, it transfers to "
-         "you live instead."),
+         "It takes the caller&rsquo;s details, tells them you will call back, and sends you "
+         "the summary. With live transfer added, it puts the calls you mark as "
+         "urgent through to you instead."),
         ("What about my sector?",
          "Home services, restaurants and clinics are where we work today. The "
          "mechanics are the same anywhere the phone is how work arrives &mdash; someone "
@@ -4594,7 +4596,7 @@ FAQ_GROUPS = [
         ("What counts as a minute?",
          "Time the assistant spends on a live call, including transfers."),
         ("What if I go over?",
-         f"We text and email you at "
+         f"We let you know at "
          f"{pricing_data.CATALOG['alerts']['warn_pct']}% of your minutes, and "
          f"again at {pricing_data.CATALOG['alerts']['stop_pct']}%. More minutes "
          f"come in packs, bought from your dashboard: {_pack_phrases()}. "
@@ -5237,8 +5239,43 @@ CLINICS_BODY = CLINICS_BODY.replace("{CLINIC_QA}", "\n".join(
 # Unlike clinics, these can self-serve, so the first button on each is the
 # builder rather than a call.
 
+def _both(price, price_cad) -> str:
+    """Both currencies, US first: these pages have no currency switch."""
+    return f"US${price:g} / CA${price_cad:g} a month"
+
+
+def included(adds) -> str:
+    """What the line does on its own, and which parts of the page above are
+    add-ons, with the catalog's price for each.
+
+    The cards describe a line with everything on it. Without this a visitor
+    read "books the visit" beside a US$19 price and met the difference at
+    checkout."""
+    base = MODULES["base"]
+    rows = []
+    for key, why in adds:
+        m = _mod(key)
+        # No US price for something a US line cannot buy.
+        us = "US" in m["countries"]
+        price = (_both(m["price"], m["price_cad"]) if us
+                 else f"CA${m['price_cad']:g} a month")
+        rows.append(f"      <li><strong>{m['name']}, {price}.</strong> "
+                    f"{why}{'' if us else ' Canada only for now.'}</li>")
+    return f"""
+    <h3 class="sx-inc-h">What is included, and what you add</h3>
+    <p class="sx-inc-p">The line is {_both(base['price'], base['price_cad'])}
+    with {base['minutes']} minutes. It answers the calls you miss, screens spam
+    and sends you the message. The rest you add only if you need it, and
+    everything you add is in the {base['trial_days']}-day free trial.</p>
+    <ul class="cl-nots sx-inc">
+{chr(10).join(rows)}
+    </ul>
+    <p class="fine">Messages reach you by text or email in Canada, and by email
+    in the US. <a href="/pricing/">See every add-on and price</a>.</p>"""
+
+
 def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
-                hero_img, hero_alt, in_img, in_alt):
+                hero_img, hero_alt, in_img, in_alt, adds):
     cards = "\n".join(f"""      <div class="card">
         <h3>{t}</h3>
         <p>{b}</p>
@@ -5270,6 +5307,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
     <div class="cards rv">
 {cards}
     </div>
+{included(adds)}
   </div>
 </section>
 
@@ -5301,8 +5339,8 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
       </div>
       <div class="card">
         <h3>3. Read what it did</h3>
-        <p>Every call written down and sent to you, with the recording and
-        the transcript on your dashboard.</p>
+        <p>Every call written down and sent to you, with the transcript on your
+        dashboard. Add recordings if you want to keep the audio too.</p>
       </div>
     </div>
     <p class="btns-l rv" style="margin-top:26px">
@@ -5326,7 +5364,8 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
 
 COMMON_NOTS = [
     ("It never pretends to be a person.",
-     "Callers are told at the start that they are speaking to an assistant."),
+     "Asked, it says it is an AI assistant. If you would rather it said so at "
+     "the start of every call, we set the greeting that way."),
     ("It does not invent answers.",
      "If it was not told something about your business, it says so and takes a "
      "message rather than guessing."),
@@ -5343,8 +5382,8 @@ TRADES_BODY = sector_page(
     "It answers while you are on a job, takes the address and the problem, "
     "tells the caller when you can get there, and books it.",
     [("The calls you miss on a job",
-      "Most trades miss a third of their calls, and most callers ring the next "
-      "name on the list rather than leave a message."),
+      "In home services about 14% of calls go unanswered, by CallRail&rsquo;s "
+      "2025 count, and the next name on the list is one tap away."),
      ("The address and the problem",
       "What is wrong, where, how urgent, and whether there is water on the "
       "floor right now &mdash; written down before you call back."),
@@ -5377,7 +5416,15 @@ TRADES_BODY = sector_page(
       "If you tell it. It will say you do not cover somewhere rather than take "
       "a job you would have to turn down.")],
     "p-trades-hero", "A plumber working on the pipework under a sink.",
-    "p-trades-in", "An electrician testing a panel on a wall.")
+    "p-trades-in", "An electrician testing a panel on a wall.",
+    adds=[("calendar_booking",
+           "Books the visit while the caller is on the line."),
+          ("live_transfer",
+           "Puts the burst pipe through to you."),
+          ("knowledge_base",
+           "Answers on prices, service area and what you do not take on."),
+          ("caller_confirmation",
+           "Confirms the visit to the caller by text.")])
 
 
 FOOD_BODY = sector_page(
@@ -5418,7 +5465,13 @@ FOOD_BODY = sector_page(
      ("Can it answer in another language?",
       "Yes &mdash; tell us which on the call.")],
     "p-food-hero", "A barista making drinks behind a cafe counter.",
-    "p-food-in", "A bar counter with bottles and hanging lamps.")
+    "p-food-in", "A bar counter with bottles and hanging lamps.",
+    adds=[("knowledge_base",
+           "Answers on hours, parking, the patio and the menu."),
+          ("calendar_booking",
+           "Books the table into Google Calendar."),
+          ("live_transfer",
+           "Puts the private hire enquiry through to you.")])
 
 
 SALON_BODY = sector_page(
@@ -5426,7 +5479,7 @@ SALON_BODY = sector_page(
     "Your hands are busy.", "The phone is not.",
     "An AI receptionist for salons, barbers, spas and clinics of the lighter "
     "sort. It books, moves and cancels appointments while you are mid-colour, "
-    "and texts the client the confirmation.",
+    "and sends you a note of every call.",
     [("Bookings while you are with a client",
       "The call you cannot take with foils in your hands gets answered and "
       "booked anyway."),
@@ -5439,16 +5492,16 @@ SALON_BODY = sector_page(
      ("New clients",
       "Name, number, what they want and who they want it with, written down "
       "and sent to you."),
-     ("Confirmation texts",
-      "The client gets the time in writing, which is most of what stops a "
-      "no-show."),
+     ("Confirmations",
+      "In Canada, a client who says yes to it gets the time by text, so it is "
+      "in writing on their phone."),
      ("After hours",
       "Evening and Sunday calls booked for the week rather than lost.")],
     [("It does not promise a stylist is free without your calendar.",
       "Bookings come from real availability, not optimism.")] + COMMON_NOTS,
     [("Can it book with a specific stylist?",
-      "Yes, where you keep a calendar per person. Up to three on Business "
-      "Pro."),
+      "It books into one Google Calendar today. If you keep one per stylist, "
+      "ask us on a call before you sign up."),
      ("Will it handle deposits?",
       "No. It books the slot and tells the client you will take the deposit; "
       "it does not take payment."),
@@ -5458,7 +5511,13 @@ SALON_BODY = sector_page(
      ("Can it stop double bookings?",
       "It books into the calendar you use, so what is busy stays busy.")],
     "p-salon-hero", "Salon chairs in front of round mirrors on a dark wall.",
-    "p-salon-in", "A salon station with a mirror and shelves of products.")
+    "p-salon-in", "A salon station with a mirror and shelves of products.",
+    adds=[("calendar_booking",
+           "Books, moves and cancels while you are with a client."),
+          ("knowledge_base",
+           "Answers on services, prices and how long they take."),
+          ("caller_confirmation",
+           "Texts the client their time.")])
 
 
 PRO_BODY = sector_page(
@@ -5471,13 +5530,12 @@ PRO_BODY = sector_page(
       "What the matter is, when it happened, what they are looking for, and a "
       "number &mdash; before it reaches you."),
      ("Existing clients, routed",
-      "Put through to the person handling them, or taken as a message with the "
-      "file reference."),
+      "Put through to you, or taken as a message with the file reference."),
      ("Conflicts and intake",
       "It collects the names involved so you can run your own conflict check "
       "before anyone calls back."),
      ("Consultations booked",
-      "Straight into your calendar, with a confirmation to the caller."),
+      "Straight into your calendar, while the caller is still on the line."),
      ("Out of hours",
       "The enquiry that arrives at nine on a Sunday is answered and waiting on "
       "Monday, not lost."),
@@ -5499,17 +5557,26 @@ PRO_BODY = sector_page(
       "marketing. Our <a href=\"/privacy/\">Privacy Policy</a> sets out who "
       "handles what and for how long."),
      ("Can different people get different calls?",
-      "Yes. Route by practice area, by who the client already works with, or "
-      "by urgency.")],
+      "By urgency, yes: your rules decide what is put through and what is "
+      "taken as a message. Routing by practice area or by person is something "
+      "we set up with you, so ask on a call.")],
     "p-pro-hero", "A firm's meeting room, conference phone on the table.",
-    "p-pro-in", "Two colleagues going through a document at a desk.")
+    "p-pro-in", "Two colleagues going through a document at a desk.",
+    adds=[("calendar_booking",
+           "Books the consultation on the call."),
+          ("live_transfer",
+           "Puts the calls you choose through to you."),
+          ("knowledge_base",
+           "Answers on what you do, your fees and what you do not take on."),
+          ("history_90",
+           "Keeps the written record for 90 days instead of 14.")])
 
 
 ME_BODY = sector_page(
     "personal", "A line for one person",
     "Stop answering", "numbers you don't know.",
     "The Personal line. One number of your own that screens everything, "
-    "answers the calls worth answering, and texts you the message and the "
+    "answers the calls worth answering, and sends you the message and the "
     "caller's number. For freelancers, landlords, carers, anyone whose phone "
     "rings more than they would like.",
     [("Unknown numbers, screened",
@@ -5529,20 +5596,28 @@ ME_BODY = sector_page(
      ("Quiet when you need it",
       "Everything answered and written down while your phone stays silent.")],
     [("It does not pretend to be you.",
-      "It answers as your assistant, and says so.")] + COMMON_NOTS,
+      "It answers as your assistant, never as you.")] + COMMON_NOTS,
     [("Do I need a new phone number?",
       "No. You keep yours and forward it &mdash; your carrier does that with a "
       "short code we give you."),
      ("What does it cost?",
-      "See <a href=\"/pricing/\">pricing</a>. The Personal line is the "
-      "smallest plan, with a free trial first."),
+      f"{_both(MODULES['base']['price'], MODULES['base']['price_cad'])}, with "
+      f"{MODULES['base']['minutes']} minutes and a free trial first. "
+      f"<a href=\"/pricing/\">See pricing</a>."),
      ("Will people know it is an assistant?",
-      "Yes. It says so at the start of the call."),
+      "If they ask, it tells them it is an AI assistant. You can also have it "
+      "say so at the start of every call."),
      ("Can I still take calls myself?",
       "Of course. Forward only when you are busy or after hours, and answer "
       "whenever you want to.")],
     "p-me-hero", "A phone resting face up on a wooden table.",
-    "p-me-in", "A phone on a desk beside a laptop keyboard.")
+    "p-me-in", "A phone on a desk beside a laptop keyboard.",
+    adds=[("live_transfer",
+           "Puts the call you were waiting for through to you."),
+          ("calendar_booking",
+           "Books people into your calendar."),
+          ("audio_recordings",
+           "Keeps the audio, not only the transcript.")])
 
 
 SECTORS = [
@@ -5636,10 +5711,11 @@ SECTORS_BODY = f"""
       your area, your way of saying things.</li>
       <li><strong>It writes everything down.</strong> Who called, what they
       wanted, what happened, sent to whoever should see it.</li>
-      <li><strong>It books into your calendar.</strong> While the caller is
-      still on the line, with a confirmation text.</li>
-      <li><strong>It never pretends to be a person.</strong> Callers are told at
-      the start that they are speaking to an assistant.</li>
+      <li><strong>It can book into your calendar.</strong> Add calendar booking
+      and it is done while the caller is still on the line.</li>
+      <li><strong>It never pretends to be a person.</strong> Asked, it says it is
+      an AI assistant, and you can have it say so at the start of every
+      call.</li>
     </ul>
     <p class="btns-l rv" style="margin-top:26px">
       <a class="btn btn-primary" href="{DEMO}/?src=sectors">Build your assistant</a>
@@ -5726,8 +5802,8 @@ PAGES = [
 
     ("salons", "AI receptionist for salons and barbers | VoiceCaptures",
      "An AI receptionist for salons, barbers and spas. Books, moves and "
-     "cancels appointments while your hands are busy, and texts the client the "
-     "confirmation.", SALON_BODY, REVEAL_SCRIPT),
+     "cancels appointments while your hands are busy, and sends you a note of "
+     "every call.", SALON_BODY, REVEAL_SCRIPT),
 
     ("professional-services",
      "AI receptionist for law firms and professional services | VoiceCaptures",
@@ -5737,7 +5813,7 @@ PAGES = [
 
     ("personal-line", "A personal line that screens your calls | VoiceCaptures",
      "One number that screens unknown callers, stops scams and spam, answers "
-     "what matters and texts you the message and the number.",
+     "what matters and sends you the message and the number.",
      ME_BODY, REVEAL_SCRIPT),
 
     ("clinics-and-dental",

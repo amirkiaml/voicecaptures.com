@@ -1,0 +1,61 @@
+/* What the sector pages promise, against what a line actually does.
+ *   node tests/sector-claims.test.js
+ *
+ * People arrive on these pages from a search and may never see /pricing/. They
+ * used to present add-ons as standard, promise texts that US lines do not
+ * send, and say callers are told up front that it is an AI while the FAQ said
+ * they are told if they ask. Each of those is one answer now. */
+const fs = require("fs"), path = require("path"), assert = require("assert");
+const { execFileSync } = require("child_process");
+let pass = 0;
+const ok = (c, m) => { assert.ok(c, m); pass++; console.log("  \u2713", m); };
+const root = path.join(__dirname, "..");
+const read = (p) => fs.readFileSync(path.join(root, p, "index.html"), "utf8");
+const words = (s) => s.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ")
+  .replace(/<[^>]+>/g, " ").replace(/&rsquo;/g, "\u2019").replace(/\s+/g, " ");
+const cat = JSON.parse(execFileSync("python3", ["-c",
+  "import json, modules_data as m; print(json.dumps({'base': m.base(), 'modules': m.modules()}))"],
+  { cwd: root }).toString());
+
+const SECTORS = ["home-services", "restaurants", "salons", "professional-services", "personal-line"];
+const both = (x) => `US$${x.price} / CA$${x.price_cad} a month`;
+
+console.log("Add-ons are called add-ons, at the catalog's price");
+for (const s of SECTORS) {
+  const t = words(read(s));
+  ok(t.includes("What is included, and what you add") && t.includes(both(cat.base)),
+     `/${s}/ says what the line costs and includes`);
+  const block = t.slice(t.indexOf("What is included, and what you add"), t.indexOf("See every add-on and price"));
+  const named = cat.modules.filter(m => block.includes(m.name + ", "));
+  ok(named.length >= 3 && named.every(m => block.includes(`${m.name}, ${m.countries.includes("US") ? both(m) : `CA$${m.price_cad} a month`}.`)),
+     `...and prices ${named.length} add-ons as the catalog does`);
+  const ca = named.filter(m => !m.countries.includes("US"));
+  ok((block.match(/Canada only for now/g) || []).length === ca.length,
+     "...marking the ones not sold in the US, with no US price");
+}
+
+console.log("No texts promised to everyone");
+for (const s of ["", "about", "faq", "sectors", ...SECTORS]) {
+  const h = read(s);
+  const t = words(h) + " " + (h.match(/<meta name="description" content="([^"]*)"/) || [])[1];
+  ok(!/texts (you|the client their confirmation|the client the confirmation|the caller their)/i.test(t)
+     && !/with a confirmation text/i.test(t), `/${s} does not`);
+}
+
+console.log("One answer on saying it is an AI");
+for (const s of ["faq", "sectors", ...SECTORS]) {
+  const t = words(read(s));
+  ok(/AI assistant/.test(t) && /at the start of every call/.test(t),
+     `/${s}/ says it answers honestly when asked, and can say so up front`);
+  ok(!/told at the start that they are speaking|do not register|says so at the start of the call/.test(t),
+     "...and nothing that contradicts it");
+}
+
+console.log("One figure for missed calls, and no retired plans");
+ok(!/a third of their calls/.test(words(read("home-services"))) && /14% of calls/.test(words(read("home-services"))),
+   "home services uses the home page's 14%");
+ok(/Up to 85%/.test(words(read(""))), "the home page quotes CallRail's 'up to'");
+for (const s of SECTORS)
+  ok(!/Business (Lite|Pro)|smallest plan/.test(words(read(s))), `/${s}/ names no retired plan`);
+
+console.log(`\n${pass} checks passed`);
