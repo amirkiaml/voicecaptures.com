@@ -5291,6 +5291,9 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
     ques = "\n".join(
         f'      <details class="cl-q"><summary>{q}</summary><p>{a}</p></details>'
         for q, a in qa)
+    inline = in_img and f"""    <img class="cl-inline rv" src="/img/{in_img}.webp" {img_wh(in_img)}
+         loading="lazy" decoding="async" alt="{in_alt}">
+"""
     return f"""
 <div class="sx-page">
 
@@ -5320,9 +5323,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
 {extra}
 <section>
   <div class="wrap">
-    <img class="cl-inline rv" src="/img/{in_img}.webp" {img_wh(in_img)}
-         loading="lazy" decoding="async" alt="{in_alt}">
-    <h2 class="rv">What it <span class="sx-em">will not do.</span></h2>
+{inline}    <h2 class="rv">What it <span class="sx-em">will not do.</span></h2>
     <ul class="cl-nots rv">
 {limits}
     </ul>
@@ -5580,7 +5581,7 @@ PLUMBING_BODY = sector_page(
       "No. Keep it and forward it when you are busy, after hours or always, "
       "with a short code we give you.")],
     "sx-trades", "A plumber working on the pipes under a sink.",
-    "p-trades-hero", "A plumber working on the pipework under a sink.",
+    "", "",   # both plumbing photos are the same shoot: one is enough
     adds=[("live_transfer",
            "Rings your mobile when a call is urgent."),
           ("calendar_booking",
