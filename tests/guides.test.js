@@ -46,4 +46,15 @@ console.log("\nWhat an answering service costs");
   for (const host of ["patlive.com/pricing", "posh.com/en-ca", "smith.ai/pricing"])
     ok(h.includes(host), `links to ${host}`);
 }
+console.log("\nTax-season calls");
+{
+  const h = read("guides/tax-season-calls"), t = words(h);
+  const cat = JSON.parse(fs.readFileSync(path.join(root, "pricing/modules-catalog.json"), "utf8"));
+  const cal = cat.modules.find(m => m.key === "calendar_booking");
+  ok(t.includes(`US$${cat.base.price_month.USD + cal.price_month.USD} / CA$${cat.base.price_month.CAD + cal.price_month.CAD} a month for 20 calls`),
+     "the quiet month is the line plus calendar booking, from the catalog");
+  for (const host of ["www.canada.ca", "www.irs.gov"]) ok(h.includes(`href="https://${host}/`), `dates link to ${host}`);
+  ok(/does not give tax advice\. A tax question becomes a message for you/.test(t), "says what the assistant will not do");
+  ok(/id="pl-copy"/.test(h) && /navigator\.clipboard/.test(h), "the script can be copied");
+}
 console.log(`\n${pass} checks passed`);

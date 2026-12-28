@@ -874,6 +874,8 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .gd-table th, .gd-table td{padding:14px 16px; text-align:left; vertical-align:top;
   border-bottom:1px solid var(--line); color:var(--ink)}
 .gd-table td{font-weight:700; white-space:nowrap}
+.gd-table .gd-dates td{font-weight:400; white-space:normal}
+.gd-table .gd-dates tbody th{white-space:nowrap}
 .gd-table thead th{background:var(--bg-soft)}
 .gd-table tbody tr:last-child > *{border-bottom:0}
 .gd-table small{display:block; margin-top:2px; font-size:13px; font-weight:400; color:var(--muted)}
@@ -883,6 +885,7 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
   .sx-page .gd-table th, .sx-page .gd-table td{padding:11px 4px}
   .sx-page .gd-table tr > :first-child{width:33%; padding-left:10px}
   .sx-page .gd-table small{font-size:11px}
+  .sx-page .gd-table .gd-dates tr > :first-child{width:27%}
 }
 .gd-end{margin-top:44px; padding:26px; border-radius:18px; background:var(--f-blue)}
 .gd-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
@@ -5891,7 +5894,10 @@ PRO_BODY = sector_page(
           ("knowledge_base",
            "Answers on what you do, your fees and what you do not take on."),
           ("history_90",
-           "Keeps the written record for 90 days instead of 14.")])
+           "Keeps the written record for 90 days instead of 14.")],
+    more="""
+    <p style="margin-top:20px"><a href="/guides/tax-season-calls/">Run an accounting
+    firm? Read our plan for tax-season calls</a>.</p>""")
 
 
 ME_BODY = sector_page(
@@ -6178,7 +6184,8 @@ GUIDE_PAGES = [
      "Plain guides for owners who miss calls: what answering costs, what to do "
      "with urgent calls, and when a person beats an AI.",
      guides_index(), REVEAL_SCRIPT),
-    *((f"guides/{g['slug']}", g["title"], g["desc"], guide_page(g), REVEAL_SCRIPT)
+    *((f"guides/{g['slug']}", g["title"], g['desc'], guide_page(g),
+       REVEAL_SCRIPT + (COPY_SCRIPT if g.get("copy") else ""))
       for g in guides.GUIDES),
 ]
 
