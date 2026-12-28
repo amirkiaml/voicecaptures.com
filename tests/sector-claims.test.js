@@ -80,15 +80,13 @@ console.log("The plumbing page");
 console.log("The wedding venue page");
 {
   const h = read("wedding-venues"), t = words(h);
-  /* Approved reviews join this section on the home page only. */
-  const bare = (x) => x.replace(/<!--testimonials:start-->[\s\S]*?<!--testimonials:end-->/g, "");
-  ok(!h.includes("testimonials:start"), "holds no approved reviews, which reviews-sync could not push here");
-  const story = (x) => bare(x).match(/<section class="tm" id="story">[\s\S]*?<\/section>/)[0];
-  ok(story(h) === story(read("")), "carries the customer's words exactly as the home page does");
+  /* One testimonial on two pages reads as the only customer there is. */
+  ok(!/Slava|Over The Vines/.test(words(h.split("</header>")[1].split("<footer")[0])), "does not repeat the home page's testimonial");
+  ok((h.match(/src="\/img\/p-venue-/g) || []).length === 5, "shows five venue photographs");
   const m = (k) => cat.modules.find(x => x.key === k), c = m("calendar_booking"), k = m("knowledge_base");
   ok(t.includes(`US$${cat.base.price + c.price + k.price} / CA$${cat.base.price_cad + c.price_cad + k.price_cad} a month, with ${cat.base.minutes + c.bonus_minutes + k.bonus_minutes} minutes`),
      "adds up the line, booking and knowledge base from the catalog");
-  ok(/Connecting it is custom work/.test(t) && /does not hold a date or take a deposit/.test(t),
+  ok(/It is custom work/.test(t) && /does not hold a date or take a deposit/.test(t),
      "says a connection to a venue's own system is custom, and that no date is held");
   ok(read("sectors").includes('href="/wedding-venues/"'), "linked from sectors");
 }

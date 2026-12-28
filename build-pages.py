@@ -856,6 +856,8 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots strong{color:var(--ink)}
 .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .sx-inc-p{max-width:70ch}
+.vn-photos{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.6vw,20px)}
+.vn-photos img{display:block; width:100%; height:auto; border-radius:16px}
 .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
   font:inherit; font-size:15px; line-height:1.6; color:var(--ink);
   background:#fff; border:1px solid var(--line); border-radius:12px}
@@ -5287,8 +5289,8 @@ def included(adds) -> str:
 
 
 def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
-                hero_img, hero_alt, in_img, in_alt, adds, extra="", more="", proof=""):
-    """proof: a section straight after the hero. extra: whole sections between
+                hero_img, hero_alt, in_img, in_alt, adds, extra="", more=""):
+    """extra: whole sections between
     the cards and the limits. more: a line under the cards, for a page that has
     a narrower one below it."""
     cards = "\n".join(f"""      <div class="card">
@@ -5319,7 +5321,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
     </div>
 {hero}  </div>
 </section>
-{proof}
+
 <section class="alt">
   <div class="wrap">
     <h2 class="rv">What it <span class="sx-em">handles.</span></h2>
@@ -5609,20 +5611,9 @@ PLUMBING_BODY = sector_page(
 
 
 # ---- wedding venues --------------------------------------------------------
-# Built on the one venue that has said in public what the line does for it.
-# Its section is lifted from the home page, so his words cannot differ between
-# the two. What it has that a standard line does not -- checking dates and
-# booking into its own system -- was connected by hand, and the page says so.
-
-def _venue_story() -> str:
-    # Approved reviews are injected into this section on the home page. They
-    # stay there: reviews-sync may push only the home and reviews pages, so a
-    # third page that moved with them would stop every sync.
-    home = testimonials.strip((ROOT / "index.html").read_text(encoding="utf-8"))
-    m = re.search(r'<section class="tm" id="story">.*?</section>', home, re.S)
-    assert m, "the customer story moved on the home page"
-    return "\n" + m.group(0) + "\n"
-
+# Photographs carry this one. No testimonial: the home page has it, and the
+# same face on two pages reads as the only customer there is. Checking dates
+# and booking into a venue's own system is custom work, and the page says so.
 
 VENUE_LIST = """What couples ask. Write one line for each:
 - How many guests you hold, seated and standing
@@ -5639,8 +5630,22 @@ _VB, _VC, _VK = MODULES["base"], _mod("calendar_booking"), _mod("knowledge_base"
 _VSUM = [_VB[k] + _VC[k] + _VK[k] for k in ("price", "price_cad")]
 _VMIN = _VB["minutes"] + _VC["bonus_minutes"] + _VK["bonus_minutes"]
 
+VENUE_PHOTOS = [
+    ("p-venue-plate", "A place setting with a gold plate, a menu and candles."),
+    ("p-venue-flowers", "Candles and flowers on a table laid with food."),
+    ("p-venue-rose", "A red rose in a glass bottle on a reception table."),
+]
+
 VENUE_EXTRA = f"""
 <section>
+  <div class="wrap">
+    <div class="vn-photos">
+{chr(10).join(f'      <img src="/img/{n}.webp" {img_wh(n)} loading="lazy" decoding="async" alt="{a}">' for n, a in VENUE_PHOTOS)}
+    </div>
+  </div>
+</section>
+
+<section class="alt">
   <div class="wrap">
     <h2 class="rv">Get your answers <span class="sx-em">ready.</span></h2>
     <p class="sx-inc-p">Your assistant learns from your website. If the answers to
@@ -5678,7 +5683,7 @@ VENUE_BODY = sector_page(
      ("It does not quote a price you have not given it.",
       "It repeats your range and offers the tour.")] + COMMON_NOTS,
     [("Can it use our own booking system?",
-      "That is what Over The Vines has. Connecting it is custom work, so we "
+      "Yes, and we have done it for a venue already. It is custom work, so we "
       "look at your system on a call and quote it. Google Calendar needs no "
       "custom work."),
      ("What would a venue pay?",
@@ -5694,7 +5699,8 @@ VENUE_BODY = sector_page(
      ("Does it work for other events?",
       "Yes. Tell it about corporate events, parties or anything else you host, "
       "and what is different about each.")],
-    "", "", "", "",   # his photo is the picture on this page
+    "p-venue-hero", "Round tables laid for a wedding in a timber barn under string lights.",
+    "p-venue-in", "Chairs, flowers and an arch set out on grass for a ceremony at sunset.",
     adds=[("calendar_booking",
            "Books the tour into Google Calendar during the call."),
           ("knowledge_base",
@@ -5703,7 +5709,7 @@ VENUE_BODY = sector_page(
            "Puts a couple through when they ask for a person."),
           ("caller_confirmation",
            "Texts the couple their tour time.")],
-    extra=VENUE_EXTRA, proof=_venue_story())
+    extra=VENUE_EXTRA)
 
 
 FOOD_BODY = sector_page(
@@ -6085,7 +6091,8 @@ PAGES = [
 
     ("wedding-venues", "AI Receptionist for Wedding Venues: Tours Booked | VoiceCaptures",
      "An AI receptionist for wedding venues. It answers couples on evenings and "
-     "weekends and books tours. Read how a barn venue in Wisconsin uses it.",
+     "weekends, books tours and passes on the rest. "
+     f"Prices, and a {_VB['trial_days']}-day free trial.",
      VENUE_BODY, REVEAL_SCRIPT + COPY_SCRIPT),
 
     ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
