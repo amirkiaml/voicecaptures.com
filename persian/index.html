@@ -529,32 +529,27 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
 .mnav[hidden]{display:none}
 .mnav-in{max-width:var(--rail); margin:0 auto;
   padding:var(--s4) var(--s6) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
-.mnav-h{font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--muted); margin:var(--s6) 0 var(--s2)}
-.mnav-h:first-child{margin-top:0}
-
-/* Each destination is a row, not a word: a tinted icon tile, the name, and one
-   line saying what is behind it. A list of bare links makes the reader guess;
-   the description is the part that stops the guessing. */
-.mnav-a{display:flex; align-items:flex-start; gap:var(--s4);
-  padding:var(--s3) var(--s2); margin:0 calc(-1 * var(--s2));
-  min-height:56px; text-decoration:none; color:var(--ink);
-  border-radius:16px}
-.mnav-a:hover, .mnav-a:focus-visible{background:var(--bg-soft)}
-.mnav-a > i{flex:0 0 auto; width:44px; height:44px; border-radius:14px;
-  display:grid; place-items:center; background:var(--f-blue); color:var(--blue)}
-.mnav-a > i svg{width:21px; height:21px}
-.mnav-a b{display:block; font-size:16.5px; font-weight:700; line-height:22px}
-.mnav-a em{display:block; font-style:normal; margin-top:2px;
-  font-size:14px; line-height:20px; color:var(--muted)}
-/* One tint per group, so a section is recognisable before it is read. */
-.mnav-g2 .mnav-a > i{background:var(--f-wb); color:var(--wb)}
-.mnav-g3 .mnav-a > i{background:var(--f-cyan); color:var(--cyan)}
-.mnav-gs .mnav-a > i{background:var(--f-blue); color:var(--blue)}
+/* Words, not tiles. Sixteen rows of icon, name and description ran to two
+   screens; four lines fit on one, and the detail is a tap away. */
+.mnav .mnav-d{padding:0; border-bottom:1px solid var(--line)}
+.mnav .mnav-l > :last-child{border-bottom:0}
+.mnav-d > summary, .mnav-p{display:flex; align-items:center; justify-content:space-between;
+  min-height:60px; font-size:19px; font-weight:700; letter-spacing:-.01em;
+  color:var(--ink); text-decoration:none; cursor:pointer; list-style:none; padding:0}
+.mnav-p{border-bottom:1px solid var(--line)}
+.mnav-d > summary::-webkit-details-marker{display:none}
+/* The sheet's own +/- marker, twice over: see .tm-more. */
+.mnav-d > summary::before, .mnav-d[open] > summary::before{content:none}
+.mnav-d > summary svg{width:16px; height:16px; color:var(--muted); transition:transform .18s ease}
+.mnav-d[open] > summary svg{transform:rotate(180deg)}
+.mnav-d > a{display:flex; align-items:center; min-height:46px; padding-left:var(--s4);
+  font-size:16.5px; color:var(--ink-2); text-decoration:none}
+.mnav-d > a:last-child{margin-bottom:var(--s3)}
+.mnav-d > summary:hover, .mnav-p:hover, .mnav-d > a:hover{color:var(--blue)}
 
 /* The actions stay put while the list scrolls under them. */
 .mnav-foot{position:sticky; bottom:0; z-index:1;
-  display:flex; align-items:center; gap:var(--s4); margin:var(--s6) 0 0;
+  display:flex; align-items:center; gap:var(--s4); margin:0;
   padding:var(--s4) 0 calc(var(--s3) + env(safe-area-inset-bottom,0px));
   border-top:1px solid var(--line); background:#fff}
 .mnav-act{display:flex; flex-direction:column; align-items:center; gap:3px;
@@ -568,7 +563,7 @@ header{position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px so
 .mnav-foot .btn{flex:1 1 auto; min-width:0; white-space:nowrap; padding:0 16px}
 /* The floating Speak sphere is fixed to the viewport, so with the menu open it
    sat on top of these actions. It has nothing to do while the menu is up. */
-html.mnav-open .vc-bubble{display:none}
+html.mnav-open .vc-bubble, html.mnav-open .vb{display:none}
 
 /* ---- hero ---- */
 /* Sampled from the artwork: its top and side edges are #EFF4FE, so the field

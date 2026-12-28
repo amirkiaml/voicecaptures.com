@@ -169,7 +169,7 @@ def _promo_phrases() -> str:
 TERMS_RULES = pricing_data.CATALOG["rules"]
 
 ROOT = pathlib.Path(__file__).parent
-PRIVACY_UPDATED = "20 December 2026"
+PRIVACY_UPDATED = "27 December 2026"
 TERMS_UPDATED = "2 December 2026"
 # Its own date, because this page borrowed the terms' one and so moved whenever the terms
 # did. A "last updated" that changes while the words do not is the one thing a date like
@@ -856,6 +856,8 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots strong{color:var(--ink)}
 .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .sx-inc-p{max-width:70ch}
+.vn-photos{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.6vw,20px)}
+.vn-photos img{display:block; width:100%; height:auto; border-radius:16px}
 .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
   font:inherit; font-size:15px; line-height:1.6; color:var(--ink);
   background:#fff; border:1px solid var(--line); border-radius:12px}
@@ -1851,6 +1853,9 @@ assistant rather than a person.</p>
       you would like to book.</li>
   <li><strong>Contact form submissions</strong> &mdash; the name, email address, phone
       number and message you send us through a form on this website.</li>
+  <li><strong>How you reached our website</strong> &mdash; if you come to us from
+      another website, we record which site it was, which of our pages you landed on,
+      and any campaign tags in the link.</li>
   <li><strong>Job applications</strong> &mdash; if you apply through our careers page,
       the details, resume and cover letter you submit.</li>
   <li><strong>Customer lists for win-back campaigns</strong> &mdash; names, phone
@@ -5285,8 +5290,9 @@ def included(adds) -> str:
 
 def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
                 hero_img, hero_alt, in_img, in_alt, adds, extra="", more=""):
-    """extra: whole sections between the cards and the limits. more: a line
-    under the cards, for a page that has a narrower one below it."""
+    """extra: whole sections between
+    the cards and the limits. more: a line under the cards, for a page that has
+    a narrower one below it."""
     cards = "\n".join(f"""      <div class="card">
         <h3>{t}</h3>
         <p>{b}</p>
@@ -5295,6 +5301,9 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
     ques = "\n".join(
         f'      <details class="cl-q"><summary>{q}</summary><p>{a}</p></details>'
         for q, a in qa)
+    hero = hero_img and f"""    <img class="cl-art rv" src="/img/{hero_img}.webp" {img_wh(hero_img)}
+         loading="lazy" decoding="async" alt="{hero_alt}">
+"""
     inline = in_img and f"""    <img class="cl-inline rv" src="/img/{in_img}.webp" {img_wh(in_img)}
          loading="lazy" decoding="async" alt="{in_alt}">
 """
@@ -5310,9 +5319,7 @@ def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
       <a class="btn btn-primary btn-shine" href="{DEMO}/?src={key}">Build your assistant</a>
       <a class="btn btn-ghost" href="{CAL}" target="_blank" rel="noopener">Book a 30-minute call</a>
     </div>
-    <img class="cl-art rv" src="/img/{hero_img}.webp" {img_wh(hero_img)}
-         loading="lazy" decoding="async" alt="{hero_alt}">
-  </div>
+{hero}  </div>
 </section>
 
 <section class="alt">
@@ -5460,6 +5467,13 @@ def _sample_call() -> str:
         for w, t in raw)
 
 
+def _copy_box(text: str, button: str) -> str:
+    """Text to take away. COPY_SCRIPT works the button; one box to a page."""
+    return f"""<pre class="pl-rule" id="pl-rule" tabindex="0">{text}</pre>
+    <button class="btn btn-ghost" type="button" id="pl-copy">{button}</button>
+    <span class="fine" id="pl-said" role="status"></span>"""
+
+
 URGENT_RULE = """Urgent, put through or sent to me straight away:
 - Water coming in that the caller cannot stop
 - A burst pipe or a flooding basement
@@ -5511,14 +5525,12 @@ PLUMBING_EXTRA = f"""
     <p class="sx-inc-p">Decide this before your first call. Change the lines to suit
     how you work, then put them on your website, which is what your assistant learns
     from, or email them to <a href="mailto:{EMAIL}">{EMAIL}</a> when you sign up.</p>
-    <pre class="pl-rule" id="pl-rule" tabindex="0">{URGENT_RULE}</pre>
-    <button class="btn btn-ghost" type="button" id="pl-copy">Copy the rule</button>
-    <span class="fine" id="pl-said" role="status"></span>
+    {_copy_box(URGENT_RULE, "Copy the rule")}
   </div>
 </section>
 """
 
-PLUMBING_SCRIPT = PLAYGROUND_SCRIPT + """
+COPY_SCRIPT = """
 <script>
 (function(){
   var b = document.getElementById("pl-copy"), r = document.getElementById("pl-rule"),
@@ -5596,6 +5608,108 @@ PLUMBING_BODY = sector_page(
           ("missed_call_textback",
            "Texts people who hang up before leaving a message.")],
     extra=PLUMBING_EXTRA)
+
+
+# ---- wedding venues --------------------------------------------------------
+# Photographs carry this one. No testimonial: the home page has it, and the
+# same face on two pages reads as the only customer there is. Checking dates
+# and booking into a venue's own system is custom work, and the page says so.
+
+VENUE_LIST = """What couples ask. Write one line for each:
+- How many guests you hold, seated and standing
+- Your price range, and what it includes
+- Whether they can bring their own caterer
+- Your rules on alcohol
+- What happens if it rains
+- How long they have the venue, and when setup can start
+- Parking, places to stay nearby and wheelchair access
+- What the deposit is and how a date is held
+- When tours run and how long they take"""
+
+_VB, _VC, _VK = MODULES["base"], _mod("calendar_booking"), _mod("knowledge_base")
+_VSUM = [_VB[k] + _VC[k] + _VK[k] for k in ("price", "price_cad")]
+_VMIN = _VB["minutes"] + _VC["bonus_minutes"] + _VK["bonus_minutes"]
+
+VENUE_PHOTOS = [
+    ("p-venue-plate", "A place setting with a gold plate, a menu and candles."),
+    ("p-venue-flowers", "Candles and flowers on a table laid with food."),
+    ("p-venue-rose", "A red rose in a glass bottle on a reception table."),
+]
+
+VENUE_EXTRA = f"""
+<section>
+  <div class="wrap">
+    <div class="vn-photos">
+{chr(10).join(f'      <img src="/img/{n}.webp" {img_wh(n)} loading="lazy" decoding="async" alt="{a}">' for n, a in VENUE_PHOTOS)}
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 class="rv">Get your answers <span class="sx-em">ready.</span></h2>
+    <p class="sx-inc-p">Your assistant learns from your website. If the answers to
+    these are on it, couples get them on the phone too. If one is missing, the
+    assistant takes a message instead of guessing.</p>
+    {_copy_box(VENUE_LIST, "Copy the list")}
+  </div>
+</section>
+"""
+
+VENUE_BODY = sector_page(
+    "wedding-venues", "Wedding venues",
+    "An AI receptionist", "for wedding venues.",
+    "When a couple calls in the evening or on a weekend, it answers their "
+    "questions, books the tour and sends you the details.",
+    [("Tours, booked on the call",
+      "With calendar booking, it offers the times you have open and puts the "
+      "tour in your Google Calendar."),
+     ("Is our date free?",
+      "It takes the date and passes it to you. Connected to your own booking "
+      "system, it can check while they are on the line."),
+     ("The questions every couple asks",
+      "Guest numbers, catering, what is included. With a knowledge base it "
+      "answers from what you have told it."),
+     ("Someone who wants a person",
+      "Put through to you with live transfer, or taken as a message with their "
+      "name and number."),
+     ("Calls during an event",
+      "Forward your number on a wedding day and nobody has to leave the room "
+      "to answer it."),
+     ("Sales calls and robocalls",
+      "Screened, so what reaches you is couples.")],
+    [("It does not hold a date or take a deposit.",
+      "It books the tour. The date and the money stay with you."),
+     ("It does not quote a price you have not given it.",
+      "It repeats your range and offers the tour.")] + COMMON_NOTS,
+    [("Can it use our own booking system?",
+      "Yes, and we have done it for a venue already. It is custom work, so we "
+      "look at your system on a call and quote it. Google Calendar needs no "
+      "custom work."),
+     ("What would a venue pay?",
+      f"The line with calendar booking and a knowledge base is "
+      f"{_both(*_VSUM)}, with {_VMIN} minutes of calls. The first "
+      f"{_VB['trial_days']} days are free. A connection to your own system is "
+      f"quoted separately."),
+     ("Can we use it only when the office is closed?",
+      "Yes. Forward your number after hours, when you are busy, or always. "
+      "Your number stays the same."),
+     ("Can it text couples the details?",
+      "In Canada, if they say yes to it on the call. Not in the US yet."),
+     ("Does it work for other events?",
+      "Yes. Tell it about corporate events, parties or anything else you host, "
+      "and what is different about each.")],
+    "p-venue-hero", "Round tables laid for a wedding in a timber barn under string lights.",
+    "p-venue-in", "Chairs, flowers and an arch set out on grass for a ceremony at sunset.",
+    adds=[("calendar_booking",
+           "Books the tour into Google Calendar during the call."),
+          ("knowledge_base",
+           "Answers on capacity, catering, prices and your rules."),
+          ("live_transfer",
+           "Puts a couple through when they ask for a person."),
+          ("caller_confirmation",
+           "Texts the couple their tour time.")],
+    extra=VENUE_EXTRA)
 
 
 FOOD_BODY = sector_page(
@@ -5867,7 +5981,10 @@ SECTORS_BODY = f"""
     <div class="sx-grid">
 {{SECTOR_CARDS}}
     </div>
-    <p class="fine rv" style="margin-top:22px">Not listed? It is almost
+    <p class="rv" style="margin-top:22px">Also:
+    <a href="/wedding-venues/">wedding venues</a> and
+    <a href="/home-services/plumbing/">plumbers</a>.</p>
+    <p class="fine rv" style="margin-top:8px">Not listed? It is almost
     certainly still a fit &mdash; the work is the same shape. Email
     <a href="mailto:{EMAIL}">{EMAIL}</a> and we will tell you honestly if it is
     not.</p>
@@ -5970,7 +6087,13 @@ PAGES = [
      "Hear an AI receptionist answer a leak call, see what it asks, and copy an "
      f"urgent-call rule. From US${_PB['price']:g} / CA${_PB['price_cad']:g} a month, "
      f"with a {_PB['trial_days']}-day free trial.",
-     PLUMBING_BODY, REVEAL_SCRIPT + PLUMBING_SCRIPT),
+     PLUMBING_BODY, REVEAL_SCRIPT + PLAYGROUND_SCRIPT + COPY_SCRIPT),
+
+    ("wedding-venues", "AI Receptionist for Wedding Venues: Tours Booked | VoiceCaptures",
+     "An AI receptionist for wedding venues. It answers couples on evenings and "
+     "weekends, books tours and passes on the rest. "
+     f"Prices, and a {_VB['trial_days']}-day free trial.",
+     VENUE_BODY, REVEAL_SCRIPT + COPY_SCRIPT),
 
     ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
      "An AI receptionist for restaurants, cafes and bars. Takes reservations, "
@@ -6256,6 +6379,7 @@ BREADCRUMB_NAME = {
     "clinics-and-dental": "Clinics and dental",
     "home-services": "Home services",
     "home-services/plumbing": "Plumbing",
+    "wedding-venues": "Wedding venues",
     "restaurants": "Restaurants",
     "salons": "Salons",
     "professional-services": "Professional services",
@@ -6274,7 +6398,7 @@ BREADCRUMB_NAME = {
 }
 
 # These five sit under /sectors/, so their trail has a middle step.
-UNDER_SECTORS = ("clinics-and-dental", "home-services", "restaurants",
+UNDER_SECTORS = ("clinics-and-dental", "home-services", "wedding-venues", "restaurants",
                  "salons", "professional-services", "personal-line")
 
 
@@ -6321,6 +6445,7 @@ def _sector_ld(slug, name):
 SECTOR_SERVICE = {
     "home-services": "plumbers, HVAC and trades",
     "home-services/plumbing": "plumbers",
+    "wedding-venues": "wedding venues",
     "restaurants": "restaurants and cafes",
     "salons": "salons and clinics",
     "professional-services": "lawyers, accountants and advisers",

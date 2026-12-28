@@ -17,7 +17,7 @@ const cat = JSON.parse(execFileSync("python3", ["-c",
   "import json, modules_data as m; print(json.dumps({'base': m.base(), 'modules': m.modules()}))"],
   { cwd: root }).toString());
 
-const SECTORS = ["home-services", "home-services/plumbing", "restaurants", "salons", "professional-services", "personal-line"];
+const SECTORS = ["home-services", "home-services/plumbing", "wedding-venues", "restaurants", "salons", "professional-services", "personal-line"];
 const both = (x) => `US$${x.price} / CA$${x.price_cad} a month`;
 
 console.log("Add-ons are called add-ons, at the catalog's price");
@@ -75,6 +75,20 @@ console.log("The plumbing page");
   ok(fs.existsSync(path.join(root, "sample-call.mp3")) && h.includes('src="/sample-call.mp3"'), "and the recording is there");
   ok(read("home-services").includes('href="/home-services/plumbing/"') && /home-services\/plumbing\//.test(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8")),
      "linked from home services and in the sitemap");
+}
+
+console.log("The wedding venue page");
+{
+  const h = read("wedding-venues"), t = words(h);
+  /* One testimonial on two pages reads as the only customer there is. */
+  ok(!/Slava|Over The Vines/.test(words(h.split("</header>")[1].split("<footer")[0])), "does not repeat the home page's testimonial");
+  ok((h.match(/src="\/img\/p-venue-/g) || []).length === 5, "shows five venue photographs");
+  const m = (k) => cat.modules.find(x => x.key === k), c = m("calendar_booking"), k = m("knowledge_base");
+  ok(t.includes(`US$${cat.base.price + c.price + k.price} / CA$${cat.base.price_cad + c.price_cad + k.price_cad} a month, with ${cat.base.minutes + c.bonus_minutes + k.bonus_minutes} minutes`),
+     "adds up the line, booking and knowledge base from the catalog");
+  ok(/It is custom work/.test(t) && /does not hold a date or take a deposit/.test(t),
+     "says a connection to a venue's own system is custom, and that no date is held");
+  ok(read("sectors").includes('href="/wedding-venues/"'), "linked from sectors");
 }
 
 console.log(`\n${pass} checks passed`);

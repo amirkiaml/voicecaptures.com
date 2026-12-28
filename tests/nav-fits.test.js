@@ -61,6 +61,26 @@ const PAGES = ["/", "/clinics-and-dental/", "/pricing/", "/faq/", "/win-back/"];
     }
   }
 
+  /* The phone menu: four lines, one open at a time, nothing sitting on it. */
+  console.log("\nThe phone menu");
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(base + "/");
+    await p.click("#burger");
+    ok(await p.locator(".mnav-l > *").count() === 4 && await p.locator(".mnav-d[open]").count() === 0,
+       "opens as four lines, all closed");
+    const fits = await p.evaluate(() => { const m = document.getElementById("mnav"); return m.scrollHeight <= m.clientHeight + 1; });
+    ok(fits, "which fit a phone without scrolling");
+    await p.locator(".mnav-d summary", { hasText: "Sectors" }).click();
+    await p.locator(".mnav-d summary", { hasText: "Company" }).click();
+    ok(await p.locator(".mnav-d[open]").count() === 1, "opening one closes the last");
+    ok(await p.locator(".mnav-l a").count() <= 16, "and trade pages past the first six stay on /sectors/");
+    ok(await p.evaluate(() => [...document.querySelectorAll(".vb, .vc-bubble")]
+         .every(e => getComputedStyle(e).display === "none")), "no bubble covers it");
+    await ctx.close();
+  }
+
   await browser.close();
   server.close();
   console.log(`\n${pass} checks passed`);
