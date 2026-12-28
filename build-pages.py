@@ -18,6 +18,7 @@ import os
 
 import demo_gate
 import modules_data
+import guide_content as guides
 import testimonials
 import pathlib
 import re
@@ -856,6 +857,41 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .cl-nots strong{color:var(--ink)}
 .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .sx-inc-p{max-width:70ch}
+.eyebrow a{color:inherit; text-decoration:none}
+.eyebrow a:hover{text-decoration:underline}
+.gd-by{margin-top:14px}
+.gd-sec{padding-top:0}
+.gd{max-width:44rem; margin:0 auto; font-size:17.5px; line-height:1.7; color:var(--ink-2)}
+.sx-page .gd h2{margin:44px 0 12px; font-size:clamp(24px,2.6vw,30px); line-height:1.25; color:var(--ink)}
+.gd p{margin:0 0 16px}
+.gd ul, .gd ol{margin:0 0 16px; padding-left:22px}
+.gd li{margin:0 0 10px}
+.gd strong{color:var(--ink)}
+.gd a:not(.btn){color:var(--blue); text-decoration:underline; text-underline-offset:3px}
+.gd .gd-lead{font-size:20px; line-height:1.6; color:var(--ink)}
+.gd-table{overflow-x:auto; margin:22px 0 14px; border:1px solid var(--line); border-radius:14px}
+.gd-table table{width:100%; border-collapse:collapse; font-size:16px; line-height:1.4}
+.gd-table th, .gd-table td{padding:14px 16px; text-align:left; vertical-align:top;
+  border-bottom:1px solid var(--line); color:var(--ink)}
+.gd-table td{font-weight:700; white-space:nowrap}
+.gd-table thead th{background:var(--bg-soft)}
+.gd-table tbody tr:last-child > *{border-bottom:0}
+.gd-table small{display:block; margin-top:2px; font-size:13px; font-weight:400; color:var(--muted)}
+.gd-table .gd-us > *{background:var(--f-blue)}
+@media(max-width:560px){
+  .gd-table table{font-size:14px}
+  .gd-table th, .gd-table td{padding:11px 7px}
+  .gd-table tr > :first-child{padding-left:12px}
+  .gd-table small{font-size:11.5px}
+}
+.gd-end{margin-top:44px; padding:26px; border-radius:18px; background:var(--f-blue)}
+.gd-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
+  gap:28px; margin-top:36px}
+.gd-card{display:block; text-decoration:none; color:var(--ink)}
+.gd-card img{display:block; width:100%; height:auto; border-radius:16px}
+.sx-page .gd-card h2{margin:16px 0 6px; font-size:21px; line-height:1.3}
+.gd-card p{margin:0; color:var(--ink-2)}
+.gd-card:hover h2{color:var(--blue)}
 .vn-photos{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.6vw,20px)}
 .vn-photos img{display:block; width:100%; height:auto; border-radius:16px}
 .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
@@ -5285,7 +5321,8 @@ def included(adds) -> str:
 {chr(10).join(rows)}
     </ul>
     <p class="fine">Messages reach you by text or email in Canada, and by email
-    in the US. <a href="/pricing/">See every add-on and price</a>.</p>"""
+    in the US. <a href="/pricing/">See every add-on and price</a>,
+    or <a href="/guides/answering-service-cost/">what an answering service costs</a>.</p>"""
 
 
 def sector_page(key, eyebrow, h1_a, h1_b, lede, handles, nots, qa,
@@ -6068,7 +6105,85 @@ REVEAL_SCRIPT = """<script>
 # before the first review does and says so rather than 404ing.
 REVIEWS_BODY = testimonials.page_body()
 
+# ---- guides ----------------------------------------------------------------
+_SPARK = ('<svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+          '<path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5 9.8 12.2 3.5 10l6.3-1.7z"/></svg>')
+
+
+def guide_page(g) -> str:
+    a, b = g["h1"]
+    return f"""
+<div class="sx-page">
+<article>
+<section class="cl-hero">
+  <div class="wrap">
+    <p class="eyebrow">{_SPARK}<a href="/guides/">Guides</a></p>
+    <h1>{a}<br><span class="sx-em">{b}</span></h1>
+    <p class="fine gd-by">By VoiceCaptures. Published {g["shown"]}.</p>
+    <img class="cl-art" src="/img/{g["img"]}.webp" {img_wh(g["img"])}
+         decoding="async" alt="{g["alt"]}">
+  </div>
+</section>
+<section class="gd-sec">
+  <div class="wrap"><div class="gd">
+{g["body"]()}
+    <div class="gd-end">
+      <p><strong>Hear one answer as your business.</strong> It reads your website and
+      takes about ten minutes. You pay nothing to try it.</p>
+      <a class="btn btn-primary" href="{DEMO}/?src=guide-{g["slug"]}">Build your assistant</a>
+    </div>
+  </div></div>
+</section>
+</article>
+</div>
+"""
+
+
+def guides_index() -> str:
+    cards = "\n".join(f"""      <a class="gd-card" href="/guides/{g["slug"]}/">
+        <img src="/img/{g["img"]}.webp" {img_wh(g["img"])} loading="lazy" decoding="async" alt="">
+        <h2>{g["name"]}</h2>
+        <p>{g["card"]}</p>
+      </a>""" for g in guides.GUIDES)
+    return f"""
+<div class="sx-page">
+<section class="cl-hero">
+  <div class="wrap">
+    <p class="eyebrow">{_SPARK}Guides</p>
+    <h1>Straight answers<br><span class="sx-em">about answering the phone.</span></h1>
+    <p class="lede">For owners who miss calls and want to know what to do about it.
+    Real prices, sources you can check, and the cases where you do not need us.</p>
+    <div class="gd-cards">
+{cards}
+    </div>
+  </div>
+</section>
+</div>
+"""
+
+
+def _guide_ld(g):
+    url = f"https://voicecaptures.com/guides/{g['slug']}/"
+    org = {"@type": "Organization", "name": "VoiceCaptures",
+           "url": "https://voicecaptures.com/"}
+    return _ld({"@context": "https://schema.org", "@type": "Article",
+                "headline": g["name"], "description": g["desc"],
+                "image": f"https://voicecaptures.com/img/{g['img']}.webp",
+                "datePublished": g["published"],
+                "dateModified": g.get("modified", g["published"]),
+                "author": org, "publisher": org, "mainEntityOfPage": url})
+
+GUIDE_PAGES = [
+    ("guides", "Guides to answering your business phone | VoiceCaptures",
+     "Plain guides for owners who miss calls: what answering costs, what to do "
+     "with urgent calls, and when a person beats an AI.",
+     guides_index(), REVEAL_SCRIPT),
+    *((f"guides/{g['slug']}", g["title"], g["desc"], guide_page(g), REVEAL_SCRIPT)
+      for g in guides.GUIDES),
+]
+
 PAGES = [
+    *GUIDE_PAGES,
     ("reviews", "Reviews from VoiceCaptures customers | VoiceCaptures",
      "What businesses running a VoiceCaptures line say about it, published "
      "with their permission.", REVIEWS_BODY, REVEAL_SCRIPT),
@@ -6380,6 +6495,8 @@ BREADCRUMB_NAME = {
     "home-services": "Home services",
     "home-services/plumbing": "Plumbing",
     "wedding-venues": "Wedding venues",
+    "guides": "Guides",
+    **{f"guides/{g['slug']}": g["crumb"] for g in guides.GUIDES},
     "restaurants": "Restaurants",
     "salons": "Salons",
     "professional-services": "Professional services",
@@ -6460,6 +6577,10 @@ JSONLD_BY_SLUG = {
                             else _pricing_ld()),
     "careers": lambda: _ld(_job_ld()),
 }
+
+
+JSONLD_BY_SLUG.update({f"guides/{g['slug']}": (lambda g=g: _guide_ld(g))
+                       for g in guides.GUIDES})
 
 
 def jsonld_for(slug):

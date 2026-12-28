@@ -1504,6 +1504,41 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .cl-nots strong{color:var(--ink)}
 .ported .sx-inc-h{margin:40px 0 8px; font-size:22px; line-height:1.3; color:var(--ink)}
 .ported .sx-inc-p{max-width:70ch}
+.ported .eyebrow a{color:inherit; text-decoration:none}
+.ported .eyebrow a:hover{text-decoration:underline}
+.ported .gd-by{margin-top:14px}
+.ported .gd-sec{padding-top:0}
+.ported .gd{max-width:44rem; margin:0 auto; font-size:17.5px; line-height:1.7; color:var(--ink-2)}
+.ported .sx-page .gd h2{margin:44px 0 12px; font-size:clamp(24px,2.6vw,30px); line-height:1.25; color:var(--ink)}
+.ported .gd p{margin:0 0 16px}
+.ported .gd ul, .ported .gd ol{margin:0 0 16px; padding-left:22px}
+.ported .gd li{margin:0 0 10px}
+.ported .gd strong{color:var(--ink)}
+.ported .gd a:not(.btn){color:var(--blue); text-decoration:underline; text-underline-offset:3px}
+.ported .gd .gd-lead{font-size:20px; line-height:1.6; color:var(--ink)}
+.ported .gd-table{overflow-x:auto; margin:22px 0 14px; border:1px solid var(--line); border-radius:14px}
+.ported .gd-table table{width:100%; border-collapse:collapse; font-size:16px; line-height:1.4}
+.ported .gd-table th, .ported .gd-table td{padding:14px 16px; text-align:left; vertical-align:top;
+  border-bottom:1px solid var(--line); color:var(--ink)}
+.ported .gd-table td{font-weight:700; white-space:nowrap}
+.ported .gd-table thead th{background:var(--bg-soft)}
+.ported .gd-table tbody tr:last-child > *{border-bottom:0}
+.ported .gd-table small{display:block; margin-top:2px; font-size:13px; font-weight:400; color:var(--muted)}
+.ported .gd-table .gd-us > *{background:var(--f-blue)}
+@media(max-width:560px){
+  .gd-table table{font-size:14px}
+  .gd-table th, .gd-table td{padding:11px 7px}
+  .gd-table tr > :first-child{padding-left:12px}
+  .gd-table small{font-size:11.5px}
+}
+.ported .gd-end{margin-top:44px; padding:26px; border-radius:18px; background:var(--f-blue)}
+.ported .gd-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
+  gap:28px; margin-top:36px}
+.ported .gd-card{display:block; text-decoration:none; color:var(--ink)}
+.ported .gd-card img{display:block; width:100%; height:auto; border-radius:16px}
+.ported .sx-page .gd-card h2{margin:16px 0 6px; font-size:21px; line-height:1.3}
+.ported .gd-card p{margin:0; color:var(--ink-2)}
+.ported .gd-card:hover h2{color:var(--blue)}
 .ported .vn-photos{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.6vw,20px)}
 .ported .vn-photos img{display:block; width:100%; height:auto; border-radius:16px}
 .ported .pl-rule{max-width:70ch; margin:16px 0; padding:18px 20px; white-space:pre-wrap;
@@ -2570,6 +2605,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
           <li><a href="/pricing/">Plans &amp; pricing</a></li>
           <li><a href="/faq/">Common questions</a></li>
           <li><a href="/sectors/">Sectors</a></li>
+          <li><a href="/guides/">Guides</a></li>
           <li><a href="/reviews/">Reviews</a></li>
           <li><a href="/win-back/">Win-back campaigns</a></li>
         </ul>
@@ -2709,6 +2745,7 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
   var IX = [
     ["AI receptionist", "/", "Answers on your existing number, books into your calendar and sends you the details.", "receptionist answering service phone call missed calls after hours overnight voicemail greeting answer", IMG+"hero-phones-3.webp?v=b5000ff5"],
     ["Over The Vines", "/#story", "A vineyard and barn wedding venue on what changed, in their own words.", "customer story testimonial review reference case study over the vines wedding venue vineyard barn slava tour tours booking evenings weekends who uses it", IMG+"slava-otv.webp?v=dec90b3f"],
+    ["What an answering service costs", "/guides/answering-service-cost/", "Real prices for 20, 60 and 150 calls a month, from people and from AI.", "guide guides answering service cost price compare comparison versus vs virtual receptionist human person cheaper ruby patlive smith posh", IMG+"g-red-phone.webp?v=90c4e6a4"],
     ["Wedding venues", "/wedding-venues/", "Answers couples on evenings and weekends, and books the tour.", "wedding venue venues barn vineyard banquet hall event events couple couples bride tour tours", IMG+"slava-otv.webp?v=dec90b3f"],
     ["Plumbers", "/home-services/plumbing/", "Hear it handle an urgent call, see what it asks, and copy an urgent-call rule.", "plumber plumbers plumbing leak burst pipe drain sewer water heater urgent", IMG+"sx-trades.webp?v=5ee1f553"],
     ["Pricing", "/pricing/", "Every plan, every product, and what a minute costs when you go over.", "price pricing cost costs plan plans tier tiers monthly subscription how much cheap expensive quote budget", IMG+"dashboard.webp?v=61ca1210"],
