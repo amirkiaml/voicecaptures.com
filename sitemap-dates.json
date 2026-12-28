@@ -29,11 +29,15 @@
   },
   "guides/": {
     "date": "2026-12-28",
-    "hash": "a121c06ddc57bb35"
+    "hash": "348cf680b9a6da39"
   },
   "guides/answering-service-cost/": {
     "date": "2026-12-28",
     "hash": "21cb7b8769995ff0"
+  },
+  "guides/tax-season-calls/": {
+    "date": "2026-12-28",
+    "hash": "49a569572731ad37"
   },
   "home-services/": {
     "date": "2026-12-28",
@@ -65,7 +69,7 @@
   },
   "professional-services/": {
     "date": "2026-12-28",
-    "hash": "ac1c143742251861"
+    "hash": "56aa8b2ae0d6c133"
   },
   "restaurants/": {
     "date": "2026-12-28",

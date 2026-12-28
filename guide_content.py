@@ -35,15 +35,19 @@ def cheapest(plans, used) -> float:
     return min(price + max(0, used - inc) * over for inc, price, over in plans)
 
 
-def ours(minutes, cur) -> int:
-    """The line plus the cheapest set of packs that covers the minutes."""
+def ours(minutes, cur, addons=()) -> int:
+    """The line and any add-ons, plus the cheapest set of packs that covers the
+    minutes. Some add-ons bring minutes of their own."""
     base = CATALOG["base"]
-    need = max(0, minutes - base["minutes"])
+    extra = [m for m in modules_data.modules() if m["key"] in addons]
+    assert len(extra) == len(addons), "an add-on in a guide is not in the catalog"
+    need = max(0, minutes - base["minutes"] - sum(m["bonus_minutes"] for m in extra))
     packs = [(p["minutes"], p["price"][cur]) for p in CATALOG["packs"]]
     best = [0] + [None] * need
     for m in range(1, need + 1):
         best[m] = min(cost + best[max(0, m - size)] for size, cost in packs)
-    return base["price_month"][cur] + best[need]
+    return (base["price_month"][cur] + best[need]
+            + sum(m["price" if cur == "USD" else "price_cad"] for m in extra))
 
 
 def _m(n) -> str:
@@ -160,7 +164,144 @@ The first {base['trial']['days']} days are free.</p>
 """
 
 
+CRA_URL = ("https://www.canada.ca/en/services/taxes/resources-for-small-and-medium-"
+           "businesses/2026-tax-deadlines-canadian-businesses-self-employed-individuals.html")
+CRA_RRSP_URL = ("https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/"
+                "rrsps-related-plans/important-dates-rrsp-rrif-rdsp.html")
+CRA_APRIL_URL = ("https://www.canada.ca/en/revenue-agency/services/tax/international-non-"
+                 "residents/individuals-leaving-entering-canada-non-residents/"
+                 "newcomers-canada-immigrants.html")
+IRS_W2_URL = "https://www.irs.gov/instructions/iw2w3"
+IRS_FILE_URL = "https://www.irs.gov/filing/individuals/how-to-file"
+
+
+def tax_season_calls() -> str:
+    booking = ("calendar_booking",)
+    quiet, busy = 20 * MINUTES_A_CALL, 100 * MINUTES_A_CALL
+    def price(m):
+        return f"US${ours(m, 'USD', booking)} / CA${ours(m, 'CAD', booking)}"
+    return f"""
+<p class="gd-lead">Sort your tax-season calls into five kinds, and only one of them
+needs you. Write down an answer for the other four in January, give
+them to whoever picks up, and keep your mornings for returns.</p>
+
+<h2>When the phone will ring</h2>
+<p>Calls bunch up around dates your clients have heard of. These are the 2027 ones.</p>
+<div class="gd-table" tabindex="0" role="region" aria-label="2027 tax dates that bring calls">
+  <table class="gd-dates">
+    <thead><tr><th scope="col">Date</th><th scope="col">What it is</th><th scope="col">What callers ask</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1 February<small>US</small></th><td>{_a(IRS_W2_URL, "Employers must send W-2s")}</td><td>&ldquo;I am missing a form.&rdquo;</td></tr>
+      <tr><th scope="row">1 March<small>Canada</small></th><td>{_a(CRA_RRSP_URL, "Last day for RRSP contributions")} for 2026</td><td>&ldquo;How much should I put in?&rdquo;</td></tr>
+      <tr><th scope="row">15 April<small>US</small></th><td>{_a(IRS_FILE_URL, "2026 returns are due")}</td><td>&ldquo;Can I still get an extension?&rdquo;</td></tr>
+      <tr><th scope="row">30 April<small>Canada</small></th><td>{_a(CRA_APRIL_URL, "2026 returns are due")} for most people</td><td>&ldquo;Is mine done? Can you take me?&rdquo;</td></tr>
+      <tr><th scope="row">15 June<small>Canada</small></th><td>{_a(CRA_URL, "Self-employed returns are due")}. Payment was due 30 April</td><td>&ldquo;I thought I had until June to pay.&rdquo;</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>The five calls, and what to do with each</h2>
+<ol>
+  <li><strong>&ldquo;Is my return done?&rdquo;</strong> Take a name and number and reply in
+  one batch at the end of the day. Better still, email every client when their return
+  moves, so they have no reason to ring.</li>
+  <li><strong>&ldquo;What do you need from me?&rdquo;</strong> Put one checklist on your
+  website and send everyone there. Nobody should read it out on the phone.</li>
+  <li><strong>&ldquo;Are you taking new clients, and what do you charge?&rdquo;</strong>
+  Decide now. Give a starting price, a cut-off date, and a way to book.</li>
+  <li><strong>&ldquo;Can I move my appointment?&rdquo;</strong> Anyone who can see the
+  calendar can do this.</li>
+  <li><strong>&ldquo;Should I claim this?&rdquo;</strong> This one is yours. Nobody else
+  should answer it, however simple it sounds.</li>
+</ol>
+
+<h2>A script for new callers</h2>
+<p>It works for a temp, a family member or an assistant. Change the words to suit you.</p>
+<pre class="pl-rule" id="pl-rule" tabindex="0">{TAX_SCRIPT}</pre>
+<button class="btn btn-ghost" type="button" id="pl-copy">Copy the script</button>
+<span class="fine" id="pl-said" role="status"></span>
+
+<h2>What should never happen on the phone</h2>
+<ul>
+  <li><strong>Tax advice from anyone but you.</strong> &ldquo;You can probably claim
+  that&rdquo; is advice. The safe answer is that you will call them back.</li>
+  <li><strong>A SIN or SSN.</strong> Tell whoever answers to stop a caller who starts
+  reading one out, and to point them to your portal.</li>
+  <li><strong>A promise about a refund,</strong> its size or its date.</li>
+  <li><strong>News about someone else&rsquo;s return,</strong> even to a spouse, unless you
+  have agreed it with the client.</li>
+</ul>
+
+<h2>Four ways to cover the phone</h2>
+<ul>
+  <li><strong>Voicemail with a promise.</strong> Free. &ldquo;We return calls between four
+  and five&rdquo; works if you do it. New clients may ring the next firm instead.</li>
+  <li><strong>A call hour.</strong> Free. Phones on from four to five, off the rest of the
+  day. Good for existing clients.</li>
+  <li><strong>Someone part time.</strong> Best if callers need patience and you have a
+  desk for them. You pay for the quiet hours too.</li>
+  <li><strong>An answering service or an AI receptionist.</strong> Covers the hours you
+  are working on returns. We wrote up
+  <a href="/guides/answering-service-cost/">what each one costs</a>.</li>
+</ul>
+
+<h2>How ours would handle it</h2>
+<p>We sell an AI receptionist, so here is what it does and does not do. It answers the
+calls you forward, takes the name, number and reason, and sends them to you. With
+calendar booking it books the first meeting into Google Calendar. It does not give tax
+advice. A tax question becomes a message for you.</p>
+<p>The line with calendar booking is {price(quiet)} a month for 20 calls of
+{MINUTES_A_CALL} minutes. For a month with 100 calls it is {price(busy)}, because you buy
+extra minutes only for the month you need them.</p>
+
+<h2>What to do this month</h2>
+<ol>
+  <li>Write your answers to the first four calls.</li>
+  <li>Put the checklist, your starting price and your cut-off date on your website.</li>
+  <li>Choose who answers, and give them the script.</li>
+  <li>Ring your own number from another phone, at lunch and at night. Fix what you
+  hear.</li>
+</ol>
+<p>Do it before February. In March you will not have the time.</p>
+"""
+
+
+TAX_SCRIPT = """"Thanks for calling [firm]. Are you a client already, or is this your first time calling?"
+
+New caller:
+1. "What is your name, and the best number to reach you?"
+2. "Is this for you, for a business, or both?"
+3. "Is it for this year only, or are earlier years missing too?"
+4. "Do you have a deadline or a letter you are worried about?"
+5. "Our prices start at [price]. Shall I book you a first meeting?"
+
+If they ask a tax question:
+"That one needs [name]. I will pass it on and they will call you back."
+
+If they start to read out a SIN or SSN:
+"Please don't give me that by phone. We will send you a safe way to share it."
+
+To finish:
+"I have [name], [number], calling about [reason]. Is that right?\""""
+
+
 GUIDES = [
+    {
+        "slug": "tax-season-calls",
+        "title": "Tax-Season Calls: A Plan for Small Accounting Firms | VoiceCaptures",
+        "h1": ("Tax-season calls,", "without hiring anyone."),
+        "name": "Tax-season calls: a plan for small accounting firms",
+        "crumb": "Tax-season calls",
+        "desc": "The five calls a small accounting firm gets in tax season, what to do "
+                "with each, a script to copy, and the 2027 dates in Canada and the US.",
+        "card": "The five calls you will get, a script to copy, and the 2027 dates.",
+        "img": "g-calculator",
+        "alt": "Hands at a desk, reaching for a calculator.",
+        "published": "2026-12-28",
+        "shown": "28 December 2026",
+        "copy": True,
+        "body": tax_season_calls,
+    },
     {
         "slug": "answering-service-cost",
         "title": "What an Answering Service Costs: US and Canada | VoiceCaptures",
