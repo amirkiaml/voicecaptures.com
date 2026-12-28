@@ -24,7 +24,6 @@ POSH_URL = "https://posh.com/en-ca/lp/best-answering-service/"
 # (included calls, price a month, price of each call over). People, not its AI.
 SMITH = [(30, 300, 11.50), (90, 810, 10.50), (300, 2100, 8.50)]
 SMITH_URL = "https://smith.ai/pricing"
-ROSIE_URL = "https://heyrosie.com/pricing"
 ANSWERCONNECT_URL = "https://answerconnect.com/ca/services/answering-services"
 
 MINUTES_A_CALL = 2
@@ -141,12 +140,12 @@ calls at once, which matters on the morning everyone rings.</p>
 <p>If you try one, call it yourself first. Mumble. Interrupt it. Ask something it
 cannot know, and check that it takes a message instead of making up an answer.</p>
 
-<h2>Where we cost more</h2>
-<p>Our price suits a line with a small number of calls. Past about 50 minutes a month,
-other AI services can cost less than we do.
-{_a(ROSIE_URL, "Rosie lists 250 minutes for US$49 a month")}, for example. If your
-phone rings all day, compare us with them, and compare what each one does with the
-call as well as the price.</p>
+<h2>Who our price suits</h2>
+<p>A line with a small number of calls: the ones you miss on a job, at lunch or after
+hours. You start at US${p['USD']} and add minutes only in the months you need them.</p>
+<p>If your phone rings all day, a plan with a large block of minutes can cost less than
+ours, from people or from AI. Count your minutes first, then compare what each service
+does with a call as well as the price.</p>
 
 <h2>Work out your own number</h2>
 <ol>

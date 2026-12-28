@@ -42,8 +42,8 @@ console.log("\nWhat an answering service costs");
     ok(t.includes(`US$${least(need, "USD")} CA$${least(need, "CAD")}`), `our price for ${c} calls is the catalog's: US$${least(need, "USD")}`);
   }
   ok(/We sell an AI receptionist, so read this knowing that/.test(t), "says who is writing");
-  ok(/other AI services can cost less than we do/.test(t), "and where we cost more");
-  for (const host of ["patlive.com/pricing", "posh.com/en-ca", "smith.ai/pricing", "heyrosie.com/pricing"])
+  ok(/a large block of minutes can cost less than ours/.test(t), "and who should look elsewhere");
+  for (const host of ["patlive.com/pricing", "posh.com/en-ca", "smith.ai/pricing"])
     ok(h.includes(host), `links to ${host}`);
 }
 console.log(`\n${pass} checks passed`);
