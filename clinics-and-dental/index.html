@@ -1559,10 +1559,10 @@ footer{background:var(--bg-soft); padding:var(--s16) 0 var(--s8)}
 .ported .gd-table small{display:block; margin-top:2px; font-size:13px; font-weight:400; color:var(--muted)}
 .ported .gd-table .gd-us > *{background:var(--f-blue)}
 @media(max-width:560px){
-  .gd-table table{font-size:14px}
-  .gd-table th, .gd-table td{padding:11px 7px}
-  .gd-table tr > :first-child{padding-left:12px}
-  .gd-table small{font-size:11.5px}
+  .sx-page .gd-table table{min-width:0; table-layout:fixed; font-size:13px}
+  .sx-page .gd-table th, .sx-page .gd-table td{padding:11px 4px}
+  .sx-page .gd-table tr > :first-child{width:33%; padding-left:10px}
+  .sx-page .gd-table small{font-size:11px}
 }
 .ported .gd-end{margin-top:44px; padding:26px; border-radius:18px; background:var(--f-blue)}
 .ported .gd-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
