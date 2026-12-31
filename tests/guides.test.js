@@ -74,4 +74,13 @@ console.log("\nForwarding missed calls");
     box.value = v; on(); ok(nodes.every(n => n.textContent === want), `"${v}" gives ${want}`);
   }
 }
+console.log("\nTesting an AI receptionist");
+{
+  const h = read("guides/test-ai-receptionist"), t = words(h);
+  const cat = JSON.parse(fs.readFileSync(path.join(root, "pricing/modules-catalog.json"), "utf8"));
+  ok(t.includes(`from US$${cat.base.price_month.USD} / CA$${cat.base.price_month.CAD} a month`), "the price comes from the catalog");
+  ok(/We sell one of these/.test(t) && /Where ours stops/.test(t), "says we sell one, and where ours stops");
+  ok(/id="pl-copy"/.test(h) && /navigator\.clipboard/.test(h), "the score sheet can be copied");
+  ok(read("guides/forward-missed-calls").includes('href="/guides/test-ai-receptionist/"'), "linked from the forwarding guide");
+}
 console.log(`\n${pass} checks passed`);

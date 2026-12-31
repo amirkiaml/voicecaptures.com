@@ -378,14 +378,135 @@ its app.</p>
   <li><strong>An answering service</strong> puts a person on the line.</li>
   <li><strong>An AI receptionist</strong> answers day and night. That is what we sell, from
   US${CATALOG["base"]["price_month"]["USD"]} / CA${CATALOG["base"]["price_month"]["CAD"]} a
-  month. You keep your number and forward to ours.</li>
+  month. You keep your number and forward to ours. Here are
+  <a href="/guides/test-ai-receptionist/">eight calls to test one with</a>.</li>
 </ul>
 <p>We compared <a href="/guides/answering-service-cost/">what each one costs</a>. If you miss
 a few calls a week, voicemail is enough.</p>
 """
 
 
+def test_calls() -> str:
+    return f"""
+<p class="gd-lead">Do not choose an AI receptionist from its website. Ring it eight times
+first. The calls below take about half an hour, and they show what a feature list cannot:
+what your customers will hear when something goes wrong.</p>
+<p>We sell one of these. The test is the same for ours, and further down we say where ours
+stops.</p>
+
+<h2>Before you ring</h2>
+<ul>
+  <li><strong>Set it up as your business.</strong> A demo line for a made-up company proves
+  very little. Use your own hours, services and prices.</li>
+  <li><strong>Ring from another phone,</strong> and get a friend to do two of the calls. You
+  know the right answers, so you go easy on it.</li>
+  <li><strong>Keep the message it sends you</strong> after each call. That is half of what
+  you are buying.</li>
+</ul>
+
+<h2>The eight calls</h2>
+<ol>
+  <li><strong>The easy one.</strong> Ask for the thing you sell most. It should get your
+  name, your number and what you want without making you repeat yourself.</li>
+  <li><strong>The question it cannot answer.</strong> Ask something you never told it, like
+  whether you work with a brand you have not listed. The right answer is that it does not
+  know and will pass the question on. A confident guess is a fail.</li>
+  <li><strong>The change of mind.</strong> Ask for Tuesday, talk over it, then say Thursday.
+  The message should say Thursday.</li>
+  <li><strong>The hard name.</strong> Give a name people misspell and say your number fast.
+  It should check them with you. Compare them with the message.</li>
+  <li><strong>The bad line.</strong> Ring from a van, a kitchen or the street. It should ask
+  again when it did not hear, and not make something up.</li>
+  <li><strong>The urgent one.</strong> Use the worst call you get, such as a leak or a
+  client locked out. Time how long it takes to reach you. Do not ring 911 as part of a
+  test.</li>
+  <li><strong>&ldquo;Can I speak to a person?&rdquo;</strong> It should put you through, or
+  take a message at once. It should not argue.</li>
+  <li><strong>&ldquo;Are you a robot?&rdquo;</strong> It should say yes.</li>
+</ol>
+
+<h2>A score sheet</h2>
+<p>Print it, or paste it into your notes. Use one for each company you try.</p>
+<pre class="pl-rule" id="pl-rule" tabindex="0">{TEST_SHEET}</pre>
+<button class="btn btn-ghost" type="button" id="pl-copy">Copy the score sheet</button>
+<span class="fine" id="pl-said" role="status"></span>
+
+<h2>How to read the result</h2>
+<p>Two failures should end it: a made-up answer in call 2, or an urgent call that did not
+reach you in call 6. Both cost you customers, and you may not find out.</p>
+<p>A slow reply or an odd voice is a matter of taste. A wrong number in the message is not.
+Ask if they can fix it, then make the same call again.</p>
+
+<h2>Five things to ask the company</h2>
+<ol>
+  <li>What does a busy month cost, with every extra I need?</li>
+  <li>Which of the things I just tested are extras?</li>
+  <li>Where are my callers&rsquo; details kept, and for how long?</li>
+  <li>Do I keep my own number?</li>
+  <li>How do I leave, and how much notice do you want?</li>
+</ol>
+
+<h2>Where ours stops</h2>
+<ul>
+  <li><strong>Booking, transfers and answers about your business</strong> are add-ons. The
+  line alone takes messages, from US${CATALOG["base"]["price_month"]["USD"]} /
+  CA${CATALOG["base"]["price_month"]["CAD"]} a month. <a href="/pricing/">See every
+  price</a>.</li>
+  <li><strong>It books into Google Calendar.</strong> Other booking systems depend on the
+  system, so ask us first.</li>
+  <li><strong>It takes no payments</strong> and gives no medical, legal or tax advice.</li>
+  <li><strong>Records are kept in Canada,</strong> for 14 days unless you pay for longer. The
+  live call runs on providers in the United States.</li>
+  <li><strong>It is month to month.</strong> The trial is 7 days, up to 15 minutes, with a
+  card on file.</li>
+</ul>
+
+<h2>When not to buy one</h2>
+<p>If you miss a few calls a week, voicemail is enough. If your callers are often upset, or
+need a long talk, pay for a person. We compared
+<a href="/guides/answering-service-cost/">what people and AI cost</a>. If you go ahead,
+here is <a href="/guides/forward-missed-calls/">how to forward only the calls you
+miss</a>.</p>
+"""
+
+
+TEST_SHEET = """AI receptionist test
+Company:
+Date:
+
+Tick what passed.
+[ ] 1. Easy request
+[ ] 2. Said it did not know, no guess
+[ ] 3. Caught my change of mind
+[ ] 4. Name and number right in the message
+[ ] 5. Coped with a bad line
+[ ] 6. Urgent call reached me. Minutes:
+[ ] 7. Put me through, or took a message
+[ ] 8. Said it was an AI
+
+Cost in a busy month, with extras:
+Extras I would need:
+Where records are kept, how long:
+Notice to leave:"""
+
+
 GUIDES = [
+    {
+        "slug": "test-ai-receptionist",
+        "title": "AI Receptionist for Small Business: 8 Test Calls | VoiceCaptures",
+        "h1": ("Eight calls to make", "before you buy an AI receptionist."),
+        "name": "AI receptionist for small business: eight test calls",
+        "crumb": "Test an AI receptionist",
+        "desc": "Test an AI receptionist before you pay: eight calls to make, what a pass "
+                "sounds like, a score sheet to copy, and five questions to ask.",
+        "card": "Eight test calls, what a pass sounds like, and a score sheet to copy.",
+        "img": "g-cafe-counter",
+        "alt": "A man behind a cafe counter, thinking.",
+        "published": "2026-12-31",
+        "shown": "31 December 2026",
+        "copy": True,
+        "body": test_calls,
+    },
     {
         "slug": "forward-missed-calls",
         "title": "Forward Missed Calls: Rogers, Bell, TELUS | VoiceCaptures",
