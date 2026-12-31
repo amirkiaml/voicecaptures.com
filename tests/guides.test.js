@@ -57,4 +57,21 @@ console.log("\nTax-season calls");
   ok(/does not give tax advice\. A tax question becomes a message for you/.test(t), "says what the assistant will not do");
   ok(/id="pl-copy"/.test(h) && /navigator\.clipboard/.test(h), "the script can be copied");
 }
+console.log("\nForwarding missed calls");
+{
+  const h = read("guides/forward-missed-calls"), t = words(h);
+  for (const host of ["www.rogers.com", "www.telus.com", "www.koodomobile.com", "www.freedommobile.ca", "support.bell.ca"])
+    ok(h.includes(`href="https://${host}/`), `links to ${host}`);
+  ok((h.match(/class="fw-n"/g) || []).length === 4, "four carriers get a code, Bell does not");
+  ok(/Rogers[\s\S]{0,260}##61#/.test(h) && (h.match(/<code>#61#<\/code>/g) || []).length === 3, "each has its own off code");
+  ok(/Never dial a code because a caller told you to/.test(t), "warns about dictated codes");
+  /* Run the page's own script: the number box is the point of the page. */
+  const src = h.match(/<script>\s*(\(function\(\)\{\s*var i = document\.getElementById\("fw-in"\)[\s\S]*?)<\/script>/)[1];
+  const nodes = [{}, {}, {}, {}], box = { value: "" }, said = {};
+  let on; box.addEventListener = (_, f) => { on = f; };
+  new Function("document", src)({ getElementById: (x) => x === "fw-in" ? box : said, querySelectorAll: () => nodes });
+  for (const [v, want] of [["(647) 555-0142", "6475550142"], ["+1 647 555 0142", "6475550142"], ["647", "number"]]) {
+    box.value = v; on(); ok(nodes.every(n => n.textContent === want), `"${v}" gives ${want}`);
+  }
+}
 console.log(`\n${pass} checks passed`);

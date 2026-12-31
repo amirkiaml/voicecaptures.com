@@ -876,6 +876,12 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
 .gd-table td{font-weight:700; white-space:nowrap}
 .gd-table .gd-dates td{font-weight:400; white-space:normal}
 .gd-table .gd-dates tbody th{white-space:nowrap}
+.gd-table .gd-codes td{font-weight:400; white-space:normal}
+.gd-codes code{white-space:nowrap}
+.fw-box label{display:block; font-weight:600; margin-bottom:6px}
+.fw-box input{width:100%; max-width:280px; padding:12px 14px; font:inherit;
+  border:1px solid #c9d3ea; border-radius:10px; background:#fff; color:inherit}
+.fw-box .fine{display:block; min-height:1.5em; margin-top:6px}
 .gd-table thead th{background:var(--bg-soft)}
 .gd-table tbody tr:last-child > *{border-bottom:0}
 .gd-table small{display:block; margin-top:2px; font-size:13px; font-weight:400; color:var(--muted)}
@@ -886,6 +892,9 @@ html[data-theme="dark"] .demo-call a{color:var(--cyan)}
   .sx-page .gd-table tr > :first-child{width:33%; padding-left:10px}
   .sx-page .gd-table small{font-size:11px}
   .sx-page .gd-table .gd-dates tr > :first-child{width:27%}
+  .sx-page .gd-table .gd-codes tr > :first-child{width:23%}
+  .sx-page .gd-table .gd-codes tr > :nth-child(2){width:41%}
+  .sx-page .gd-codes code{font-size:12px}
 }
 .gd-end{margin-top:44px; padding:26px; border-radius:18px; background:var(--f-blue)}
 .gd-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
@@ -5570,6 +5579,23 @@ PLUMBING_EXTRA = f"""
 </section>
 """
 
+FORWARD_SCRIPT = """
+<script>
+(function(){
+  var i = document.getElementById("fw-in"), s = document.getElementById("fw-said"),
+      n = document.querySelectorAll(".fw-n");
+  if (!i) return;
+  i.addEventListener("input", function(){
+    var d = i.value.replace(/\\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
+    var ok = d.length === 10;
+    n.forEach(function(e){ e.textContent = ok ? d : "number"; });
+    s.textContent = ok ? "Your codes are in the table." : (d ? "Ten digits, please." : "");
+  });
+})();
+</script>
+"""
+
 COPY_SCRIPT = """
 <script>
 (function(){
@@ -6204,7 +6230,8 @@ GUIDE_PAGES = [
      "with urgent calls, and when a person beats an AI.",
      guides_index(), REVEAL_SCRIPT),
     *((f"guides/{g['slug']}", g["title"], g['desc'], guide_page(g),
-       REVEAL_SCRIPT + (COPY_SCRIPT if g.get("copy") else ""))
+       REVEAL_SCRIPT + (COPY_SCRIPT if g.get("copy") else "")
+       + (FORWARD_SCRIPT if g.get("forward") else ""))
       for g in guides.GUIDES),
 ]
 
