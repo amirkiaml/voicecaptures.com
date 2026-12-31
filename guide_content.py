@@ -285,7 +285,123 @@ To finish:
 "I have [name], [number], calling about [reason]. Is that right?\""""
 
 
+# What each carrier publishes for a mobile, read 31 December 2026. Bell publishes
+# no dial code for phones, so it gets words and not a guess.
+FWD = {
+    "Rogers": ("https://www.rogers.com/support/mobility/use-call-forwarding", "##61#"),
+    "TELUS": ("https://www.telus.com/en/support/article/call-forward-mobile", "#61#"),
+    "Koodo": ("https://www.koodomobile.com/en/help/call-forwarding", "#61#"),
+    "Freedom": ("https://www.freedommobile.ca/en-CA/support/manage-call-forwarding-service", "#61#"),
+}
+BELL_FWD_URL = ("https://support.bell.ca/mobility/rate_plans_features/"
+                "how_to_use_call_forwarding_on_my_mobile_phone")
+
+
+def _fwd_row(name, note):
+    url, off = FWD[name]
+    return (f'<tr><th scope="row">{_a(url, name)}</th>'
+            f'<td><code>*61*<span class="fw-n">number</span>#</code>'
+            f'<small>Off: <code>{off}</code></small></td><td>{note}</td></tr>')
+
+
+def forward_calls() -> str:
+    return f"""
+<p class="gd-lead">On Rogers, TELUS, Koodo and Freedom you dial <code>*61*</code>, the
+number that should answer, then <code>#</code>, and press call. Your phone still rings
+first. Only the calls you miss go to the other number. On Bell, ask for No Answer
+Transfer.</p>
+
+<h2>Get your code</h2>
+<p>Type the number that should answer your missed calls. It stays on this page.</p>
+<p class="fw-box"><label for="fw-in">Number, with area code</label>
+<input id="fw-in" type="tel" inputmode="tel" autocomplete="off" placeholder="647 555 0142">
+<span class="fine" id="fw-said" role="status"></span></p>
+<div class="gd-table" tabindex="0" role="region" aria-label="Codes to forward missed calls, by carrier">
+  <table class="gd-codes">
+    <thead><tr><th scope="col">Carrier</th><th scope="col">Dial this</th><th scope="col">Know first</th></tr></thead>
+    <tbody>
+      {_fwd_row("Rogers", "Will not work while voicemail is on. Ask Rogers to remove it.")}
+      {_fwd_row("TELUS", "Not on prepaid. Forwarded minutes cost extra unless forwarding is in your plan.")}
+      {_fwd_row("Koodo", "Needs the Call Forwarding add-on, listed at $5 a month.")}
+      {_fwd_row("Freedom", "Forwards to Canadian numbers only.")}
+      <tr><th scope="row">{_a(BELL_FWD_URL, "Bell")}</th><td>No code published for phones</td><td>Ask Bell for No Answer Transfer. Plain Call Forwarding stops your phone ringing at all.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="fine">Read on each carrier&rsquo;s own page on 31 December 2026. We have tested
+missed-call forwarding ourselves only on Koodo, with an iPhone. On another carrier, ask
+them first.</p>
+
+<h2>Set it up in five minutes</h2>
+<ol>
+  <li><strong>Check your plan.</strong> Look for call forwarding in your account, or ask
+  your carrier what a forwarded minute costs.</li>
+  <li><strong>Dial the code</strong> from the phone you want to forward, and press call.
+  Wait for the message that says it worked.</li>
+  <li><strong>Test it.</strong> Ring your number from another phone and let it ring. Do
+  not decline the call, because declining can act differently.</li>
+  <li><strong>If voicemail answers,</strong> ask your carrier to take voicemail off your
+  line, then test again.</li>
+</ol>
+
+<h2>Do not use the iPhone switch for this</h2>
+<p>Settings has a Call Forwarding switch. It forwards every call, all the time, so your
+own phone never rings. For missed calls only, use the code. Many Android phones do have
+the choice in the phone app&rsquo;s settings, as &ldquo;When unanswered&rdquo;.</p>
+
+<h2>Busy, or out of range</h2>
+<p><code>*61*</code> covers the calls you do not pick up. Two more cover the rest. Dial
+each the same way, with the number and <code>#</code> after it.</p>
+<ul>
+  <li><strong><code>*67*</code></strong> when you are already on a call.</li>
+  <li><strong><code>*62*</code></strong> when your phone is off or has no signal.</li>
+</ul>
+<p>Avoid <code>*21*</code> unless you mean it. It forwards everything.</p>
+
+<h2>How to check it, and turn it off</h2>
+<p>Dial <code>*#61#</code> to see where your missed calls go. If you see a number you do
+not know, it may be your carrier&rsquo;s voicemail. If it is not, turn it off with the
+code in the table and call your carrier.</p>
+<p><strong>Never dial a code because a caller told you to.</strong> A code that starts with
+<code>*21*</code> or <code>*61*</code> sends your calls to whoever owns the number in it,
+and that can include calls with your bank&rsquo;s security codes.</p>
+
+<h2>Office lines and landlines</h2>
+<p>These codes are for mobiles. For a landline, ask your provider for &ldquo;call forward,
+no answer&rdquo;. For an internet phone system, look for call handling or answering rules in
+its app.</p>
+
+<h2>Who should answer?</h2>
+<ul>
+  <li><strong>A partner or colleague</strong> costs nothing, if they can pick up when you
+  cannot.</li>
+  <li><strong>An answering service</strong> puts a person on the line.</li>
+  <li><strong>An AI receptionist</strong> answers day and night. That is what we sell, from
+  US${CATALOG["base"]["price_month"]["USD"]} / CA${CATALOG["base"]["price_month"]["CAD"]} a
+  month. You keep your number and forward to ours.</li>
+</ul>
+<p>We compared <a href="/guides/answering-service-cost/">what each one costs</a>. If you miss
+a few calls a week, voicemail is enough.</p>
+"""
+
+
 GUIDES = [
+    {
+        "slug": "forward-missed-calls",
+        "title": "Forward Missed Calls: Rogers, Bell, TELUS | VoiceCaptures",
+        "h1": ("Forward missed calls,", "and keep your phone ringing."),
+        "name": "How to forward missed calls in Canada",
+        "crumb": "Forward missed calls",
+        "desc": "The codes to forward only the calls you miss on Rogers, TELUS, Koodo and "
+                "Freedom, what to ask Bell for, and how to check it and turn it off.",
+        "card": "Type a number, get the code for Rogers, TELUS, Koodo or Freedom.",
+        "img": "g-flower-stall",
+        "alt": "A man at a flower stall looking at his phone.",
+        "published": "2026-12-31",
+        "shown": "31 December 2026",
+        "forward": True,
+        "body": forward_calls,
+    },
     {
         "slug": "tax-season-calls",
         "title": "Tax-Season Calls: A Plan for Small Accounting Firms | VoiceCaptures",
