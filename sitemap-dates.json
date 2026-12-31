@@ -29,7 +29,7 @@
   },
   "guides/": {
     "date": "2026-12-31",
-    "hash": "d897a2d9f2dcbb0a"
+    "hash": "20d8b119e7e3ff59"
   },
   "guides/answering-service-cost/": {
     "date": "2026-12-28",
@@ -37,11 +37,15 @@
   },
   "guides/forward-missed-calls/": {
     "date": "2026-12-31",
-    "hash": "2e88879b1d9b6f16"
+    "hash": "1a348efdd1065b88"
   },
   "guides/tax-season-calls/": {
     "date": "2026-12-28",
     "hash": "49a569572731ad37"
+  },
+  "guides/test-ai-receptionist/": {
+    "date": "2026-12-31",
+    "hash": "2920b8fc675bb4e7"
   },
   "home-services/": {
     "date": "2026-12-28",

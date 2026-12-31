@@ -74,4 +74,11 @@ console.log("\nForwarding missed calls");
     box.value = v; on(); ok(nodes.every(n => n.textContent === want), `"${v}" gives ${want}`);
   }
 }
+console.log("\nTesting an AI receptionist");
+{
+  const h = read("guides/test-ai-receptionist"), t = words(h);
+  ok(/We sell one of these/.test(t) && h.includes('href="/pricing/"'), "says we sell one, and links to the prices");
+  ok(/id="pl-copy"/.test(h) && /navigator\.clipboard/.test(h), "the score sheet can be copied");
+  ok(read("guides/forward-missed-calls").includes('href="/guides/test-ai-receptionist/"'), "linked from the forwarding guide");
+}
 console.log(`\n${pass} checks passed`);
