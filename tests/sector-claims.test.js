@@ -91,4 +91,13 @@ console.log("The wedding venue page");
   ok(read("sectors").includes('href="/wedding-venues/"'), "linked from sectors");
 }
 
+console.log("Restaurants and salons say what people search for");
+for (const [s, terms] of [["restaurants", ["answering service", "coffee shop", "AI receptionist"]],
+                          ["salons", ["answering service", "hair and beauty salons", "AI receptionist"]]]) {
+  const h = read(s), body = words(h.split("</header>")[1].split("<footer")[0]);
+  for (const w of terms) ok(body.includes(w), `/${s}/ says "${w}"`);
+  ok(new RegExp(terms[s === "salons" ? 1 : 0], "i").test((h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]),
+     "...and the heading says who it is for");
+}
+
 console.log(`\n${pass} checks passed`);

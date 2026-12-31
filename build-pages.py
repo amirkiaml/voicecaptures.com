@@ -5754,10 +5754,10 @@ VENUE_BODY = sector_page(
 
 FOOD_BODY = sector_page(
     "food", "Restaurants, cafes and bars",
-    "The phone rings", "mid-service.",
-    "An AI receptionist for restaurants, cafes and bars. It takes "
-    "reservations, answers the questions you are asked forty times a week, and "
-    "stops the phone pulling someone off the floor at seven on a Friday.",
+    "An answering service", "for restaurants and cafes.",
+    "The phone rings mid-service. An AI receptionist picks it up, takes the "
+    "reservation, answers the questions you are asked all week, and leaves "
+    "your staff on the floor.",
     [("Reservations, at the worst moment",
       "The booking call that comes while two tables are waiting and the pass "
       "is full."),
@@ -5778,7 +5778,17 @@ FOOD_BODY = sector_page(
     [("It does not improvise about allergens.",
       "If the answer is not written down, it says so and takes a callback.")]
     + COMMON_NOTS,
-    [("Does it work with our booking system?",
+    [("How is this different from a restaurant answering service with people?",
+      "An AI answers instead of a person at a call centre. It picks up day and "
+      "night and knows your hours and menu once you add them. If your callers "
+      "need a long, patient conversation, a person is the better choice. We "
+      "compared <a href=\"/guides/answering-service-cost/\">what each one "
+      "costs</a>."),
+     ("Does it suit a coffee shop?",
+      "Yes, if the phone interrupts whoever is making the coffee. It answers "
+      "on hours, seating and catering, and takes a message for the rest. If "
+      "you get a few calls a week, voicemail is enough."),
+     ("Does it work with our booking system?",
       "It books into Google Calendar today. Reservation platforms depend on "
       "the platform; ask on a call."),
      ("Can it take takeout orders?",
@@ -5801,10 +5811,10 @@ FOOD_BODY = sector_page(
 
 SALON_BODY = sector_page(
     "salon", "Salons and personal care",
-    "Your hands are busy.", "The phone is not.",
-    "An AI receptionist for salons, barbers, spas and clinics of the lighter "
-    "sort. It books, moves and cancels appointments while you are mid-colour, "
-    "and sends you a note of every call.",
+    "An AI receptionist", "for hair and beauty salons.",
+    "Your hands are busy and the phone is ringing. The assistant answers, books, moves "
+    "and cancels appointments while you are mid-colour, and sends you a note "
+    "of every call. For barbers, nail salons and spas too.",
     [("Bookings while you are with a client",
       "The call you cannot take with foils in your hands gets answered and "
       "booked anyway."),
@@ -5824,7 +5834,16 @@ SALON_BODY = sector_page(
       "Evening and Sunday calls booked for the week rather than lost.")],
     [("It does not promise a stylist is free without your calendar.",
       "Bookings come from real availability, not optimism.")] + COMMON_NOTS,
-    [("Can it book with a specific stylist?",
+    [("How is this different from a salon answering service?",
+      "Most answering services put a person on the line who takes a message. "
+      "This is an AI that answers day and night, and with calendar booking it "
+      "books the appointment on the same call. We compared "
+      "<a href=\"/guides/answering-service-cost/\">what each one costs</a>."),
+     ("I work alone. Is it too much for me?",
+      "A hairdresser renting a chair or a makeup artist can start with the "
+      "line on its own: it answers and sends you the message. Add booking when "
+      "you want it."),
+     ("Can it book with a specific stylist?",
       "It books into one Google Calendar today. If you keep one per stylist, "
       "ask us on a call before you sign up."),
      ("Will it handle deposits?",
@@ -6217,15 +6236,13 @@ PAGES = [
      f"Prices, and a {_VB['trial_days']}-day free trial.",
      VENUE_BODY, REVEAL_SCRIPT + COPY_SCRIPT),
 
-    ("restaurants", "AI receptionist for restaurants and cafes | VoiceCaptures",
-     "An AI receptionist for restaurants, cafes and bars. Takes reservations, "
-     "answers hours and takeout questions, and keeps the phone from pulling "
-     "someone off the floor.", FOOD_BODY, REVEAL_SCRIPT),
+    ("restaurants", "AI Answering Service for Restaurants and Cafes | VoiceCaptures",
+     "An AI answering service for restaurants, coffee shops and bars. Takes "
+     "reservations and answers hours and takeout questions. Free for 7 days.", FOOD_BODY, REVEAL_SCRIPT),
 
-    ("salons", "AI receptionist for salons and barbers | VoiceCaptures",
-     "An AI receptionist for salons, barbers and spas. Books, moves and "
-     "cancels appointments while your hands are busy, and sends you a note of "
-     "every call.", SALON_BODY, REVEAL_SCRIPT),
+    ("salons", "AI Receptionist for Hair and Beauty Salons | VoiceCaptures",
+     "An AI receptionist and answering service for hair and beauty salons, "
+     "barbers and spas. Books appointments while you work. Free for 7 days.", SALON_BODY, REVEAL_SCRIPT),
 
     ("professional-services",
      "AI receptionist for law firms and professional services | VoiceCaptures",
