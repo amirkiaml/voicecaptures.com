@@ -391,8 +391,8 @@ def test_calls() -> str:
 <p class="gd-lead">Do not choose an AI receptionist from its website. Ring it eight times
 first. The calls below take about half an hour, and they show what a feature list cannot:
 what your customers will hear when something goes wrong.</p>
-<p>We sell one of these. The test is the same for ours, and further down we say where ours
-stops.</p>
+<p>We sell one of these, and the test is the same for ours. <a href="/pricing/">See our
+prices</a>.</p>
 
 <h2>Before you ring</h2>
 <ul>
@@ -445,21 +445,6 @@ Ask if they can fix it, then make the same call again.</p>
   <li>Do I keep my own number?</li>
   <li>How do I leave, and how much notice do you want?</li>
 </ol>
-
-<h2>Where ours stops</h2>
-<ul>
-  <li><strong>Booking, transfers and answers about your business</strong> are add-ons. The
-  line alone takes messages, from US${CATALOG["base"]["price_month"]["USD"]} /
-  CA${CATALOG["base"]["price_month"]["CAD"]} a month. <a href="/pricing/">See every
-  price</a>.</li>
-  <li><strong>It books into Google Calendar.</strong> Other booking systems depend on the
-  system, so ask us first.</li>
-  <li><strong>It takes no payments</strong> and gives no medical, legal or tax advice.</li>
-  <li><strong>Records are kept in Canada,</strong> for 14 days unless you pay for longer. The
-  live call runs on providers in the United States.</li>
-  <li><strong>It is month to month.</strong> The trial is 7 days, up to 15 minutes, with a
-  card on file.</li>
-</ul>
 
 <h2>When not to buy one</h2>
 <p>If you miss a few calls a week, voicemail is enough. If your callers are often upset, or
